@@ -31,10 +31,22 @@ export function renderScan(main) {
   const start = async () => {
     $('#start', main).hidden = true;
     try {
-      scanner = new Html5Qrcode('qr-reader', { verbose: false });
+      // Détecteur natif du navigateur (BarcodeDetector) si disponible : plus fiable sur Android
+      scanner = new Html5Qrcode('qr-reader', {
+        verbose: false,
+        experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+      });
       await scanner.start(
         { facingMode: 'environment' },
-        { fps: 10, qrbox: (w, h) => ({ width: Math.min(w, h) * 0.75, height: Math.min(w, h) * 0.75 }) },
+        {
+          fps: 10,
+          aspectRatio: 1, // flux caméra carré (si l'appareil le permet)
+          // Cadre de visée carré : 80 % du plus petit côté de l'image
+          qrbox: (w, h) => {
+            const side = Math.floor(Math.min(w, h) * 0.8);
+            return { width: side, height: side };
+          },
+        },
         (text) => {
           const code = extractCode(text);
           if (!code) {

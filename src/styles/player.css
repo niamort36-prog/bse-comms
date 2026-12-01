@@ -43,8 +43,13 @@
 
 /* Scan QR */
 .scan-wrap { display: flex; gap: 16px; flex: 1; min-height: 0; }
-#qr-reader { flex: 1; max-width: 60vh; border-radius: 14px; overflow: hidden; background: #000; }
-#qr-reader video { object-fit: cover; }
+/* Zone de scan CARRÉE, aussi grande que la hauteur disponible en paysage.
+   Pas d'object-fit sur la vidéo : la zone de détection doit correspondre à l'image affichée. */
+#qr-reader {
+  flex: none; width: min(100%, calc(100dvh - 110px)); aspect-ratio: 1; align-self: center;
+  border-radius: 14px; overflow: hidden; background: #000;
+  display: flex; align-items: center; justify-content: center;
+}
 .scan-side { flex: 1; display: flex; flex-direction: column; gap: 12px; justify-content: center; }
 
 /* Bandeau faction */
@@ -85,5 +90,5 @@
   .sidebar button svg { width: 30px; height: 30px; }
   .link-indicator { margin-top: 0; }
   .scan-wrap { flex-direction: column; }
-  #qr-reader { max-width: none; }
+  #qr-reader { width: 100%; }
 }
