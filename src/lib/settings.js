@@ -1,7 +1,12 @@
 // Réglages locaux (localStorage), partagés entre pages joueur et admin.
 const KEY = 'bse.settings';
 
-const DEFAULTS = { theme: 'dark' };
+const DEFAULTS = {
+  theme: 'dark',          // dark | light | night
+  transport: 'mobile',    // mobile (4G/5G via Supabase) | lora (phase 6)
+  showCode: true,         // afficher le code des messages
+  wakeLock: false,        // écran toujours allumé
+};
 
 export function getSettings() {
   try {

@@ -30,3 +30,13 @@ Choix faits lorsque la spec laisse une marge. À contester si besoin.
 - **Branches Custom** : `LIEU`, `VIP`, `OBJET` = noms des listes « dynamiques » de `arbo.json` (phase 4). `branches = null` signifie « défaut du type ».
 - **Code Custom** : `n` = max + 1 du type au moment de la création. Si on supprime la dernière entrée d'un type, son numéro peut être réattribué ; les anciens messages restent lisibles car leur texte est stocké.
 - **URL du QR** : calculée depuis l'adresse de la page admin (`…/bse-comms/#/join?code=…`). En local, ouvrir l'admin via l'adresse réseau (pas `localhost`) pour que les QR soient scannables.
+
+## Phase 2 — Joueur
+- **Sessions séparées admin / joueur** (`storageKey` distinct) : un organisateur connecté sur son téléphone n'est pas inscrit comme joueur par erreur.
+- **Ouverture via l'URL du QR** : `#/join?code=…` affiche directement l'inscription, même si une session existe (permet de changer de partie en rescannant).
+- **Vérification au lancement** : si le joueur a été expulsé ou si la partie a été supprimée, la session locale est effacée. Hors ligne, la session locale est conservée.
+- **Synthèse vocale iOS** débloquée par l'appui sur « Rejoindre la partie ».
+- **LoRa** affiché « bientôt » et grisé ; sur iPhone, une explication indique que Safari ne gère pas Web Bluetooth.
+- **Indicateur de liaison** en bas de la barre latérale (vert / orange / rouge). En portrait sur téléphone, la barre latérale passe en bas de l'écran.
+- **PWA** : `manifest.webmanifest` (plein écran, paysage) + `sw.js` écrit à la main (réseau d'abord pour les pages, cache pour les fichiers ; Supabase jamais en cache). Service worker actif uniquement en production. Icône provisoire `icon.svg` à remplacer avec le vrai logo.
+- **Réglages en phase 2** : thème, transmission, code des messages, écran allumé, session. Canaux affichés, alertes et lecture vocale viendront en phase 5 avec les messages.

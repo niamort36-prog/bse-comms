@@ -1,0 +1,9 @@
+<!-- Icône d'application TEMPORAIRE (à remplacer par le logo Bravo Sierra). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#3d3d3d"/>
+  <g font-family="Rajdhani, Arial Narrow, sans-serif" font-weight="700" text-anchor="middle" transform="rotate(-6 256 256)">
+    <text x="256" y="230" font-size="150" fill="#fff">BSE</text>
+    <rect x="96" y="270" width="320" height="80" rx="8" fill="#a07c12"/>
+    <text x="256" y="330" font-size="64" fill="#222" letter-spacing="6">COMMS</text>
+  </g>
+</svg>

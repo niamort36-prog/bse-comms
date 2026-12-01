@@ -1,0 +1,15 @@
+{
+  "name": "BSE COMMS",
+  "short_name": "BSE COMMS",
+  "description": "Communication tactique par messages pré-construits — Bravo Sierra Events",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#3d3d3d",
+  "theme_color": "#3d3d3d",
+  "lang": "fr",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

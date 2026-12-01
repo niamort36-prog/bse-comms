@@ -8,9 +8,13 @@ const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 /** true si les variables d'environnement sont renseignées */
 export const supabaseConfigured = Boolean(url && anonKey);
 
+// Sessions séparées pour l'admin et le joueur : sur un même téléphone,
+// l'organisateur connecté ne doit pas être inscrit comme joueur (et inversement).
+const storageKey = location.pathname.endsWith('admin.html') ? 'bse-auth-admin' : 'bse-auth-joueur';
+
 export const supabase = supabaseConfigured
   ? createClient(url, anonKey, {
-      auth: { persistSession: true, autoRefreshToken: true },
+      auth: { persistSession: true, autoRefreshToken: true, storageKey },
       realtime: { params: { eventsPerSecond: 10 } },
     })
   : null;

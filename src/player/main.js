@@ -1,14 +1,117 @@
-// Point d'entrée de la page JOUEUR (index.html).
+// Point d'entrée de la page JOUEUR (index.html) : session + routeur par hash.
+//   #/join?code=XXXX   inscription via l'URL du QR (on saute le scan)
+//   #/scan             scan du QR / saisie du code
+//   #/canaux  #/reglages  #/docu  #/urgence
 import '../styles/theme.css';
+import '../styles/player.css';
 import { sidebarHtml } from '../lib/icons.js';
-import { renderHello } from '../lib/hello.js';
+import { supabaseConfigured } from '../lib/supabase.js';
+import { applyTheme, getSettings } from '../lib/settings.js';
+import { linkStatus, onLinkChange } from '../lib/link.js';
+import { setWakeLock } from '../lib/wakelock.js';
+import { $, $$, esc } from '../lib/dom.js';
+import { getPlayer, verifyPlayer, leaveGame } from './session.js';
+import { renderScan, stopScan } from './views/scan.js';
+import { renderJoin } from './views/join.js';
+import { renderSettings } from './views/settings.js';
+import { renderCanaux, renderDocu, renderUrgence } from './views/home.js';
+
+applyTheme();
+setWakeLock(getSettings().wakeLock);
+
+const main = $('#main');
+const sidebar = $('#sidebar');
 
 // Barre latérale joueur : pas de bouton Chat ni Custom (cf. spec §4).
-document.getElementById('sidebar').innerHTML = sidebarHtml([
+sidebar.innerHTML = sidebarHtml([
   { id: 'canaux', label: 'Canaux', icon: 'canaux' },
   { id: 'reglages', label: 'Réglages', icon: 'reglages' },
   { id: 'docu', label: 'Docu', icon: 'docu' },
   { id: 'urgence', label: 'Urgence', icon: 'urgence', cls: 'urgence' },
-]);
+]) + '<div class="link-indicator" id="link"></div>';
 
-renderHello(document.getElementById('main'), 'Joueur');
+/** Met à jour l'indicateur de liaison (vert / orange / rouge). */
+function drawLink(s = linkStatus()) {
+  const el = $('#link');
+  el.className = `link-indicator link-${s.level}`;
+  el.title = s.detail;
+  el.innerHTML = `<span class="link-dot"></span>${s.mode === 'lora' ? 'LoRa' : '4G/5G'}<br>${esc(s.label)}`;
+}
+onLinkChange(drawLink);
+drawLink();
+
+sidebar.addEventListener('click', (e) => {
+  const nav = e.target.closest('[data-nav]')?.dataset.nav;
+  if (nav) {
+    navigator.vibrate?.(15); // retour haptique court
+    location.hash = `#/${nav}`;
+  }
+});
+
+/** Analyse le hash : { name, params } */
+function parseHash() {
+  const [path, query] = location.hash.replace(/^#\/?/, '').split('?');
+  return { name: path || '', params: new URLSearchParams(query || '') };
+}
+
+let checked = false; // vérification serveur de la session faite une fois par lancement
+
+async function route() {
+  stopScan();
+  if (!supabaseConfigured) {
+    main.innerHTML = '<h1 class="screen-title">Configuration manquante</h1>';
+    return;
+  }
+  const { name, params } = parseHash();
+  let player = getPlayer();
+
+  // Ouverture via l'URL du QR : inscription directe (même si une session existe)
+  if (name === 'join' && params.get('code')) {
+    return highlight(null, renderJoin(main, params.get('code').toUpperCase(), onJoined));
+  }
+  if (!player) {
+    return highlight(null, renderScan(main));
+  }
+  if (!checked) {
+    checked = true;
+    const state = await verifyPlayer(player);
+    if (state === 'gone') {
+      await leaveGame();
+      main.innerHTML = `<h1 class="screen-title">Session terminée</h1>
+        <p class="hint">Vous avez été retiré de la partie, ou elle n'existe plus.</p>
+        <button class="btn-choice" id="rescan">Scanner un QR code</button>`;
+      $('#rescan', main).addEventListener('click', () => { location.hash = '#/scan'; route(); });
+      return;
+    }
+  }
+  player = getPlayer();
+  const views = {
+    canaux: () => renderCanaux(main, player),
+    reglages: () => renderSettings(main, player, onLeft),
+    docu: () => renderDocu(main),
+    urgence: () => renderUrgence(main),
+  };
+  const view = views[name] ? name : 'canaux';
+  highlight(view, views[view]());
+}
+
+function highlight(active) {
+  $$('#sidebar [data-nav]').forEach((b) => b.classList.toggle('active', b.dataset.nav === active));
+}
+
+function onJoined() {
+  location.hash = '#/canaux';
+}
+
+function onLeft() {
+  location.hash = '#/scan';
+  route();
+}
+
+window.addEventListener('hashchange', route);
+route();
+
+// PWA : enregistrement du service worker (production uniquement)
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`);
+}
