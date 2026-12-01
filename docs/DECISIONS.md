@@ -48,3 +48,14 @@ Choix faits lorsque la spec laisse une marge. À contester si besoin.
 - **Destinataire affiché** : nom du canal en majuscules (ALPHA), « FACTION » pour le Canal Faction, indicatif pour un direct.
 - **Non-lus** : horodatage « lu jusqu'à » par conversation, en localStorage (par joueur).
 - **« Message… » en phase 3** = saisie libre (catégorie 9 CUSTOM, code `9`). Il ouvrira le composeur en phase 4.
+
+## Phase 4 — Composeur
+- **Texte de référence** : la spec donne deux variantes de l'exemple 1 (§5 « opérationnel 100 % », §8.4 « unité opérationnelle 100 % ») ; les tests suivent §8.4.
+- **Règles de rendu dans les données** : `prefixe`, `jonction` (séparateur) et `gabarit` (molette) par liste, surchargeables dans chaque `suite`. Permet « 7 adversaires en déplacement, B3, azimut 045° (NE) » sans code spécifique.
+- **`remplace: true`** sur un choix de liste : sa `suite` remplace les étapes restantes. Ajouté car ORDRE → DÉPLACEMENT → « Par l'itinéraire… » dépassait 8 touches avec deux grilles.
+- **Codes ajoutés** : `U<n>` (escouade, rang dans la faction), `NX` (nombre inconnu), et la grille de l'écran de validation ajoutée en fin de code.
+- **Boussole de repli** : les 8 boutons produisent le même code `A<degrés>` (N = A000, NE = A045…).
+- **Plus de 8 choix** (vocabulaire Custom) : 7 par page + bouton « SUITE ».
+- **URGENCE** : envoyée sur le Canal Faction (ou le canal choisi) ; le rôle ORGA et l'admin lisent tous les canaux de la partie, donc aucune copie en double n'est créée. La RLS autorise aussi l'envoi direct au canal ORGA. Épinglage, son et acquittement : phase 5.
+- **Retour depuis la validation** : si le message était complet, Retour revient sur la dernière étape (son choix est retiré) ; s'il a été validé tôt, on reprend là où on s'était arrêté.
+- **Clavier physique** (tests sur PC) : 1-8 choix, 9 saisie, 0 ignorer, ⌫ retour, Échap annuler, Entrée valider / envoyer.

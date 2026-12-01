@@ -1,0 +1,421 @@
+{
+  "version": "0.1",
+  "listes": {
+    "VOLUME": {
+      "titre": "VOLUME", "type": "molette",
+      "min": 1, "max": 50, "pas": 1, "defaut": 1, "raccourcis": [1, 2, 5, 10], "unite": "pax", "inconnu": true,
+      "gabarit": "{info} ({n} pax)", "gabarit_inconnu": "{info} (nombre inconnu)"
+    },
+    "QUANTITE": {
+      "titre": "QUANTITÉ", "type": "molette",
+      "min": 1, "max": 100, "pas": 1, "defaut": 1, "raccourcis": [1, 5, 10, 20], "unite": "", "inconnu": true,
+      "prefixe": "quantité", "jonction": ", "
+    },
+    "ACTIVITE": {
+      "titre": "ACTIVITÉ", "prefixe": "", "jonction": " ",
+      "choix": [
+        { "code": 1, "bouton": "EN DÉPLACEMENT", "texte": "en déplacement" },
+        { "code": 2, "bouton": "EN POSITION / STATIQUE", "texte": "en position" },
+        { "code": 3, "bouton": "FAIT FEU", "texte": "faisant feu" },
+        { "code": 4, "bouton": "S'INSTALLE", "texte": "en train de s'installer" },
+        { "code": 5, "bouton": "EN REPLI", "texte": "en repli" },
+        { "code": 6, "bouton": "EN PATROUILLE", "texte": "en patrouille" },
+        { "code": 7, "bouton": "INCONNUE", "texte": "activité inconnue" }
+      ]
+    },
+    "AZIMUT": {
+      "titre": "AZIMUT", "type": "boussole", "prefixe": "azimut", "jonction": ", ", "oral_prefixe": "azimut"
+    },
+    "DISTANCE": {
+      "titre": "DISTANCE", "prefixe": "à", "jonction": ", ",
+      "choix": [
+        { "code": 1, "bouton": "< 25 M", "texte": "moins de 25 m", "oral": "moins de 25 mètres" },
+        { "code": 2, "bouton": "25-50 M", "texte": "25-50 m", "oral": "25 à 50 mètres" },
+        { "code": 3, "bouton": "50-100 M", "texte": "50-100 m", "oral": "50 à 100 mètres" },
+        { "code": 4, "bouton": "100-200 M", "texte": "100-200 m", "oral": "100 à 200 mètres" },
+        { "code": 5, "bouton": "200-500 M", "texte": "200-500 m", "oral": "200 à 500 mètres" },
+        { "code": 6, "bouton": "> 500 M", "texte": "plus de 500 m", "oral": "plus de 500 mètres" }
+      ]
+    },
+    "ETA": {
+      "titre": "DÉLAI", "prefixe": "ETA", "jonction": ", ", "oral_prefixe": "E.T.A.",
+      "choix": [
+        { "code": 1, "bouton": "IMMÉDIAT", "texte": "immédiat" },
+        { "code": 2, "bouton": "2 MN", "texte": "2 mn", "oral": "2 minutes" },
+        { "code": 3, "bouton": "5 MN", "texte": "5 mn", "oral": "5 minutes" },
+        { "code": 4, "bouton": "10 MN", "texte": "10 mn", "oral": "10 minutes" },
+        { "code": 5, "bouton": "15 MN", "texte": "15 mn", "oral": "15 minutes" },
+        { "code": 6, "bouton": "30 MN", "texte": "30 mn", "oral": "30 minutes" },
+        { "code": 7, "bouton": "DÈS QUE POSSIBLE", "texte": "dès que possible" },
+        { "code": 8, "bouton": "SUR ORDRE", "texte": "sur ordre" }
+      ]
+    },
+    "ETAT": {
+      "titre": "ÉTAT", "prefixe": "", "jonction": ", ",
+      "choix": [
+        { "code": 1, "bouton": "OPÉRATIONNELLE 100 %", "texte": "unité opérationnelle 100 %", "oral": "unité opérationnelle cent pour cent" },
+        { "code": 2, "bouton": "75 %", "texte": "unité opérationnelle 75 %", "oral": "unité opérationnelle soixante-quinze pour cent" },
+        { "code": 3, "bouton": "50 %", "texte": "unité opérationnelle 50 %", "oral": "unité opérationnelle cinquante pour cent" },
+        { "code": 4, "bouton": "25 %", "texte": "unité opérationnelle 25 %", "oral": "unité opérationnelle vingt-cinq pour cent" },
+        { "code": 5, "bouton": "HORS DE COMBAT", "texte": "unité hors de combat" }
+      ]
+    },
+    "LIEU": {
+      "titre": "LIEU", "prefixe": "vers", "jonction": " ", "dynamique": "LIEU",
+      "choix": [
+        { "code": 1, "bouton": "OBJECTIF", "texte": "Objectif" },
+        { "code": 2, "bouton": "POSITION ACTUELLE", "texte": "position actuelle" },
+        { "code": 3, "bouton": "BASE / FOB", "texte": "la base" },
+        { "code": 4, "bouton": "POINT DE RALLIEMENT", "texte": "le point de ralliement" },
+        { "code": 5, "bouton": "GRILLE", "grille": true }
+      ]
+    },
+    "VIP": { "titre": "VIP", "prefixe": "", "jonction": " ", "dynamique": "VIP", "choix": [] },
+    "OBJET": { "titre": "OBJET", "prefixe": "", "jonction": " ", "dynamique": "OBJET", "choix": [] },
+    "UNITE": { "titre": "UNITÉ", "prefixe": "", "jonction": " ", "dynamique": "UNITE", "choix": [] },
+    "MODALITE": {
+      "titre": "MODALITÉ", "prefixe": "", "jonction": ", ",
+      "choix": [
+        { "code": 1, "bouton": "DISCRÉTION", "texte": "en discrétion" },
+        { "code": 2, "bouton": "AU PLUS VITE", "texte": "au plus vite" },
+        { "code": 3, "bouton": "EN APPUI MUTUEL", "texte": "en appui mutuel" },
+        { "code": 4, "bouton": "PAR L'ITINÉRAIRE…", "texte": "par l'itinéraire", "remplace": true,
+          "suite": [{ "liste": "LIEU", "prefixe": "", "jonction": " " }] },
+        { "code": 5, "bouton": "SUR MON SIGNAL", "texte": "sur mon signal" }
+      ]
+    },
+    "PROCHAIN_CR": {
+      "titre": "PROCHAIN CR", "prefixe": "prochaine communication", "jonction": ", ",
+      "choix": [
+        { "code": 1, "bouton": "IMMÉDIATEMENT", "texte": "immédiatement" },
+        { "code": 2, "bouton": "AU CONTACT ADVERSE", "texte": "au contact adverse" },
+        { "code": 3, "bouton": "À L'OBJECTIF", "texte": "à l'objectif" },
+        { "code": 4, "bouton": "DANS 5 MN", "texte": "dans 5 mn", "oral": "dans 5 minutes" },
+        { "code": 5, "bouton": "DANS 15 MN", "texte": "dans 15 mn", "oral": "dans 15 minutes" },
+        { "code": 6, "bouton": "APRÈS EXÉCUTION", "texte": "après exécution" },
+        { "code": 7, "bouton": "SUR DEMANDE", "texte": "sur demande" }
+      ]
+    },
+    "ECHEANCE": {
+      "titre": "ÉCHÉANCE", "prefixe": "échéance", "jonction": ", ",
+      "choix": [
+        { "code": 1, "bouton": "IMMÉDIAT", "texte": "immédiate" },
+        { "code": 2, "bouton": "DÈS QUE POSSIBLE", "texte": "dès que possible" },
+        { "code": 3, "bouton": "DANS 15 MN", "texte": "dans 15 mn", "oral": "dans 15 minutes" },
+        { "code": 4, "bouton": "POUR LA SUITE", "texte": "pour la suite" }
+      ]
+    }
+  },
+
+  "categories": [
+    {
+      "code": 1, "bouton": "SITREP", "texte": "SITREP", "aide": "Je suis / je peux",
+      "sujets": [
+        {
+          "code": 1, "bouton": "CONTACT",
+          "choix": [
+            { "code": 1, "bouton": "RAS", "texte": "Contact RAS", "suite": [] },
+            { "code": 2, "bouton": "FORCES HOSTILES", "texte": "Contact forces hostiles" },
+            { "code": 3, "bouton": "FORCES ALLIÉES", "texte": "Contact forces alliées" },
+            { "code": 4, "bouton": "AUTRES / CIVILS", "texte": "Contact autres / civils" }
+          ],
+          "suite": ["VOLUME", "AZIMUT", "DISTANCE"]
+        },
+        {
+          "code": 2, "bouton": "MOUVEMENT",
+          "choix": [
+            { "code": 1, "bouton": "EN MOUVEMENT", "texte": "En mouvement" },
+            { "code": 2, "bouton": "EN POSITION", "texte": "En position",
+              "suite": [{ "liste": "LIEU", "prefixe": "à" }, "ETAT"] },
+            { "code": 3, "bouton": "EN REPLI", "texte": "En repli" },
+            { "code": 4, "bouton": "EN ATTENTE", "texte": "En attente",
+              "suite": [{ "liste": "LIEU", "prefixe": "à" }, "ETAT"] },
+            { "code": 5, "bouton": "À L'ASSAUT", "texte": "À l'assaut" },
+            { "code": 6, "bouton": "EN DÉFENSE", "texte": "En défense",
+              "suite": [{ "liste": "LIEU", "prefixe": "à" }, "ETAT"] }
+          ],
+          "suite": ["LIEU", "ETA", "ETAT"]
+        },
+        {
+          "code": 3, "bouton": "STATUT",
+          "choix": [
+            { "code": 1, "bouton": "OPÉRATIONNEL", "texte": "Opérationnel" },
+            { "code": 2, "bouton": "CAPACITÉ RÉDUITE", "texte": "Capacité réduite" },
+            { "code": 3, "bouton": "INCAPABLE DE POURSUIVRE", "texte": "Incapable de poursuivre" },
+            { "code": 4, "bouton": "DISPONIBLE POUR MISSION", "texte": "Disponible pour mission" },
+            { "code": 5, "bouton": "BLESSÉS", "texte": "Blessés (jeu)" },
+            { "code": 6, "bouton": "PERSONNEL MANQUANT", "texte": "Personnel manquant" },
+            { "code": 7, "bouton": "CHANGEMENT DE CHEF", "texte": "Changement de chef" }
+          ],
+          "suite": ["ETAT"]
+        },
+        {
+          "code": 4, "bouton": "MISSION",
+          "choix": [
+            { "code": 1, "bouton": "PRÊT", "texte": "Prêt pour la mission" },
+            { "code": 2, "bouton": "COMMENCÉE", "texte": "Mission commencée" },
+            { "code": 3, "bouton": "EN COURS", "texte": "Mission en cours" },
+            { "code": 4, "bouton": "ACCOMPLIE", "texte": "Mission accomplie" },
+            { "code": 5, "bouton": "PARTIELLEMENT ACCOMPLIE", "texte": "Mission partiellement accomplie" },
+            { "code": 6, "bouton": "BLOQUÉE", "texte": "Mission bloquée" },
+            { "code": 7, "bouton": "ÉCHEC", "texte": "Échec de la mission" }
+          ],
+          "suite": [{ "liste": "LIEU", "prefixe": "à" }, "ETA"]
+        },
+        {
+          "code": 5, "bouton": "LIAISON",
+          "choix": [
+            { "code": 1, "bouton": "LIAISON PERDUE", "texte": "Liaison perdue" },
+            { "code": 2, "bouton": "LIAISON RÉTABLIE", "texte": "Liaison rétablie" },
+            { "code": 3, "bouton": "COMMS DÉGRADÉES", "texte": "Comms dégradées" },
+            { "code": 4, "bouton": "RADIO HS", "texte": "Radio HS" },
+            { "code": 5, "bouton": "MUNITIONS FAIBLES", "texte": "Munitions faibles" },
+            { "code": 6, "bouton": "MATÉRIEL INDISPONIBLE", "texte": "Matériel indisponible" }
+          ],
+          "suite": [{ "liste": "UNITE", "prefixe": "avec" }]
+        }
+      ]
+    },
+    {
+      "code": 2, "bouton": "RENS", "texte": "RENS", "aide": "Je vois / j'entends", "certitude": true,
+      "sujets": [
+        {
+          "code": 1, "bouton": "PERSONNES / UNITÉ",
+          "choix": [
+            { "code": 1, "bouton": "ADVERSAIRE", "texte": "adversaire", "pluriel": "adversaires" },
+            { "code": 2, "bouton": "AMI", "texte": "ami", "pluriel": "amis" },
+            { "code": 3, "bouton": "CIVIL", "texte": "civil", "pluriel": "civils" },
+            { "code": 4, "bouton": "NON IDENTIFIÉ", "texte": "individu non identifié", "pluriel": "individus non identifiés" }
+          ],
+          "suite": [
+            { "liste": "VOLUME", "gabarit": "{n} {info}", "gabarit_inconnu": "{info} en nombre inconnu" },
+            "ACTIVITE",
+            { "liste": "LIEU", "prefixe": "", "jonction": ", " },
+            "AZIMUT"
+          ]
+        },
+        {
+          "code": 2, "bouton": "VÉHICULE / MATÉRIEL", "dynamique": "OBJET",
+          "choix": [
+            { "code": 1, "bouton": "VÉHICULE", "texte": "Véhicule" },
+            { "code": 2, "bouton": "ARME COLLECTIVE", "texte": "Arme collective" },
+            { "code": 3, "bouton": "DRONE / AÉRONEF", "texte": "Drone / aéronef" },
+            { "code": 4, "bouton": "MATÉRIEL ABANDONNÉ", "texte": "Matériel abandonné" }
+          ],
+          "suite": ["ACTIVITE", { "liste": "LIEU", "prefixe": "", "jonction": ", " }, "AZIMUT"]
+        },
+        {
+          "code": 3, "bouton": "POSITION / INSTALLATION",
+          "choix": [
+            { "code": 1, "bouton": "POSITION OCCUPÉE", "texte": "Position occupée" },
+            { "code": 2, "bouton": "POSTE D'OBSERVATION", "texte": "Poste d'observation" },
+            { "code": 3, "bouton": "POINT DE CONTRÔLE", "texte": "Point de contrôle" },
+            { "code": 4, "bouton": "DÉPÔT", "texte": "Dépôt" },
+            { "code": 5, "bouton": "INSTALLATION NON IDENTIFIÉE", "texte": "Installation non identifiée" }
+          ],
+          "suite": ["VOLUME", { "liste": "LIEU", "prefixe": "", "jonction": ", " }]
+        },
+        {
+          "code": 4, "bouton": "TERRAIN / ACCÈS",
+          "choix": [
+            { "code": 1, "bouton": "ITINÉRAIRE", "texte": "Itinéraire" },
+            { "code": 2, "bouton": "OBSTACLE", "texte": "Obstacle" },
+            { "code": 3, "bouton": "PASSAGE", "texte": "Passage" },
+            { "code": 4, "bouton": "BÂTIMENT", "texte": "Bâtiment" },
+            { "code": 5, "bouton": "COUVERT / ABRI", "texte": "Couvert / abri" }
+          ],
+          "suite": [{ "liste": "LIEU", "prefixe": "", "jonction": ", " }]
+        },
+        {
+          "code": 5, "bouton": "BRUIT / INDICE",
+          "choix": [
+            { "code": 1, "bouton": "VOIX", "texte": "Voix" },
+            { "code": 2, "bouton": "DÉPLACEMENT", "texte": "Bruit de déplacement" },
+            { "code": 3, "bouton": "MOTEUR", "texte": "Bruit de moteur" },
+            { "code": 4, "bouton": "TIRS", "texte": "Tirs" },
+            { "code": 5, "bouton": "EXPLOSION", "texte": "Explosion" },
+            { "code": 6, "bouton": "LUMIÈRE", "texte": "Lumière" },
+            { "code": 7, "bouton": "TRACES", "texte": "Traces" }
+          ],
+          "suite": ["AZIMUT", "DISTANCE"]
+        },
+        {
+          "code": 6, "bouton": "VIP / PERSONNAGE", "dynamique": "VIP",
+          "choix": [],
+          "suite": ["ACTIVITE", { "liste": "LIEU", "prefixe": "", "jonction": ", " }, "AZIMUT"]
+        }
+      ]
+    },
+    {
+      "code": 3, "bouton": "ORDRE", "texte": "ORDRE", "aide": "Fais ceci / fais-le comme ça",
+      "sujets": [
+        {
+          "code": 1, "bouton": "DÉPLACEMENT",
+          "choix": [
+            { "code": 1, "bouton": "REJOINDRE", "texte": "Rejoindre",
+              "suite": [{ "liste": "LIEU", "prefixe": "" }, "MODALITE", "ETA", "PROCHAIN_CR"] },
+            { "code": 2, "bouton": "AVANCER", "texte": "Avancer" },
+            { "code": 3, "bouton": "ACCÉLÉRER", "texte": "Accélérer mouvement" },
+            { "code": 4, "bouton": "RALENTIR", "texte": "Ralentir mouvement" },
+            { "code": 5, "bouton": "S'ARRÊTER", "texte": "S'arrêter" },
+            { "code": 6, "bouton": "REPRENDRE", "texte": "Reprendre mouvement" },
+            { "code": 7, "bouton": "CHANGER D'ITINÉRAIRE", "texte": "Changer d'itinéraire" },
+            { "code": 8, "bouton": "SE REPLIER", "texte": "Se replier" }
+          ],
+          "suite": ["LIEU", "MODALITE", "ETA", "PROCHAIN_CR"]
+        },
+        {
+          "code": 2, "bouton": "OBSERVATION",
+          "choix": [
+            { "code": 1, "bouton": "OBSERVER", "texte": "Observer" },
+            { "code": 2, "bouton": "SURVEILLER", "texte": "Surveiller" },
+            { "code": 3, "bouton": "RECONNAÎTRE", "texte": "Reconnaître" },
+            { "code": 4, "bouton": "ÉCLAIRER", "texte": "Éclairer" }
+          ],
+          "suite": [{ "liste": "LIEU", "prefixe": "" }, "PROCHAIN_CR"]
+        },
+        {
+          "code": 3, "bouton": "POSITION / CONTRÔLE",
+          "choix": [
+            { "code": 1, "bouton": "OCCUPER", "texte": "Occuper" },
+            { "code": 2, "bouton": "TENIR", "texte": "Tenir" },
+            { "code": 3, "bouton": "DÉFENDRE", "texte": "Défendre" },
+            { "code": 4, "bouton": "CONTRÔLER", "texte": "Contrôler" },
+            { "code": 5, "bouton": "INTERDIRE", "texte": "Interdire" }
+          ],
+          "suite": [{ "liste": "LIEU", "prefixe": "" }, "ETA"]
+        },
+        {
+          "code": 4, "bouton": "COMBAT / APPUI",
+          "choix": [
+            { "code": 1, "bouton": "S'EMPARER DE", "texte": "S'emparer de" },
+            { "code": 2, "bouton": "APPUYER", "texte": "Appuyer" },
+            { "code": 3, "bouton": "COUVRIR", "texte": "Couvrir" },
+            { "code": 4, "bouton": "FIXER", "texte": "Fixer" },
+            { "code": 5, "bouton": "ROMPRE LE CONTACT", "texte": "Rompre le contact" },
+            { "code": 6, "bouton": "CESSER LE FEU", "texte": "Cesser le feu" }
+          ],
+          "suite": [{ "liste": "LIEU", "prefixe": "" }, "MODALITE"]
+        },
+        {
+          "code": 5, "bouton": "COORDINATION",
+          "choix": [
+            { "code": 1, "bouton": "ATTENDRE", "texte": "Attendre" },
+            { "code": 2, "bouton": "SE REGROUPER", "texte": "Se regrouper avec" },
+            { "code": 3, "bouton": "RELEVER UNE UNITÉ", "texte": "Relever" },
+            { "code": 4, "bouton": "SE TENIR EN RÉSERVE", "texte": "Se tenir en réserve" },
+            { "code": 5, "bouton": "SE SYNCHRONISER", "texte": "Se synchroniser avec" }
+          ],
+          "suite": ["UNITE", { "liste": "LIEU", "prefixe": "à", "jonction": ", " }, "ETA"]
+        },
+        {
+          "code": 6, "bouton": "VIP",
+          "choix": [
+            { "code": 1, "bouton": "ESCORTER", "texte": "Escorter" },
+            { "code": 2, "bouton": "PROTÉGER", "texte": "Protéger" },
+            { "code": 3, "bouton": "CAPTURER", "texte": "Capturer" },
+            { "code": 4, "bouton": "NEUTRALISER", "texte": "Neutraliser" },
+            { "code": 5, "bouton": "RECHERCHER", "texte": "Rechercher" },
+            { "code": 6, "bouton": "REMETTRE À…", "texte": "Remettre" }
+          ],
+          "suite": ["VIP", { "liste": "LIEU", "prefixe": "vers", "jonction": ", " }, "ETA"]
+        },
+        {
+          "code": 7, "bouton": "CONSIGNES",
+          "choix": [
+            { "code": 1, "bouton": "MODIFIER L'ORDRE", "texte": "Ordre modifié" },
+            { "code": 2, "bouton": "ANNULER L'ORDRE", "texte": "Ordre annulé" },
+            { "code": 3, "bouton": "DEMANDER UN CR", "texte": "Rendre compte" }
+          ],
+          "suite": ["PROCHAIN_CR"]
+        }
+      ]
+    },
+    {
+      "code": 4, "bouton": "REQUÊTE", "texte": "REQUÊTE", "aide": "Je demande",
+      "sujets": [
+        {
+          "code": 1, "bouton": "INFORMATION",
+          "choix": [
+            { "code": 1, "bouton": "POSITION AMIE", "texte": "Demande position amie", "suite": ["UNITE"] },
+            { "code": 2, "bouton": "SITUATION D'UNE UNITÉ", "texte": "Demande situation de", "suite": ["UNITE"] },
+            { "code": 3, "bouton": "ADVERSAIRE", "texte": "Demande renseignement adversaire" },
+            { "code": 4, "bouton": "TERRAIN / ITINÉRAIRE", "texte": "Demande renseignement terrain" },
+            { "code": 5, "bouton": "CONFIRMATION D'OBSERVATION", "texte": "Demande confirmation d'observation" }
+          ],
+          "suite": [{ "liste": "LIEU", "prefixe": "secteur", "jonction": ", " }]
+        },
+        {
+          "code": 2, "bouton": "ORDRE / AUTORISATION",
+          "choix": [
+            { "code": 1, "bouton": "NOUVELLE MISSION", "texte": "Demande nouvelle mission" },
+            { "code": 2, "bouton": "PRÉCISION", "texte": "Demande de précision" },
+            { "code": 3, "bouton": "AUTORISATION D'ACTION", "texte": "Demande autorisation d'action" },
+            { "code": 4, "bouton": "CHANGEMENT DE POSITION", "texte": "Demande changement de position" },
+            { "code": 5, "bouton": "REPLI", "texte": "Demande autorisation de repli" },
+            { "code": 6, "bouton": "DÉLAI SUPPLÉMENTAIRE", "texte": "Demande délai supplémentaire" }
+          ],
+          "suite": ["ECHEANCE"]
+        },
+        {
+          "code": 3, "bouton": "RENFORT / RELÈVE",
+          "choix": [
+            { "code": 1, "bouton": "PERSONNEL", "texte": "Demande renfort en personnel" },
+            { "code": 2, "bouton": "ÉLÉMENT DE RÉSERVE", "texte": "Demande élément de réserve" },
+            { "code": 3, "bouton": "RELÈVE", "texte": "Demande relève" }
+          ],
+          "suite": ["VOLUME", { "liste": "LIEU", "prefixe": "à", "jonction": ", " }, "ECHEANCE"]
+        },
+        {
+          "code": 4, "bouton": "APPUI",
+          "choix": [
+            { "code": 1, "bouton": "UNITÉ VOISINE", "texte": "Demande appui d'une unité voisine" },
+            { "code": 2, "bouton": "FEU", "texte": "Demande appui feu" },
+            { "code": 3, "bouton": "OBSERVATION / DRONE", "texte": "Demande appui observation" },
+            { "code": 4, "bouton": "PROTECTION / ESCORTE", "texte": "Demande protection / escorte" },
+            { "code": 5, "bouton": "GÉNIE", "texte": "Demande appui génie" }
+          ],
+          "suite": [{ "liste": "LIEU", "prefixe": "sur", "jonction": ", " }, "ECHEANCE"]
+        },
+        {
+          "code": 5, "bouton": "RESSOURCES", "dynamique": "OBJET", "prefixe_dynamique": "Demande",
+          "choix": [
+            { "code": 1, "bouton": "MUNITIONS", "texte": "Demande munitions" },
+            { "code": 2, "bouton": "EAU", "texte": "Demande eau" },
+            { "code": 3, "bouton": "VIVRES", "texte": "Demande vivres" },
+            { "code": 4, "bouton": "ÉNERGIE", "texte": "Demande énergie / batteries" },
+            { "code": 5, "bouton": "MATÉRIEL", "texte": "Demande matériel" }
+          ],
+          "suite": [{ "liste": "LIEU", "prefixe": "à", "jonction": ", " }, "ECHEANCE"]
+        },
+        {
+          "code": 6, "bouton": "ASSISTANCE",
+          "choix": [
+            { "code": 1, "bouton": "MÉDICAL (JEU)", "texte": "Demande assistance médicale (jeu)" },
+            { "code": 2, "bouton": "ÉVACUATION", "texte": "Demande évacuation" },
+            { "code": 3, "bouton": "TRANSPORT", "texte": "Demande transport" },
+            { "code": 4, "bouton": "DÉPANNAGE", "texte": "Demande dépannage" },
+            { "code": 5, "bouton": "TRANSMISSIONS", "texte": "Demande assistance transmissions" },
+            { "code": 6, "bouton": "RECHERCHE DE PERSONNEL", "texte": "Demande recherche de personnel" }
+          ],
+          "suite": [{ "liste": "LIEU", "prefixe": "à", "jonction": ", " }, "ECHEANCE"]
+        }
+      ]
+    },
+    {
+      "code": 5, "bouton": "URGENCE", "texte": "URGENCE", "aide": "HRP — sécurité réelle", "urgence": true,
+      "choix": [
+        { "code": 1, "bouton": "BLESSÉ RÉEL", "texte": "BLESSÉ RÉEL" },
+        { "code": 2, "bouton": "ARRÊT DE JEU / CESSEZ-LE-FEU HRP", "texte": "ARRÊT DE JEU — cessez-le-feu HRP" },
+        { "code": 3, "bouton": "DANGER RÉEL", "texte": "DANGER RÉEL (feu, chute, malaise)" },
+        { "code": 4, "bouton": "JOUEUR PERDU / ISOLÉ", "texte": "Joueur perdu / isolé" },
+        { "code": 5, "bouton": "BESOIN D'UN MARSHAL", "texte": "Besoin d'un marshal" },
+        { "code": 6, "bouton": "PROBLÈME MATÉRIEL HRP", "texte": "Problème matériel HRP" }
+      ],
+      "suite": [{ "liste": "LIEU", "prefixe": "", "jonction": ", " }]
+    },
+    {
+      "code": 9, "bouton": "CUSTOM", "texte": "CUSTOM", "aide": "Message libre", "libre": true
+    }
+  ]
+}

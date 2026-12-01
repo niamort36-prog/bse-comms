@@ -1,0 +1,248 @@
+// =====================================================================
+// Moteur de composition des messages — pur JS, sans DOM, testé (Vitest).
+//
+// Un message = une suite de SEGMENTS, un par étape franchie :
+//   { etape, code, texte?, label?, valeur?, pluriel? }
+//   code : '1'..'8' choix · '9' saisie libre · '0' étape ignorée
+//          'L03' 'B01' 'V02' 'O01' vocabulaire Custom · 'U2' escouade
+//          'N7' / 'NX' molette (X = inconnu) · 'A045' azimut · 'GB3' grille
+// Les étapes se déduisent de arbo.json + des segments déjà choisis :
+//   CATÉGORIE → SUJET → INFORMATION → listes de précision (suite) → fin
+// =====================================================================
+import { LIBRARY_TYPES, libraryCode } from '../lib/library.js';
+
+export const MAX_CHOICES = 8;
+export const MAX_TOUCHES = 8;
+
+const CARDINAUX = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+
+/** Point cardinal (8 directions, en français) d'un azimut en degrés. */
+export function cardinal(deg) {
+  return CARDINAUX[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+}
+
+/** Azimut sur 3 chiffres, ex. 45 → « 045 ». */
+export const pad3 = (deg) => String(Math.round(((deg % 360) + 360) % 360) % 360).padStart(3, '0');
+
+const isNumericCode = (code) => /^[1-8]$/.test(code);
+const capitalize = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+
+/** Normalise une entrée de « suite » : "ETA" ou { liste: "LIEU", prefixe: "à" }. */
+function normalizeEntry(entry) {
+  return typeof entry === 'string' ? { liste: entry } : entry;
+}
+
+/**
+ * Crée un moteur pour une partie.
+ * @param {object} arbo contenu de arbo.json
+ * @param {object} [ctx] { library: entrées Custom visibles, squads: escouades de la faction }
+ */
+export function createEngine(arbo, ctx = {}) {
+  const library = ctx.library ?? [];
+  const squads = [...(ctx.squads ?? [])].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0) || a.name.localeCompare(b.name));
+
+  /** Définition d'une liste fusionnée avec les surcharges de l'entrée de suite. */
+  function listDef(entry) {
+    const base = arbo.listes[entry.liste];
+    if (!base) throw new Error(`Liste inconnue : ${entry.liste}`);
+    const { liste, ...overrides } = entry;
+    return { id: liste, type: 'choix', choix: [], ...base, ...overrides };
+  }
+
+  /** Choix dynamiques : vocabulaire Custom de la partie ou escouades. */
+  function dynamicChoices(name, prefix) {
+    if (!name) return [];
+    if (name === 'UNITE') {
+      return squads.map((s, i) => ({ code: `U${i + 1}`, bouton: s.name.toUpperCase(), texte: s.name, dynamique: true }));
+    }
+    return library
+      .filter((e) => (e.branches ?? LIBRARY_TYPES[e.type]?.branches ?? []).includes(name))
+      .sort((a, b) => a.type.localeCompare(b.type) || a.num - b.num)
+      .map((e) => ({
+        code: libraryCode(e),
+        bouton: e.label,
+        texte: (prefix ? `${prefix} ` : '') + e.text + (e.grid ? ` (${e.grid})` : ''),
+        dynamique: true,
+      }));
+  }
+
+  /**
+   * Rejoue les segments et renvoie la liste des étapes rencontrées.
+   * Le dernier élément est l'étape suivante à remplir, ou { fin: true }.
+   */
+  function walk(segments) {
+    const steps = [];
+    let i = 0;
+    const visit = (step) => {
+      step.index = steps.length;
+      step.seg = segments[i++];
+      steps.push(step);
+      return step.seg;
+    };
+
+    // 1. Catégorie
+    let seg = visit({
+      etape: 'CATEGORIE', titre: 'CATÉGORIE', type: 'choix', canSkip: false, canFree: false,
+      choices: arbo.categories.map((c) => ({ code: c.code, bouton: c.bouton, texte: c.texte, aide: c.aide })),
+    });
+    if (!seg) return steps;
+    const cat = arbo.categories.find((c) => String(c.code) === seg.code);
+    if (!cat) throw new Error(`Catégorie inconnue : ${seg.code}`);
+
+    // Catégorie libre (9. CUSTOM) : un seul champ texte
+    if (cat.libre) {
+      seg = visit({ etape: 'TEXTE', titre: 'MESSAGE LIBRE', type: 'texte', canSkip: false, canFree: true, choices: [] });
+      if (seg) steps.push({ fin: true });
+      return steps;
+    }
+
+    // 2. Sujet
+    let holder = cat;
+    if (cat.sujets) {
+      seg = visit({
+        etape: 'SUJET', titre: cat.bouton, type: 'choix', canSkip: false, canFree: false,
+        choices: cat.sujets.map((s) => ({ code: s.code, bouton: s.bouton })),
+      });
+      if (!seg) return steps;
+      holder = cat.sujets.find((s) => String(s.code) === seg.code);
+      if (!holder) throw new Error(`Sujet inconnu : ${seg.code}`);
+    }
+
+    // 3. Information (choix du sujet, précédés des choix dynamiques)
+    seg = visit({
+      etape: 'INFO', titre: holder.bouton, type: 'choix', canSkip: true, canFree: true,
+      choices: [...dynamicChoices(holder.dynamique, holder.prefixe_dynamique), ...(holder.choix ?? [])],
+    });
+    if (!seg) return steps;
+    const infoChoice = isNumericCode(seg.code) ? holder.choix?.find((c) => String(c.code) === seg.code) : null;
+
+    // 4. Listes de précision (le choix peut surcharger la suite ; [] = fin)
+    let queue = (infoChoice?.suite ?? holder.suite ?? []).map(normalizeEntry);
+    while (queue.length) {
+      const entry = queue.shift();
+      const def = listDef(entry);
+      seg = visit({
+        etape: def.id, titre: def.titre, type: def.type, liste: def, canSkip: true, canFree: def.type !== 'molette',
+        choices: [...dynamicChoices(def.dynamique), ...def.choix],
+      });
+      if (!seg) return steps;
+      const chosen = isNumericCode(seg.code) ? def.choix.find((c) => String(c.code) === seg.code) : null;
+      // Branchement : la suite du choix s'insère avant le reste (ou le remplace si « remplace »)
+      if (chosen?.suite) queue = [...chosen.suite.map(normalizeEntry), ...(chosen.remplace ? [] : queue)];
+    }
+    steps.push({ fin: true });
+    return steps;
+  }
+
+  const engine = {
+    arbo,
+
+    /** Étape à remplir après ces segments, ou null si le message est complet. */
+    step(segments) {
+      const last = walk(segments).at(-1);
+      return last.fin ? null : last;
+    },
+
+    /** Étapes déjà franchies (avec leur segment). */
+    path(segments) {
+      return walk(segments).filter((s) => !s.fin && s.seg);
+    },
+
+    // ---- Construction des segments (un par type de saisie) ----
+    choice(step, choice) {
+      return {
+        etape: step.etape, code: String(choice.code), label: choice.bouton,
+        texte: choice.texte ?? choice.bouton, ...(choice.pluriel ? { pluriel: choice.pluriel } : {}),
+      };
+    },
+    free(step, text) {
+      return { etape: step.etape, code: '9', label: `« ${text} »`, texte: text };
+    },
+    skip(step) {
+      return { etape: step.etape, code: '0', label: '—' };
+    },
+    number(step, n) {
+      const unknown = n === null || n === undefined;
+      const unite = step.liste?.unite ? ` ${step.liste.unite}` : '';
+      return {
+        etape: step.etape, code: unknown ? 'NX' : `N${n}`, valeur: unknown ? null : n,
+        label: unknown ? 'INCONNU' : `${n}${unite}`.toUpperCase(),
+        texte: unknown ? 'nombre inconnu' : `${n}${unite}`,
+      };
+    },
+    azimut(step, deg) {
+      const d = pad3(deg);
+      return { etape: step.etape, code: `A${d}`, valeur: Number(d), label: `${d}° ${cardinal(deg)}`, texte: `${d}° (${cardinal(deg)})` };
+    },
+    grid(step, letter, digit) {
+      const ref = `${letter}${digit}`.toUpperCase();
+      return { etape: step.etape, code: `G${ref}`, label: ref, texte: ref };
+    },
+
+    /** Le message contient-il déjà une localisation (lieu, objectif ou grille) ? */
+    hasLocation(segments) {
+      return segments.some((s) => /^(G|L|B)/.test(s.code) || (s.etape === 'LIEU' && s.code !== '0'));
+    },
+
+    /** Nombre de touches (une référence de grille = 2 touches). */
+    touches(segments) {
+      return segments.reduce((n, s) => n + (s.code.startsWith('G') ? 2 : 1), 0);
+    },
+
+    /**
+     * Rendu complet. `extras.grid` = référence de grille ajoutée sur l'écran de validation.
+     * @returns {{category:number, categoryText:string, code:string, text:string, breadcrumb:string[], done:boolean}}
+     */
+    render(segments, extras = {}) {
+      const steps = walk(segments);
+      const done = Boolean(steps.at(-1)?.fin);
+      const path = steps.filter((s) => !s.fin && s.seg);
+      const segs = path.map((s) => s.seg);
+      if (!segs.length) return { category: null, categoryText: '', code: '', text: '', breadcrumb: [], done };
+
+      const cat = arbo.categories.find((c) => String(c.code) === segs[0].code);
+      let body = '';
+      let infoText = '';
+      let infoPlural = '';
+      for (const step of path.slice(1)) {
+        const seg = step.seg;
+        if (step.etape === 'SUJET') continue;
+        if (step.etape === 'TEXTE') { body = seg.texte; continue; }
+        if (step.etape === 'INFO') {
+          if (seg.code !== '0') { infoText = seg.texte; infoPlural = seg.pluriel ?? ''; body = infoText; }
+          continue;
+        }
+        if (seg.code === '0') continue;
+        const def = step.liste;
+        // Molette avec gabarit : le nombre s'intègre à l'information (« 7 adversaires »)
+        if (def.type === 'molette' && def.gabarit) {
+          const n = seg.valeur;
+          const info = (n === null || n > 1) && infoPlural ? infoPlural : infoText;
+          const tpl = n === null ? (def.gabarit_inconnu ?? def.gabarit) : def.gabarit;
+          body = tpl.replace('{n}', n ?? '?').replace('{info}', info).replace(/\s+/g, ' ').trim();
+          continue;
+        }
+        const piece = (def.prefixe ? `${def.prefixe} ` : '') + seg.texte;
+        body = body ? body + (def.jonction ?? ', ') + piece : piece;
+      }
+
+      const codeSegs = segs.map((s) => s.code);
+      if (extras.grid && !engine.hasLocation(segs)) {
+        body = body ? `${body}, ${extras.grid}` : extras.grid;
+        codeSegs.push(`G${extras.grid}`);
+      }
+      body = capitalize(body.trim());
+      const text = body && !/[.!?]$/.test(body) ? `${body}.` : body;
+
+      return {
+        category: cat ? cat.code : null,
+        categoryText: cat?.texte ?? '',
+        code: codeSegs.join('-'),
+        text,
+        breadcrumb: path.map((s) => s.seg.label ?? s.seg.code),
+        done,
+      };
+    },
+  };
+  return engine;
+}

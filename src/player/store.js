@@ -40,6 +40,9 @@ function createStore(player) {
     channelsById: {},
     playersById: {},
     squadsById: {},
+    squads: [],       // escouades de la faction (étape UNITÉ)
+    library: [],      // vocabulaire Custom visible par la faction
+    grid: { cols: 'ABCDEFGH', rows: 8 }, // grille du terrain
     ready: null,
 
     /** Messages d'une conversation, du plus ancien au plus récent. */
@@ -151,9 +154,17 @@ function createStore(player) {
       supabase.from('channels').select('*').eq('game_id', player.gameId).order('sort').order('name'),
       supabase.from('players').select('id, callsign, squad_id, faction_id, role, last_seen, kicked')
         .eq('game_id', player.gameId).eq('kicked', false).order('callsign'),
-      supabase.from('squads').select('id, name, sort').eq('game_id', player.gameId),
+      supabase.from('squads').select('id, name, sort, faction_id').eq('game_id', player.gameId),
     ]);
     s.squadsById = Object.fromEntries((squads || []).map((q) => [q.id, q]));
+    s.squads = (squads || []).filter((q) => !player.factionId || q.faction_id === player.factionId);
+    // Vocabulaire Custom (filtré par faction par la RLS) et grille du terrain
+    const [{ data: library }, { data: game }] = await Promise.all([
+      supabase.from('game_library').select('*').eq('game_id', player.gameId),
+      supabase.from('games').select('grid_cols, grid_rows').eq('id', player.gameId).maybeSingle(),
+    ]);
+    s.library = library || [];
+    if (game) s.grid = { cols: game.grid_cols, rows: game.grid_rows };
     if (e1 || e2) throw new Error((e1 || e2).message);
     s.channels = channels;
     s.players = players.filter((p) => p.id !== me);

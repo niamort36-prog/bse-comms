@@ -4,6 +4,8 @@
 /** Libellés des catégories (le texte détaillé vient de arbo.json en phase 4). */
 export const CATEGORIES = { 1: 'SITREP', 2: 'RENS', 3: 'ORDRE', 4: 'REQUÊTE', 5: 'URGENCE', 9: 'CUSTOM' };
 
+const CERTITUDES = { vu: 'vu', entendu: 'entendu', suppose: 'supposé', rapporte: 'rapporté' };
+
 /** Heure locale au format radio « 14h12 ». */
 export function formatTime(iso) {
   const d = new Date(iso);
@@ -30,7 +32,8 @@ export function formatMessage(message, { channelsById = {}, playersById = {}, sh
     from: message.sender_callsign,
     code: showCode && message.code ? message.code : null,
     category: CATEGORIES[message.category] ?? 'MESSAGE',
-    text: message.text,
+    // Certitude d'un RENS affichée après le texte : « … (vu) »
+    text: message.certainty ? `${message.text} (${CERTITUDES[message.certainty]})` : message.text,
   };
 }
 

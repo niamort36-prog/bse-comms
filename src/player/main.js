@@ -14,7 +14,8 @@ import { getPlayer, verifyPlayer, leaveGame } from './session.js';
 import { renderScan, stopScan } from './views/scan.js';
 import { renderJoin } from './views/join.js';
 import { renderSettings } from './views/settings.js';
-import { renderDocu, renderUrgence } from './views/home.js';
+import { renderDocu } from './views/home.js';
+import { renderComposer } from './views/composer.js';
 import { renderCanaux } from './views/canaux.js';
 
 applyTheme();
@@ -90,10 +91,11 @@ async function route() {
     canaux: () => renderCanaux(main, player),
     reglages: () => renderSettings(main, player, onLeft),
     docu: () => renderDocu(main),
-    urgence: () => renderUrgence(main),
+    composer: () => renderComposer(main, player),
+    urgence: () => renderComposer(main, player, { urgence: true }),
   };
   const view = views[name] ? name : 'canaux';
-  highlight(view, views[view]());
+  highlight(view === 'composer' ? 'canaux' : view, views[view]());
 }
 
 function highlight(active) {

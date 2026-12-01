@@ -1,6 +1,7 @@
 // Écran CANAUX (§5) : onglets des canaux + Directs, fil temps réel, non-lus.
-// Bouton « Message… » : saisie libre en phase 3 (le composeur arrive en phase 4).
+// Bouton « Message… » : ouvre le composeur avec le canal courant pré-sélectionné.
 import { $, $$, esc } from '../../lib/dom.js';
+import { startCompose } from './composer.js';
 import { formatMessage } from '../../lib/format.js';
 import { getSettings } from '../../lib/settings.js';
 import { getStore, refreshPlayers } from '../store.js';
@@ -8,6 +9,12 @@ import { getStore, refreshPlayers } from '../store.js';
 // Onglet / conversation directe ouverts (conservés entre deux affichages)
 let activeTab = null; // 'c:<canal>' | 'directs'
 let activeDirect = null; // id du joueur en conversation directe
+
+/** Ouvre un onglet au prochain affichage ('c:<canal>' ou 'directs' + joueur). */
+export function setActiveTab(key, directId = null) {
+  activeTab = key;
+  activeDirect = directId;
+}
 
 const tabLabel = (c) => (c.type === 'squad' ? `Canal ${c.name}` : c.name);
 
@@ -62,7 +69,9 @@ export async function renderCanaux(main, player) {
 
   $('#write', main).addEventListener('click', () => {
     const target = currentTarget(store);
-    if (target) openFreeText(store, target);
+    if (!target) return;
+    navigator.vibrate?.(15);
+    startCompose({ target: target.channelId ? { channelId: target.channelId } : { playerId: target.playerId } });
   });
 
   // Mise à jour en direct ; on se désabonne quand l'écran est quitté
@@ -142,34 +151,4 @@ function drawFeed(main, store) {
   store.markRead(key);
   // Défilement automatique vers le plus récent
   feed.scrollTop = feed.scrollHeight;
-}
-
-/** Saisie libre (message CUSTOM, catégorie 9) vers le destinataire courant. */
-function openFreeText(store, target) {
-  const overlay = document.createElement('div');
-  overlay.className = 'modal-overlay';
-  overlay.innerHTML = `
-    <form class="compose-free">
-      <div class="hint">Message libre → <strong>${esc(target.label)}</strong></div>
-      <textarea class="field-big" name="text" maxlength="280" required placeholder="Votre message…"></textarea>
-      <div class="actions">
-        <button type="button" class="act act-cancel" data-cancel>Annuler</button>
-        <button type="submit" class="act act-ok">Envoyer</button>
-      </div>
-    </form>`;
-  const close = () => overlay.remove();
-  overlay.addEventListener('click', (e) => {
-    if (e.target === overlay || e.target.closest('[data-cancel]')) close();
-  });
-  $('form', overlay).addEventListener('submit', (e) => {
-    e.preventDefault();
-    const text = e.target.text.value.trim();
-    if (!text) return;
-    navigator.vibrate?.(30);
-    close();
-    store.send(target, { category: 9, code: '9', segments: [{ code: 9, texte: text }], text })
-      .catch(() => { /* statut ✗ affiché dans le fil */ });
-  });
-  document.body.append(overlay);
-  $('textarea', overlay).focus();
 }
