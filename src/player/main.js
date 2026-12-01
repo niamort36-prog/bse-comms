@@ -14,7 +14,8 @@ import { getPlayer, verifyPlayer, leaveGame } from './session.js';
 import { renderScan, stopScan } from './views/scan.js';
 import { renderJoin } from './views/join.js';
 import { renderSettings } from './views/settings.js';
-import { renderCanaux, renderDocu, renderUrgence } from './views/home.js';
+import { renderDocu, renderUrgence } from './views/home.js';
+import { renderCanaux } from './views/canaux.js';
 
 applyTheme();
 setWakeLock(getSettings().wakeLock);

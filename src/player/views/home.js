@@ -1,31 +1,4 @@
-// Écrans Canaux (aperçu phase 2), Docu et Urgence du joueur.
-// Le fil temps réel et le composeur arrivent en phases 3 et 4.
-import { $$, esc } from '../../lib/dom.js';
-import { supabase } from '../../lib/supabase.js';
-
-/** Onglets des canaux accessibles (la RLS ne renvoie que ceux de sa faction). */
-export async function renderCanaux(main, player) {
-  main.innerHTML = '<p class="hint">Chargement des canaux…</p>';
-  const { data: channels, error } = await supabase.from('channels')
-    .select('id, name, type, sort').eq('game_id', player.gameId).order('sort').order('name');
-  if (error) {
-    main.innerHTML = `<p class="hint">Canaux indisponibles : ${esc(error.message)}</p>`;
-    return;
-  }
-  const tabs = [...channels, { id: 'directs', name: 'Directs' }];
-  main.innerHTML = `
-    <nav class="chan-tabs">${tabs.map((c, i) => `
-      <button class="chan-tab ${i === 0 ? 'active' : ''}" data-chan="${c.id}">${esc(c.type === 'squad' ? `Canal ${c.name}` : c.name)}</button>`).join('')}
-    </nav>
-    <div class="feed">
-      <div>&gt; ${esc(player.callsign)} — ${esc(player.factionName)}${player.squadName ? ` / ${esc(player.squadName)}` : ''} connecté à « ${esc(player.gameName)} ».</div>
-      <div class="hint" style="color:inherit;opacity:.7">Fil de messages en temps réel : prochaine version.</div>
-      <button class="btn-message" disabled>Message …</button>
-    </div>`;
-  $$('[data-chan]', main).forEach((b) => b.addEventListener('click', () => {
-    $$('[data-chan]', main).forEach((x) => x.classList.toggle('active', x === b));
-  }));
-}
+// Écrans Docu et Urgence du joueur.
 
 export function renderDocu(main) {
   main.innerHTML = `

@@ -40,3 +40,11 @@ Choix faits lorsque la spec laisse une marge. À contester si besoin.
 - **Indicateur de liaison** en bas de la barre latérale (vert / orange / rouge). En portrait sur téléphone, la barre latérale passe en bas de l'écran.
 - **PWA** : `manifest.webmanifest` (plein écran, paysage) + `sw.js` écrit à la main (réseau d'abord pour les pages, cache pour les fichiers ; Supabase jamais en cache). Service worker actif uniquement en production. Icône provisoire `icon.svg` à remplacer avec le vrai logo.
 - **Réglages en phase 2** : thème, transmission, code des messages, écran allumé, session. Canaux affichés, alertes et lecture vocale viendront en phase 5 avec les messages.
+
+## Phase 3 — Canaux
+- **Couche de transport dès maintenant** : `src/transport/supabase.js` expose `send / onMessage / onStatus / start / stop`. Le store joueur ne parle qu'à cette interface (LoRa viendra s'y brancher en phase 6).
+- **Temps réel** : un abonnement `postgres_changes` par partie ; la RLS filtre côté serveur ce que chaque joueur reçoit. Au (ré)abonnement, au retour du réseau et au retour au premier plan, rattrapage des messages postérieurs au dernier horodatage reçu.
+- **Statut d'envoi** : ⏳ en attente → ✓ envoyé ; ✗ « Renvoyer » en cas d'échec (même id, donc pas de doublon). « ✓✓ reçu » et la vraie file hors ligne : phase 5.
+- **Destinataire affiché** : nom du canal en majuscules (ALPHA), « FACTION » pour le Canal Faction, indicatif pour un direct.
+- **Non-lus** : horodatage « lu jusqu'à » par conversation, en localStorage (par joueur).
+- **« Message… » en phase 3** = saisie libre (catégorie 9 CUSTOM, code `9`). Il ouvrira le composeur en phase 4.

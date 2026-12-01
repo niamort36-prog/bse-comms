@@ -64,14 +64,41 @@
 }
 .chan-tab.active { border-color: var(--border); font-style: normal; }
 .feed {
-  flex: 1; background: var(--field); color: var(--field-text); border-radius: 14px; padding: 14px;
-  font-size: 20px; position: relative; min-height: 120px; overflow-y: auto;
+  flex: 1; background: var(--field); color: var(--field-text); border-radius: 14px;
+  position: relative; min-height: 120px; display: flex; flex-direction: column; overflow: hidden;
 }
+#feed { flex: 1; overflow-y: auto; padding: 14px 14px 64px; font-size: 20px; line-height: 1.35; }
 .btn-message {
   position: absolute; right: 14px; bottom: 14px; background: var(--message-btn); color: #222;
   border: 1px solid #0006; border-radius: 6px; font: inherit; font-size: 22px; font-style: italic;
-  padding: 4px 40px;
+  padding: 6px 40px; cursor: pointer;
 }
+.msg { padding: 3px 0; }
+.msg.mine { opacity: .85; }
+.msg.urgent { background: var(--urgent); color: #fff; border-radius: 6px; padding: 4px 8px; margin: 2px 0; }
+.msg .code { opacity: .7; }
+.muted-line { opacity: .7; }
+.retry { font: inherit; font-size: 16px; color: var(--urgent); background: none; border: 1px solid; border-radius: 6px; }
+.badge-unread {
+  display: inline-block; min-width: 24px; margin-left: 8px; padding: 0 6px; border-radius: 12px;
+  background: var(--urgent); color: #fff; font-size: 16px; font-style: normal; text-align: center;
+}
+.chan-tab { cursor: pointer; }
+.direct-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.direct-list .btn-choice { color: var(--field-text); border-color: var(--field-text); font-size: 22px; }
+.direct-list small { opacity: .7; font-size: 16px; }
+.direct-back { all: unset; cursor: pointer; font-size: 20px; font-weight: 700; display: block; margin-bottom: 8px; }
+
+/* Saisie libre (fenêtre au-dessus de l'écran) */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgb(0 0 0 / .6); display: flex;
+  align-items: center; justify-content: center; z-index: 50; padding: 12px;
+}
+.compose-free {
+  background: var(--panel); border-radius: 16px; padding: 16px; width: min(900px, 100%);
+  display: flex; flex-direction: column; gap: 12px; border: 2px solid var(--border);
+}
+.compose-free textarea { min-height: 120px; text-transform: none; font-size: 24px; }
 
 /* Réglages : lignes de gros boutons segmentés */
 .set-group { display: flex; flex-direction: column; gap: 8px; }
