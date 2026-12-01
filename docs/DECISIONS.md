@@ -20,3 +20,13 @@ Choix faits lorsque la spec laisse une marge. À contester si besoin.
 ## Front
 - **Base Vite** : `VITE_BASE` est fourni par la GitHub Action (`/<nom-du-depot>/`) ; en local, le site est servi à la racine.
 - **Thèmes** : attribut `data-theme` sur `<html>` (`dark` défaut, `light`, `night`), toutes les couleurs en variables CSS dans `src/styles/theme.css`.
+
+## Phase 1 — Admin
+- **Navigation admin** : `Canaux` → onglet Factions & canaux de la dernière partie ouverte ; `Custom` → vocabulaire ; `Urgence` → supervision (phase 5). Une partie s'ouvre en onglets : Partie · Factions & canaux · Custom · QR codes.
+- **Création d'une partie** : crée automatiquement le canal ORGA et le QR ORGA. **Création d'une faction** : crée son QR (avec la clé LoRa de phase 6).
+- **« Générer les canaux »** : crée le Canal Faction s'il manque, puis N escouades (noms OTAN suivants), chacune avec son canal. Renommer une escouade renomme son canal.
+- **Régénérer un QR** remplace le code (l'ancien est invalide immédiatement) ; **Révoquer** le bloque sans le changer. Les joueurs déjà connectés restent connectés.
+- **Duplication** : copie factions, escouades, canaux, accès par escouade et vocabulaire Custom ; pas les joueurs ni les messages ; nouveaux QR.
+- **Branches Custom** : `LIEU`, `VIP`, `OBJET` = noms des listes « dynamiques » de `arbo.json` (phase 4). `branches = null` signifie « défaut du type ».
+- **Code Custom** : `n` = max + 1 du type au moment de la création. Si on supprime la dernière entrée d'un type, son numéro peut être réattribué ; les anciens messages restent lisibles car leur texte est stocké.
+- **URL du QR** : calculée depuis l'adresse de la page admin (`…/bse-comms/#/join?code=…`). En local, ouvrir l'admin via l'adresse réseau (pas `localhost`) pour que les QR soient scannables.

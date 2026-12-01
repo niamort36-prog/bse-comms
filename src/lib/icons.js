@@ -13,7 +13,7 @@ export const icons = {
  */
 export function sidebarHtml(items, base = import.meta.env.BASE_URL) {
   const buttons = items
-    .map((i) => `<button data-nav="${i.id}" class="${i.cls || ''}">${icons[i.icon]}<span>${i.label}</span></button>`)
+    .map((i) => `<button data-nav="${i.id}" class="${i.cls || ''}" aria-label="${i.label}">${icons[i.icon]}<span>${i.label}</span></button>`)
     .join('');
   // logo.png = vrai logo Bravo Sierra ; repli sur logo.svg (provisoire) s'il manque.
   return `<img class="logo" src="${base}logo.png" onerror="this.onerror=null;this.src='${base}logo.svg'" alt="Bravo Sierra Events">${buttons}`;
