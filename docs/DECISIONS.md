@@ -1,0 +1,22 @@
+# Décisions de conception
+
+Choix faits lorsque la spec laisse une marge. À contester si besoin.
+
+## Validées avec le commanditaire
+- **Barre d'action du composeur**, de gauche à droite : 9 Saisie manuelle (bleu) · 0 Ignorer (gris) · Retour (jaune) · Annuler (orange) · Valider (vert). Tranche la contradiction entre les maquettes 07 et 09.
+- **Comptes organisateurs** créés à la main dans le tableau de bord Supabase ; l'inscription publique est désactivée.
+- **Logo** : `public/logo.svg` est un emplacement temporaire, à remplacer par le vrai fichier (même nom).
+
+## Données / sécurité
+- **Codes de connexion dans une table séparée `join_codes`** (lisible par l'admin seulement) : si les codes étaient sur `factions`, un joueur pourrait lire le code d'une autre faction et la rejoindre. Le QR ORGA est un `join_codes` avec `faction_id = null`.
+- **Accès implicites aux canaux** : le Canal Faction et le canal de son escouade sont accessibles sans ligne dans `channel_members`. Cette table ne sert qu'aux accès *supplémentaires* (joueur ou escouade entière → canal d'une autre escouade ou canal « extra »). Moins de données à maintenir, aucune désynchronisation si un joueur change d'escouade.
+- **Messages directs** : pas de ligne `channels` de type `direct` ; un message direct porte `recipient_player_id` au lieu de `channel_id` (exactement l'un des deux).
+- **URGENCE → ORGA** : seule exception au cloisonnement, la RLS autorise un message de catégorie 5 vers le canal ORGA. Un trigger force `priority = 'urgent'` pour la catégorie 5.
+- **Heure serveur** : un trigger impose `created_at = now()` ; l'heure de composition (file hors ligne) est conservée dans `client_created_at`. Un message envoyé n'est plus modifiable, sauf son acquittement.
+- **Identifiant de message généré côté client** (uuid) : permet l'envoi idempotent depuis la file hors ligne et la synchronisation LoRa sans doublon.
+- **Organisateur vs joueur** : un utilisateur anonyme (`is_anonymous` dans le JWT) ne peut pas créer de partie.
+- **Expulsion** : `players.kicked = true` coupe immédiatement tous les accès (les fonctions d'aide ignorent les joueurs expulsés) et empêche de revenir avec le même appareil.
+
+## Front
+- **Base Vite** : `VITE_BASE` est fourni par la GitHub Action (`/<nom-du-depot>/`) ; en local, le site est servi à la racine.
+- **Thèmes** : attribut `data-theme` sur `<html>` (`dark` défaut, `light`, `night`), toutes les couleurs en variables CSS dans `src/styles/theme.css`.
