@@ -59,6 +59,11 @@ export function validateArbo(arbo) {
   }
   if (arbo.categories.length > 9) errors.push('Étape 1 : trop de catégories');
 
+  // Réponses rapides : un jeu de choix par famille de catégories
+  for (const [id, jeu] of Object.entries(arbo.reponses?.jeux ?? {})) {
+    checkChoices(`Réponses ${id}`, jeu.choix);
+  }
+
   // Parcours le plus long (seulement si la structure est saine)
   let maxTouches = 0;
   let worst = '';

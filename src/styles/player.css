@@ -198,3 +198,34 @@
   .boussole-wrap { flex-direction: column; }
   .rose-box { width: min(60vw, 32vh); }
 }
+
+/* ================= PHASE 5 ================= */
+/* URGENCES épinglées tant que l'ORGA ne les a pas acquittées */
+.pins { display: flex; flex-direction: column; gap: 6px; }
+.pins:empty { display: none; }
+.pin {
+  display: flex; align-items: center; gap: 10px; background: var(--urgent); color: #fff;
+  border-radius: 10px; padding: 8px 12px; font-size: 20px; font-weight: 700; animation: pin-blink 1.2s ease-in-out 3;
+}
+.pin span:first-child { flex: 1; }
+.pin-ack { font: inherit; font-size: 18px; padding: 8px 16px; border-radius: 8px; border: 2px solid #fff; background: #fff; color: var(--urgent); }
+.pin-wait { font-size: 15px; font-weight: 500; opacity: .85; }
+@keyframes pin-blink { 50% { opacity: .55; } }
+.reply-ref { opacity: .7; font-size: .85em; }
+.msg { user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+
+/* Bouton Stop de la lecture vocale */
+.tts-stop {
+  position: fixed; top: 10px; right: 10px; z-index: 80; font: inherit; font-size: 20px; font-weight: 700;
+  padding: 10px 18px; border-radius: 10px; border: none; background: var(--act-cancel); color: #fff;
+}
+
+/* Lignes de réglages (canaux, alertes) */
+.set-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.set-row .set-name { flex: 1 1 180px; font-size: 20px; }
+.set-row .btn-choice { min-height: 52px; font-size: 17px; padding: 4px 12px; flex: 0 1 auto; }
+.row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.row-btns .btn-choice { min-height: 52px; font-size: 18px; padding: 4px 16px; }
+.checks-big { display: flex; flex-wrap: wrap; gap: 10px 22px; font-size: 20px; }
+.checks-big label { display: flex; align-items: center; gap: 8px; }
+.checks-big input { width: 28px; height: 28px; accent-color: var(--act-ok); }

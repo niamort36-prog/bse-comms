@@ -417,5 +417,39 @@
     {
       "code": 9, "bouton": "CUSTOM", "texte": "CUSTOM", "aide": "Message libre", "libre": true
     }
-  ]
+  ],
+
+  "reponses": {
+    "titre": "RÉPONSE RAPIDE", "categorie": 6, "texte": "RÉPONSE",
+    "jeux": {
+      "situation": {
+        "pour": [1, 2, 5, 6, 9],
+        "choix": [
+          { "code": 1, "bouton": "REÇU", "texte": "Reçu" },
+          { "code": 2, "bouton": "PRÉCISEZ", "texte": "Précisez" },
+          { "code": 3, "bouton": "CONFIRMEZ", "texte": "Confirmez" }
+        ]
+      },
+      "ordre": {
+        "pour": [3],
+        "choix": [
+          { "code": 1, "bouton": "COMPRIS, J'EXÉCUTE", "texte": "Compris, j'exécute" },
+          { "code": 2, "bouton": "IMPOSSIBLE", "texte": "Impossible" },
+          { "code": 3, "bouton": "PRÉCISEZ", "texte": "Précisez" },
+          { "code": 4, "bouton": "EN COURS", "texte": "En cours" },
+          { "code": 5, "bouton": "TERMINÉ", "texte": "Terminé" }
+        ]
+      },
+      "requete": {
+        "pour": [4],
+        "choix": [
+          { "code": 1, "bouton": "PRISE EN COMPTE", "texte": "Prise en compte" },
+          { "code": 2, "bouton": "ACCORDÉE", "texte": "Accordée" },
+          { "code": 3, "bouton": "PARTIELLEMENT ACCORDÉE", "texte": "Partiellement accordée" },
+          { "code": 4, "bouton": "REFUSÉE", "texte": "Refusée" },
+          { "code": 5, "bouton": "PRÉCISEZ", "texte": "Précisez" }
+        ]
+      }
+    }
+  }
 }

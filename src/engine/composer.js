@@ -191,9 +191,15 @@ export function createEngine(arbo, ctx = {}) {
 
     /**
      * Rendu complet. `extras.grid` = référence de grille ajoutée sur l'écran de validation.
+     * `opts.oral` : utilise les champs « oral » / « oral_prefixe » de arbo.json (lecture vocale).
      * @returns {{category:number, categoryText:string, code:string, text:string, breadcrumb:string[], done:boolean}}
      */
-    render(segments, extras = {}) {
+    render(segments, extras = {}, opts = {}) {
+      // Texte d'un segment (version orale si demandée et disponible)
+      const say = (step, seg) => {
+        if (!opts.oral || !isNumericCode(seg.code)) return seg.texte;
+        return step.choices?.find((c) => String(c.code) === seg.code)?.oral ?? seg.texte;
+      };
       const steps = walk(segments);
       const done = Boolean(steps.at(-1)?.fin);
       const path = steps.filter((s) => !s.fin && s.seg);
@@ -209,7 +215,7 @@ export function createEngine(arbo, ctx = {}) {
         if (step.etape === 'SUJET') continue;
         if (step.etape === 'TEXTE') { body = seg.texte; continue; }
         if (step.etape === 'INFO') {
-          if (seg.code !== '0') { infoText = seg.texte; infoPlural = seg.pluriel ?? ''; body = infoText; }
+          if (seg.code !== '0') { infoText = say(step, seg); infoPlural = seg.pluriel ?? ''; body = infoText; }
           continue;
         }
         if (seg.code === '0') continue;
@@ -222,7 +228,8 @@ export function createEngine(arbo, ctx = {}) {
           body = tpl.replace('{n}', n ?? '?').replace('{info}', info).replace(/\s+/g, ' ').trim();
           continue;
         }
-        const piece = (def.prefixe ? `${def.prefixe} ` : '') + seg.texte;
+        const prefixe = (opts.oral && def.oral_prefixe) || def.prefixe;
+        const piece = (prefixe ? `${prefixe} ` : '') + say(step, seg);
         body = body ? body + (def.jonction ?? ', ') + piece : piece;
       }
 

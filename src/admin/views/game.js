@@ -5,12 +5,14 @@ import { STATUS_LABELS } from './games.js';
 import { renderFactions } from './factions.js';
 import { renderCustom } from './custom.js';
 import { renderQr } from './qr.js';
+import { renderSupervision } from './supervision.js';
 
 const TABS = [
   ['partie', 'Partie'],
   ['factions', 'Factions & canaux'],
   ['custom', 'Custom'],
   ['qr', 'QR codes'],
+  ['supervision', '⚠ Supervision'],
 ];
 
 export async function renderGame(main, gameId, tab) {
@@ -32,7 +34,7 @@ export async function renderGame(main, gameId, tab) {
   const content = $('#tab-content', main);
   // Recharge les données puis ré-affiche l'onglet courant (après une modification)
   const reload = () => renderGame(main, gameId, tab);
-  const views = { partie: renderGeneral, factions: renderFactions, custom: renderCustom, qr: renderQr };
+  const views = { partie: renderGeneral, factions: renderFactions, custom: renderCustom, qr: renderQr, supervision: renderSupervision };
   (views[tab] || renderGeneral)(content, data, reload);
 }
 

@@ -59,3 +59,13 @@ Choix faits lorsque la spec laisse une marge. À contester si besoin.
 - **URGENCE** : envoyée sur le Canal Faction (ou le canal choisi) ; le rôle ORGA et l'admin lisent tous les canaux de la partie, donc aucune copie en double n'est créée. La RLS autorise aussi l'envoi direct au canal ORGA. Épinglage, son et acquittement : phase 5.
 - **Retour depuis la validation** : si le message était complet, Retour revient sur la dernière étape (son choix est retiré) ; s'il a été validé tôt, on reprend là où on s'était arrêté.
 - **Clavier physique** (tests sur PC) : 1-8 choix, 9 saisie, 0 ignorer, ⌫ retour, Échap annuler, Entrée valider / envoyer.
+
+## Phase 5 — Terrain
+- **URGENCES épinglées** en haut de l'écran Canaux tant qu'elles ne sont pas acquittées. Bouton ACQUITTER pour le rôle ORGA (joueur entré avec le QR ORGA) et dans la supervision admin ; la RLS refuse l'acquittement aux joueurs.
+- **Alertes** : son synthétisé (Web Audio, pas de fichier) + vibration. Réglage par canal (son + vibration / vibration / silencieux) ; **ping** (direct ou indicatif cité dans le texte) avec réglage et son distincts, prioritaire. Les URGENCES sonnent et vibrent toujours, y compris une urgence non acquittée de moins de 2 min arrivée avec l'historique à l'ouverture de l'app.
+- **Lecture vocale** : `speechSynthesis` en français, file avec URGENCES en tête, bouton STOP flottant, appui court sur un message = relecture. Texte oral reconstruit depuis les segments avec les champs `oral` / `oral_prefixe` de arbo.json, puis développement des abréviations (`src/lib/oral.js`). Le code n'est jamais lu.
+- **Réponses rapides** (appui long sur un message reçu) : catégorie **6 RÉPONSE**, code `6-<catégorie d'origine>-<choix>`, `reply_to` = message d'origine. Les jeux de réponses sont des données (`reponses` dans arbo.json). Envoyée en direct à l'émetteur ; si l'émetteur n'est pas de ma faction (ORGA), sur le canal d'origine.
+- **File hors ligne** : chaque message passe par une file persistée (`localStorage`), renvoyée au retour du réseau, toutes les 15 s et au redémarrage ; même id → aucun doublon. Seules les erreurs réseau gardent le message en file ; un refus du serveur affiche « ✗ Renvoyer ». Indicateur orange « n en attente ».
+- **✓✓ reçu** : non implémenté (demanderait une table d'accusés de réception) ; ✓ = enregistré par le serveur.
+- **Canaux affichés** : ordre et masquage par joueur (localStorage) ; un canal masqué reçoit toujours ses messages.
+- **Supervision admin** : onglet « ⚠ Supervision » d'une partie (bouton latéral Urgence) : flux temps réel filtrable (faction / canal / catégorie), urgences avec alarme et acquittement, joueurs (🟢 < 3 min d'activité), Expulser / Réintégrer, export CSV (séparateur `;`, BOM UTF-8 pour Excel) et JSON.

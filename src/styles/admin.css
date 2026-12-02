@@ -121,3 +121,18 @@ code { font-size: 16px; }
   .sheet-card .code { font-size: 14pt; letter-spacing: .15em; }
   .sheet-card .band { height: 6mm; margin: 2mm -5mm -5mm; }
 }
+
+/* Supervision */
+.sup-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; margin-top: 12px; }
+@media (max-width: 900px) { .sup-grid { grid-template-columns: 1fr; } }
+.sup-feed { max-height: 65dvh; overflow-y: auto; font-size: 17px; }
+.sup-players { max-height: 65dvh; overflow-y: auto; }
+.sup-msg { padding: 3px 0; display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.sup-msg .swatch { width: 12px; height: 12px; border-width: 1px; }
+.sup-msg.urgent { background: var(--urgent); color: #fff; border-radius: 6px; padding: 4px 8px; }
+.sup-msg.urgent.acked { background: none; color: var(--urgent); }
+.sup-pin {
+  background: var(--urgent); color: #fff; border-radius: 10px; padding: 10px 14px; margin-bottom: 8px;
+  font-size: 19px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+}
+.sup-pin .btn { border-color: #fff; color: #fff; margin-left: auto; }

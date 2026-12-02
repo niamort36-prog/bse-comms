@@ -2,7 +2,7 @@
 // Format (§5) : > 14h12 / ALPHA de ZULU-2 [1-2-1-L03-4-1] — SITREP : texte
 
 /** Libellés des catégories (le texte détaillé vient de arbo.json en phase 4). */
-export const CATEGORIES = { 1: 'SITREP', 2: 'RENS', 3: 'ORDRE', 4: 'REQUÊTE', 5: 'URGENCE', 9: 'CUSTOM' };
+export const CATEGORIES = { 1: 'SITREP', 2: 'RENS', 3: 'ORDRE', 4: 'REQUÊTE', 5: 'URGENCE', 6: 'RÉPONSE', 9: 'CUSTOM' };
 
 const CERTITUDES = { vu: 'vu', entendu: 'entendu', suppose: 'supposé', rapporte: 'rapporté' };
 

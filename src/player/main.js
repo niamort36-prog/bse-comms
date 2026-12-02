@@ -16,6 +16,9 @@ import { renderJoin } from './views/join.js';
 import { renderSettings } from './views/settings.js';
 import { renderDocu } from './views/home.js';
 import { renderComposer } from './views/composer.js';
+import { getStore } from './store.js';
+import { watchIncoming } from './incoming.js';
+import { onSpeaking, stopSpeaking } from './speech.js';
 import { renderCanaux } from './views/canaux.js';
 
 applyTheme();
@@ -87,6 +90,7 @@ async function route() {
     }
   }
   player = getPlayer();
+  watchIncoming(getStore(player)); // alertes et lecture vocale sur tous les écrans
   const views = {
     canaux: () => renderCanaux(main, player),
     reglages: () => renderSettings(main, player, onLeft),
@@ -110,6 +114,15 @@ function onLeft() {
   location.hash = '#/scan';
   route();
 }
+
+// Bouton « Stop » visible pendant la lecture vocale
+const stopBtn = document.createElement('button');
+stopBtn.className = 'tts-stop';
+stopBtn.textContent = '■ STOP VOIX';
+stopBtn.hidden = true;
+stopBtn.addEventListener('click', stopSpeaking);
+document.body.append(stopBtn);
+onSpeaking((on) => { stopBtn.hidden = !on; });
 
 window.addEventListener('hashchange', route);
 route();

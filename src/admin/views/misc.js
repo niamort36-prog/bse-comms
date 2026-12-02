@@ -43,6 +43,6 @@ export function renderDocu(main) {
 export function renderSupervision(main) {
   main.innerHTML = `
     <h1>Supervision</h1>
-    <p class="hint">Flux en direct des messages, URGENCES et joueurs connectés : prévu en phase 5.</p>
+    <p class="hint">Ouvrez une partie puis son onglet « ⚠ Supervision ».</p>
     <a class="btn" href="#/">Retour aux parties</a>`;
 }

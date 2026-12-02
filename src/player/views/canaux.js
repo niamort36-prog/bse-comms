@@ -2,6 +2,12 @@
 // Bouton « Message… » : ouvre le composeur avec le canal courant pré-sélectionné.
 import { $, $$, esc } from '../../lib/dom.js';
 import { startCompose } from './composer.js';
+import arbo from '../../data/arbo.json';
+import { formatTime } from '../../lib/format.js';
+import { repliesFor, buildReply } from '../../engine/replies.js';
+import { orderedChannels } from '../prefs.js';
+import { speak, speechSupported } from '../speech.js';
+import { oralFor } from '../incoming.js';
 import { formatMessage } from '../../lib/format.js';
 import { getSettings } from '../../lib/settings.js';
 import { getStore, refreshPlayers } from '../store.js';
@@ -27,11 +33,13 @@ export async function renderCanaux(main, player) {
     main.innerHTML = `<p class="hint">Canaux indisponibles : ${esc(err.message)}</p>`;
     return;
   }
-  if (!activeTab || (activeTab !== 'directs' && !store.channelsById[activeTab.slice(2)])) {
-    activeTab = store.channels[0] ? `c:${store.channels[0].id}` : 'directs';
+  const visible = orderedChannels(store.channels);
+  if (!activeTab || (activeTab !== 'directs' && !visible.some((c) => `c:${c.id}` === activeTab))) {
+    activeTab = visible[0] ? `c:${visible[0].id}` : 'directs';
   }
 
   main.innerHTML = `
+    <div class="pins" id="pins"></div>
     <nav class="chan-tabs" id="tabs"></nav>
     <div class="feed" id="feed-wrap">
       <div id="feed"></div>
@@ -40,9 +48,19 @@ export async function renderCanaux(main, player) {
   const root = main.firstElementChild;
 
   const draw = () => {
+    drawPins(main, store);
     drawFeed(main, store); // d'abord : marque la conversation affichée comme lue
     drawTabs(main, store);
   };
+
+  // URGENCES épinglées : acquittement par l'ORGA
+  $('#pins', main).addEventListener('click', async (e) => {
+    const id = e.target.closest('[data-ack]')?.dataset.ack;
+    if (!id) return;
+    navigator.vibrate?.(30);
+    try { await store.ack(id); } catch (err) { alert(`Acquittement impossible : ${err.message}`); }
+    draw();
+  });
   draw();
 
   $('#tabs', main).addEventListener('click', (e) => {
@@ -64,8 +82,29 @@ export async function renderCanaux(main, player) {
       return;
     }
     const retry = e.target.closest('[data-retry]')?.dataset.retry;
-    if (retry) store.retry(retry);
+    if (retry) return store.retry(retry);
+    // Appui court sur un message : le relire à voix haute
+    const msgEl = e.target.closest('[data-id]');
+    if (msgEl && !longPressed && speechSupported) speak(oralFor(store, store.get(msgEl.dataset.id)));
   });
+
+  // Appui long sur un message reçu : réponses rapides
+  let pressTimer = null;
+  let longPressed = false;
+  $('#feed', main).addEventListener('pointerdown', (e) => {
+    const msgEl = e.target.closest('[data-id]');
+    longPressed = false;
+    if (!msgEl) return;
+    pressTimer = setTimeout(() => {
+      longPressed = true;
+      const msg = store.get(msgEl.dataset.id);
+      if (msg && msg.sender_player_id !== player.playerId) openReplies(store, msg);
+    }, 550);
+  });
+  const cancelPress = () => clearTimeout(pressTimer);
+  ['pointerup', 'pointerleave', 'pointercancel', 'scroll'].forEach((ev) =>
+    $('#feed', main).addEventListener(ev, cancelPress, { passive: true }));
+  $('#feed', main).addEventListener('contextmenu', (e) => { if (e.target.closest('[data-id]')) e.preventDefault(); });
 
   $('#write', main).addEventListener('click', () => {
     const target = currentTarget(store);
@@ -75,12 +114,9 @@ export async function renderCanaux(main, player) {
   });
 
   // Mise à jour en direct ; on se désabonne quand l'écran est quitté
-  const off = store.onChange((msg) => {
+  // (les alertes son / vibration / voix sont gérées par incoming.js)
+  const off = store.onChange(() => {
     if (!root.isConnected) return off();
-    if (msg._status === 'sent' && msg.sender_player_id !== player.playerId && !msg._seen) {
-      msg._seen = true;
-      navigator.vibrate?.(40); // alertes réglables en phase 5
-    }
     draw();
   });
 }
@@ -101,7 +137,7 @@ function badge(n) {
 
 function drawTabs(main, store) {
   $('#tabs', main).innerHTML = [
-    ...store.channels.map((c) => {
+    ...orderedChannels(store.channels).map((c) => {
       const key = `c:${c.id}`;
       return `<button class="chan-tab ${key === activeTab ? 'active' : ''}" data-tab="${key}">
         ${esc(tabLabel(c))}${key === activeTab ? '' : badge(store.unread(key))}</button>`;
@@ -143,12 +179,57 @@ function drawFeed(main, store) {
       : m._status === 'pending' ? ' <span title="En attente">⏳</span>'
         : m._status === 'error' ? ` <button class="retry" data-retry="${m.id}" title="${esc(m._error)}">✗ Renvoyer</button>`
           : ' <span title="Envoyé">✓</span>';
-    return `<div class="msg ${m.sender_player_id === me ? 'mine' : ''} ${m.priority === 'urgent' ? 'urgent' : ''}">
+    const orig = m.reply_to && store.get(m.reply_to);
+    const reply = orig ? ` <span class="reply-ref">↩ ${formatTime(orig.created_at)} ${esc(orig.sender_callsign)}</span>` : '';
+    return `<div class="msg ${m.sender_player_id === me ? 'mine' : ''} ${m.priority === 'urgent' ? 'urgent' : ''}" data-id="${m.id}">
       &gt; ${f.time} / ${esc(f.dest)} de ${esc(f.from)}${f.code ? ` <span class="code">[${esc(f.code)}]</span>` : ''}
-      — <strong>${esc(f.category)}</strong> : ${esc(f.text)}${status}</div>`;
+      — <strong>${esc(f.category)}</strong> : ${esc(f.text)}${reply}${status}</div>`;
   });
   feed.innerHTML = header + (lines.join('') || '<div class="muted-line">Aucun message.</div>');
   store.markRead(key);
   // Défilement automatique vers le plus récent
   feed.scrollTop = feed.scrollHeight;
+}
+
+/** Bandeau rouge des URGENCES non acquittées (bouton ACQUITTER pour l'ORGA). */
+function drawPins(main, store) {
+  const pins = store.pinnedUrgences();
+  const isOrga = store.player.role === 'orga';
+  $('#pins', main).innerHTML = pins.map((m) => `
+    <div class="pin">
+      <span>⚠ ${formatTime(m.created_at || m.client_created_at)} ${esc(m.sender_callsign)} — ${esc(m.text)}</span>
+      ${isOrga ? `<button class="pin-ack" data-ack="${m.id}">ACQUITTER</button>` : '<span class="pin-wait">en attente ORGA</span>'}
+    </div>`).join('');
+}
+
+/** Réponses rapides : nouveau message court, adressé à l'émetteur d'origine. */
+function openReplies(store, msg) {
+  const choices = repliesFor(arbo, msg.category);
+  if (!choices.length) return;
+  navigator.vibrate?.(40);
+  const sender = store.playersById[msg.sender_player_id];
+  // Émetteur de ma faction : message direct ; sinon (ORGA…) : réponse sur le même canal
+  const target = sender && (sender.faction_id === store.player.factionId || store.player.role === 'orga')
+    ? { playerId: msg.sender_player_id }
+    : msg.channel_id ? { channelId: msg.channel_id } : { playerId: msg.sender_player_id };
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = `
+    <div class="compose-free">
+      <div class="hint">Réponse rapide à <strong>${esc(msg.sender_callsign)}</strong> — « ${esc(msg.text)} »</div>
+      <div class="choices">${choices.map((c) => `
+        <button class="btn-choice" data-c="${c.code}">${c.code}. ${esc(c.bouton)}</button>`).join('')}</div>
+      <div class="actions"><button class="act act-cancel" data-cancel>Annuler</button></div>
+    </div>`;
+  const close = () => overlay.remove();
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay || e.target.closest('[data-cancel]')) return close();
+    const code = e.target.closest('[data-c]')?.dataset.c;
+    if (!code) return;
+    navigator.vibrate?.(30);
+    close();
+    const choice = choices.find((c) => String(c.code) === code);
+    store.send(target, buildReply(arbo, msg, choice)).catch(() => {});
+  });
+  document.body.append(overlay);
 }

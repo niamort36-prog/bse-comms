@@ -80,7 +80,9 @@ function createStore(player) {
 
     /**
      * Envoie un message. `target` = { channelId } ou { playerId }.
-     * `content` = { category, code, segments, text, certainty?, priority?, grid? }
+     * `content` = { category, code, segments, text, certainty?, priority?, grid?, replyTo? }
+     * Hors liaison, le message part en FILE D'ATTENTE locale (⏳) et sera envoyé
+     * automatiquement au retour du réseau (même id : jamais de doublon).
      */
     async send(target, content) {
       const row = {
@@ -101,52 +103,94 @@ function createStore(player) {
         reply_to: content.replyTo ?? null,
         client_created_at: new Date().toISOString(),
       };
+      outbox.set(row.id, row);
+      saveOutbox();
       put({ ...row, _status: 'pending' });
-      updatePending();
-      try {
-        await transport.send(row);
-        const current = messages.get(row.id);
-        if (current?._status === 'pending') put({ ...current, _status: 'sent' });
-      } catch (err) {
-        put({ ...messages.get(row.id), _status: 'error', _error: err.message });
-        throw err;
-      } finally {
-        updatePending();
-      }
+      await deliver(row);
     },
 
-    /** Renvoie un message en erreur (même id : pas de doublon). */
-    async retry(id) {
+    /** Renvoie un message refusé (même id : pas de doublon). */
+    retry(id) {
       const { _status, _error, created_at, ...row } = messages.get(id);
+      outbox.set(id, row);
+      saveOutbox();
       put({ ...row, _status: 'pending' });
-      updatePending();
-      try {
-        await transport.send(row);
-        put({ ...messages.get(id), _status: 'sent' });
-      } catch (err) {
-        put({ ...messages.get(id), _status: 'error', _error: err.message });
-      } finally {
-        updatePending();
-      }
+      return deliver(row);
+    },
+
+    /** Messages encore en file d'attente. */
+    pendingCount: () => outbox.size,
+
+    get: (id) => messages.get(id),
+
+    /** URGENCES non acquittées par l'ORGA (épinglées en haut de l'écran Canaux). */
+    pinnedUrgences() {
+      return [...messages.values()]
+        .filter((m) => (m.priority === 'urgent' || m.category === 5) && !m.acked_at && m._status !== 'error')
+        .sort((a, b) => ts(a) - ts(b));
+    },
+
+    /** Acquittement d'une URGENCE (rôle ORGA ; la RLS refuse les autres). */
+    async ack(id) {
+      const { error } = await supabase.from('messages')
+        .update({ acked_at: new Date().toISOString(), acked_by: me }).eq('id', id);
+      if (error) throw new Error(error.message);
+      put({ ...messages.get(id), acked_at: new Date().toISOString(), acked_by: me });
     },
   };
 
-  function put(msg) {
-    messages.set(msg.id, msg);
-    listeners.forEach((cb) => cb(msg));
+  // ---- File d'attente d'envoi (persistée : survit à la fermeture de l'app) ----
+  const OUTBOX_KEY = `bse.outbox.${me}`;
+  const outbox = new Map();
+  try {
+    for (const row of JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]')) outbox.set(row.id, row);
+  } catch { /* vide */ }
+  function saveOutbox() {
+    localStorage.setItem(OUTBOX_KEY, JSON.stringify([...outbox.values()]));
+    setPending(outbox.size);
   }
 
-  function updatePending() {
-    setPending([...messages.values()].filter((m) => m._status === 'pending').length);
+  /** Tente l'envoi d'un message de la file. */
+  async function deliver(row) {
+    try {
+      await transport.send(row);
+      outbox.delete(row.id);
+      saveOutbox();
+      const current = messages.get(row.id);
+      if (current?._status === 'pending') put({ ...current, _status: 'sent' });
+    } catch (err) {
+      if (err.network) return; // pas de liaison : reste en file (⏳), nouvel essai plus tard
+      // Refus du serveur (droits…) : retiré de la file, bouton « Renvoyer »
+      outbox.delete(row.id);
+      saveOutbox();
+      put({ ...messages.get(row.id), _status: 'error', _error: err.message });
+    }
+  }
+
+  let flushing = false;
+  async function flush() {
+    if (flushing || !outbox.size || !navigator.onLine) return;
+    flushing = true;
+    for (const row of [...outbox.values()]) await deliver(row);
+    flushing = false;
+  }
+  window.addEventListener('online', flush);
+  setInterval(flush, 15_000);
+
+  /** live = message reçu en direct (alertes, lecture vocale). */
+  function put(msg, live = false) {
+    messages.set(msg.id, msg);
+    listeners.forEach((cb) => cb(msg, live));
   }
 
   // Message venant du serveur : remplace la version locale (statut confirmé).
   // Émetteur inconnu (arrivé après le chargement) : on recharge la liste des joueurs.
-  transport.onMessage((msg) => {
+  transport.onMessage((msg, live) => {
     if (msg.sender_player_id !== me && !s.playersById[msg.sender_player_id]) {
       refreshPlayers(s).then(() => put({ ...messages.get(msg.id) }));
     }
-    put({ ...msg, _status: 'sent' });
+    const isNew = !messages.has(msg.id);
+    put({ ...msg, _status: 'sent' }, live && isNew && msg.sender_player_id !== me);
   });
 
   s.ready = (async () => {
@@ -171,6 +215,10 @@ function createStore(player) {
     s.channelsById = Object.fromEntries(channels.map((c) => [c.id, c]));
     s.playersById = Object.fromEntries(players.map((p) => [p.id, p]));
     await transport.start();
+    // Messages restés en file (app fermée hors réseau) : affichés ⏳ puis renvoyés
+    for (const row of outbox.values()) if (!messages.has(row.id)) put({ ...row, _status: 'pending' });
+    saveOutbox();
+    flush();
     // Présence : signal toutes les minutes tant que l'app est ouverte
     supabase.rpc('touch_player', { p_game: player.gameId });
     setInterval(() => {

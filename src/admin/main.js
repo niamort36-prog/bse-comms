@@ -37,7 +37,7 @@ $('#sidebar').addEventListener('click', (e) => {
     custom: game ? `#/game/${game}/custom` : '#/',
     reglages: '#/reglages',
     docu: '#/docu',
-    urgence: '#/supervision',
+    urgence: game ? `#/game/${game}/supervision` : '#/supervision',
   };
   location.hash = routes[nav];
 });
@@ -59,7 +59,7 @@ async function route() {
   if (parts[0] === 'game' && parts[1]) {
     localStorage.setItem(LAST_GAME, parts[1]);
     const tab = parts[2] || 'partie';
-    active = tab === 'custom' ? 'custom' : 'canaux';
+    active = tab === 'custom' ? 'custom' : tab === 'supervision' ? 'urgence' : 'canaux';
     await renderGame(main, parts[1], tab);
   } else if (parts[0] === 'reglages') {
     active = 'reglages';

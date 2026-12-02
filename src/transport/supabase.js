@@ -15,9 +15,19 @@ export function createSupabaseTransport(gameId) {
 
     /** Envoie un message (ligne de la table messages, id généré côté client). */
     async send(row) {
-      const { error } = await supabase.from('messages').insert(row);
+      let error;
+      try {
+        ({ error } = await supabase.from('messages').insert(row));
+      } catch (e) {
+        error = { message: e.message || 'network error' };
+      }
       // Doublon d'id = message déjà reçu par le serveur (renvoi après coupure) : succès
-      if (error && error.code !== '23505') throw new Error(error.message);
+      if (error && error.code !== '23505') {
+        const err = new Error(error.message);
+        // Erreur réseau (pas de liaison) ≠ refus du serveur : le message reste en file d'attente
+        err.network = !navigator.onLine || /fetch|network|timeout|load failed/i.test(error.message);
+        throw err;
+      }
     },
 
     onMessage(cb) {
@@ -35,7 +45,7 @@ export function createSupabaseTransport(gameId) {
       const { data, error } = await supabase.from('messages').select('*')
         .eq('game_id', gameId).order('created_at', { ascending: false }).limit(limit);
       if (error) throw new Error(error.message);
-      data.reverse().forEach(emit);
+      data.reverse().forEach((m) => emit(m, false)); // historique : pas d'alerte
       subscribe();
     },
 
@@ -45,9 +55,10 @@ export function createSupabaseTransport(gameId) {
     },
   };
 
-  function emit(msg) {
+  /** live = reçu en direct (déclenche alertes et lecture vocale). */
+  function emit(msg, live = true) {
     if (!lastSeen || Date.parse(msg.created_at) > Date.parse(lastSeen)) lastSeen = msg.created_at;
-    messageListeners.forEach((cb) => cb(msg));
+    messageListeners.forEach((cb) => cb(msg, live));
   }
 
   function setStatus(s) {
@@ -65,11 +76,13 @@ export function createSupabaseTransport(gameId) {
 
   function subscribe() {
     // La RLS s'applique au temps réel : on ne reçoit que ce qu'on a le droit de lire
-    channel = supabase.channel(`game-${gameId}`)
+    // Nom unique : un ancien abonnement en cours de fermeture ne peut pas entrer en conflit
+    channel = supabase.channel(`game-${gameId}-${crypto.randomUUID().slice(0, 8)}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `game_id=eq.${gameId}` },
         (payload) => emit(payload.new))
+      // Mise à jour (acquittement d'une URGENCE) : pas une nouvelle réception
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `game_id=eq.${gameId}` },
-        (payload) => emit(payload.new))
+        (payload) => emit(payload.new, false))
       .subscribe((state) => {
         if (state === 'SUBSCRIBED') {
           setStatus('ok');
