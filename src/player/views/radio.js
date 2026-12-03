@@ -8,7 +8,7 @@ import { analyse, offset, CTCSS } from '../../radio/freq.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const tap = () => navigator.vibrate?.(15);
-const KEY_NAMES = { '*': '✱', '#': '#', VOL: 'VOLUME', CH: 'SÉLECTEUR', MENU: 'MENU / OK', BACK: '↩ RETOUR', '▲': '▲', '▼': '▼' };
+const KEY_NAMES = { '*': '✱', '#': '#', VOL: 'VOLUME', CH: 'SÉLECTEUR', MENU: 'MENU / OK', BACK: '↩ RETOUR', '▲': '▲', '▼': '▼', 'PRE+': 'PRE +', 'PRE-': 'PRE −', 'A▲': '▲ (côté)', 'B▼': '▼ (côté)' };
 
 let run = 0; // jeton d'animation : toute nouvelle action annule la précédente
 const lastValues = {}; // derniers paramètres saisis, par action

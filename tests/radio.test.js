@@ -156,3 +156,50 @@ describe('AR-152', () => {
     expect(lastScreen(steps).a.dir).toBe('+');
   });
 });
+
+import { PRC152 } from '../src/radio/models/prc152.js';
+
+describe('PRC-152A', () => {
+  const ids = new Set(PRC152.keys.map((k) => k.id));
+  const keysOf = (steps) => steps.flatMap((s) => s.actions);
+  const lastScreen = (steps) => keysOf(steps).at(-1)?.screen ?? steps.at(-1).before;
+
+  it('toutes les procédures sont cohérentes (touches, textes, écran)', () => {
+    for (const a of PRC152.actions) {
+      const steps = a.steps();
+      expect(steps.length, a.id).toBeGreaterThan(0);
+      for (const s of steps) {
+        expect(s.texte, a.id).toBeTruthy();
+        for (const act of s.actions) {
+          expect(ids.has(act.key), `${a.id} : touche ${act.key}`).toBe(true);
+          expect(PRC152.nested(act.screen)).toContain('<svg');
+        }
+      }
+    }
+    expect(PRC152.figure(lastScreen(PRC152.actions[0].steps()))).toContain('lcd-slot');
+  });
+
+  it('fréquence 446.00625 → 8 chiffres', () => {
+    const steps = PRC152.actions.find((a) => a.id === 'frequence').steps({ freq: '446.00625' });
+    expect(keysOf(steps).map((a) => a.key).join('')).toBe('44600625');
+    expect(lastScreen(steps).top.freq).toBe('446.00625');
+  });
+
+  it('menu 16 STEP : ENT, PRE+ ×15, ENT', () => {
+    const steps = PRC152.actions.find((a) => a.id === 'pas').steps({ step: '25' });
+    const k = keysOf(steps);
+    expect(k[0].key).toBe('ENT');
+    expect(k[1]).toMatchObject({ key: 'PRE+', repeat: 15 });
+    expect(k.at(-1).key).toBe('CLR');
+  });
+
+  it('relais : sens + et valeur 05.000 dans OPT', () => {
+    const steps = PRC152.actions.find((a) => a.id === 'relais').steps({ rx: '430.75000', tx: '435.75000' });
+    expect(lastScreen(steps)).toMatchObject({ dir: '+', offset: '05.000' });
+  });
+
+  it('mémoire : canal choisi puis mode canal', () => {
+    const steps = PRC152.actions.find((a) => a.id === 'memoire').steps({ freq: '446.00625', ch: 4, tone: '88.5' });
+    expect(lastScreen(steps)).toMatchObject({ mode: 'canal', tone: '88.5', top: { ch: 4 } });
+  });
+});
