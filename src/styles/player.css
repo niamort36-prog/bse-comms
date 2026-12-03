@@ -532,3 +532,8 @@
 /* DM-32 : bascule et chiffres */
 .rk-p { fill: #f2f2f2; font-size: 15px; font-weight: 700; }
 .rk-arrow { fill: #f2f2f2; font-size: 15px; }
+
+/* Appui long : pas de sélection de texte ni de menu « copier » du téléphone */
+#feed, #side-feed, .cm, .chan-tabs, .chan-tab, .tab-menu, .reply-menu {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}

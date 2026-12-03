@@ -121,6 +121,9 @@ function createStore(player) {
     /** Messages encore en file d'attente. */
     pendingCount: () => outbox.size,
 
+    /** Tous les messages connus (ex. réponses directes à un message d'un canal). */
+    all: () => [...messages.values()],
+
     get: (id) => messages.get(id),
 
     /** URGENCES non acquittées par l'ORGA (épinglées en haut de l'écran Canaux). */

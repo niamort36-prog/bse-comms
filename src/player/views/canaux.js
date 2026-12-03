@@ -221,10 +221,14 @@ function sheet(html, onClick) {
   overlay.className = 'modal-overlay';
   overlay.innerHTML = `<div class="compose-free tab-menu">${html}</div>`;
   const close = () => overlay.remove();
+  const openedAt = Date.now();
   overlay.addEventListener('click', (e) => {
+    // Le doigt qui se relève après l'appui long ne doit rien déclencher dans la fenêtre
+    if (Date.now() - openedAt < 450) return;
     if (e.target === overlay || e.target.closest('[data-close]')) return close();
     onClick(e, close);
   });
+  window.getSelection()?.removeAllRanges();
   document.body.append(overlay);
   return close;
 }
@@ -361,7 +365,15 @@ function drawFeed(main, store) {
 
   const key = currentKey();
   write.textContent = '✎ Message…';
-  const cards = store.list(key).map((m) => card(m, store, { withDest: activeTab !== 'directs' })).join('');
+  let list = store.list(key);
+  if (activeTab !== 'directs') {
+    // Réponses (en direct) à un message de ce canal : affichées aussi ici, pour garder le fil
+    const chId = key.slice(2);
+    const replies = store.all().filter((m) => m.reply_to && m.recipient_player_id && store.get(m.reply_to)?.channel_id === chId);
+    list = [...list, ...replies].sort((a, b) =>
+      Date.parse(a.created_at || a.client_created_at) - Date.parse(b.created_at || b.client_created_at));
+  }
+  const cards = list.map((m) => card(m, store, { withDest: activeTab !== 'directs' })).join('');
   feed.innerHTML = cards || '<div class="muted-line">Aucun message sur ce canal.</div>';
   store.markRead(key);
   feed.scrollTop = feed.scrollHeight; // défilement automatique vers le plus récent
@@ -407,14 +419,17 @@ function openReplies(store, msg) {
   const overlay = document.createElement('div');
   overlay.className = 'modal-overlay';
   overlay.innerHTML = `
-    <div class="compose-free">
+    <div class="compose-free reply-menu">
       <div class="hint">Réponse rapide à <strong>${esc(msg.sender_callsign)}</strong> — « ${esc(msg.text)} »</div>
       <div class="choices">${choices.map((c) => `
         <button class="btn-choice" data-c="${c.code}">${c.code}. ${esc(c.bouton)}</button>`).join('')}</div>
       <div class="actions"><button class="act act-cancel" data-cancel>Annuler</button></div>
     </div>`;
   const close = () => overlay.remove();
+  const openedAt = Date.now();
   overlay.addEventListener('click', (e) => {
+    // Ignore le relâchement du doigt de l'appui long (sinon une réponse partait toute seule)
+    if (Date.now() - openedAt < 450) return;
     if (e.target === overlay || e.target.closest('[data-cancel]')) return close();
     const code = e.target.closest('[data-c]')?.dataset.c;
     if (!code) return;
@@ -423,6 +438,7 @@ function openReplies(store, msg) {
     const choice = choices.find((c) => String(c.code) === code);
     store.send(target, buildReply(arbo, msg, choice)).catch(() => {});
   });
+  window.getSelection()?.removeAllRanges(); // annule une éventuelle sélection de texte
   document.body.append(overlay);
 }
 
