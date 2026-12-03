@@ -38,14 +38,42 @@ describe('UV-5R', () => {
   });
 
   it('canal PMR446 complet : icônes N, L, CT et canal 1 en mode MR', () => {
-    const fin = last(UV5R.actions.find((a) => a.id === 'pmr446').steps());
+    const fin = last(UV5R.actions.find((a) => a.id === 'pmr446').steps({ tone: '88.5' }));
     expect(fin.icons).toEqual(expect.arrayContaining(['N', 'L', 'CT']));
     expect(fin.lines[0]).toMatchObject({ text: '446.006', small: '25', ch: '1' });
   });
 
   it('menu : nom et numéro en haut, valeur en bas', () => {
     const steps = UV5R.actions.find((a) => a.id === 'memch').steps();
-    const s = steps.flatMap((x) => x.actions).find((a) => a.key === '7').screen;
+    const s = steps.flatMap((x) => x.actions).find((a) => a.screen.lines[0].text === 'MEM-CH').screen;
     expect(s.lines[0]).toMatchObject({ text: 'MEM-CH', ch: '27' });
+  });
+
+  const keysOf = (steps) => steps.flatMap((s) => s.actions.map((a) => a.key));
+
+  it('paramètres : fréquence libre VHF → BAND absent si déjà en VHF, 6 chiffres tapés', () => {
+    const steps = UV5R.actions.find((a) => a.id === 'frequence').steps({ freq: '145.500' });
+    expect(keysOf(steps)).toEqual(['1', '4', '5', '5', '0', '0']);
+    expect(last(steps).lines[0]).toMatchObject({ text: '145.500', small: '' });
+  });
+
+  it('relais : offset calculé (SFT-D « - », OFFSET 00600) puis MEM-CH', () => {
+    const steps = UV5R.actions.find((a) => a.id === 'relais').steps({ rx: '145.600', tx: '145.000', ch: 10 });
+    const screens = steps.flatMap((s) => s.actions.map((a) => a.screen));
+    expect(screens.some((sc) => sc.lines[0].text === 'SFT-D' && sc.lines[1].text === '-')).toBe(true);
+    expect(screens.some((sc) => sc.lines[0].text === 'OFFSET' && sc.lines[1].text === '00.600')).toBe(true);
+    expect(last(steps).lines[0]).toMatchObject({ text: '145.600', ch: '10' });
+    expect(last(steps).icons).toContain('-');
+  });
+
+  it('relais hors pas de 10 kHz : méthode split (deux MEM-CH)', () => {
+    const steps = UV5R.actions.find((a) => a.id === 'relais').steps({ rx: '446.00625', tx: '446.01875', ch: 5 });
+    const mem = steps.flatMap((s) => s.actions).filter((a) => a.screen.lines[0].text === 'MEM-CH' && a.key === 'MENU' && !a.screen.lines[1].arrow);
+    expect(mem.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('nom du canal affiché après MDF-A = NAME', () => {
+    const steps = UV5R.actions.find((a) => a.id === 'memch').steps({ name: 'ALPHA', ch: 2 });
+    expect(last(steps).lines[0]).toMatchObject({ text: 'ALPHA', ch: '2' });
   });
 });

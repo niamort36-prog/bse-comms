@@ -61,7 +61,7 @@ const CHAR_W = 5 * PITCH + 4; // largeur d'un caractère (+ espace)
 /** Couleurs de l'écran selon le rétroéclairage. */
 const THEMES = {
   bleu: { bg: '#4f8fd6', on: '#0a1630', off: 'rgba(10,22,48,.10)' },
-  orange: { bg: '#f0a93a', on: '#2a1600', off: 'rgba(42,22,0,.10)' },
+  orange: { bg: '#f47a36', on: '#1c0700', off: 'rgba(40,10,0,.09)' },
   violet: { bg: '#a77ad8', on: '#1d0b33', off: 'rgba(29,11,51,.10)' },
   eteint: { bg: '#8f9a86', on: '#1b2016', off: 'rgba(27,32,22,.08)' },
 };
@@ -120,10 +120,10 @@ function icon(label, x, on, t) {
  * }
  */
 export function lcdSvg(screen) {
-  const t = THEMES[screen.light ?? 'bleu'];
+  const t = THEMES[screen.light ?? 'orange'];
   const icons = new Set(screen.icons ?? []);
   const W = 250;
-  const H = 120;
+  const H = 104;
   let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" class="lcd">
     <rect width="${W}" height="${H}" rx="6" fill="${t.bg}"/>`;
 
@@ -148,9 +148,9 @@ export function lcdSvg(screen) {
   // Deux lignes matricielles
   (screen.lines ?? []).slice(0, 2).forEach((line, i) => {
     if (!line) return;
-    const y = 26 + i * 47;
-    // Triangle ▶ : ligne active
-    svg += `<path d="M5 ${y + 8} l9 7 l-9 7 z" fill="${line.arrow ? t.on : t.off}"/>`;
+    const y = 22 + i * 41;
+    // Petit triangle ▲ à gauche de la ligne active (comme sur l'appareil)
+    svg += `<path d="M5 ${y + 30} l5 -9 l5 9 z" fill="${line.arrow ? t.on : t.off}"/>`;
     svg += dotLine(line.text, 20, y, t, line.blink);
     // Petits chiffres : décimales (25 / 75) juste après, n° de canal / menu à droite
     svg += seg7((line.small ?? '').padStart(2), 192, y + 20, t, 13);

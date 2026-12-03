@@ -4,18 +4,21 @@ import { $, $$, esc } from '../../lib/dom.js';
 import { RADIOS } from '../../radio/models/index.js';
 import { radioSvg, lcdNested, highlightSvg } from '../../radio/radio-svg.js';
 import { PMR446 } from '../../radio/models/uv5r.js';
+import { analyse, offset, CTCSS } from '../../radio/freq.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const tap = () => navigator.vibrate?.(15);
 const KEY_NAMES = { '*': '✱ SCAN', '#': '#', VOL: 'VOLUME', '▲': '▲', '▼': '▼' };
 
 let run = 0; // jeton d'animation : toute nouvelle action annule la précédente
+const lastValues = {}; // derniers paramètres saisis, par action
 
 export function renderRadio(main, view = { screen: 'modeles' }) {
   run++;
   if (view.screen === 'modeles') return drawModels(main);
   if (view.screen === 'actions') return drawActions(main, view.model);
-  return drawPlayer(main, view.model, view.action, view.step ?? 0);
+  if (view.screen === 'params') return drawParams(main, view.model, view.action);
+  return drawPlayer(main, view.model, view.action, view.step ?? 0, view.values ?? {});
 }
 
 function drawModels(main) {
@@ -54,7 +57,8 @@ function drawActions(main, model) {
     </div>`;
   $$('[data-action]', main).forEach((b) => b.addEventListener('click', () => {
     tap();
-    renderRadio(main, { screen: 'player', model, action: model.actions.find((a) => a.id === b.dataset.action), step: 0 });
+    const action = model.actions.find((a) => a.id === b.dataset.action);
+    renderRadio(main, action.params ? { screen: 'params', model, action } : { screen: 'player', model, action, step: 0 });
   }));
   $('[data-back]', main).addEventListener('click', () => renderRadio(main, { screen: 'modeles' }));
 }
@@ -65,8 +69,8 @@ function roundUp(f, m) {
   return m && m !== '00' ? `${mhz}.${String(Number(dec) + 1).padStart(3, '0')}` : f;
 }
 
-function drawPlayer(main, model, action, index) {
-  const steps = action.steps();
+function drawPlayer(main, model, action, index, values) {
+  const steps = action.steps(values);
   const step = steps[index];
   const last = index === steps.length - 1;
   const myRun = ++run;
@@ -126,7 +130,115 @@ function drawPlayer(main, model, action, index) {
   $('[data-next]', main).addEventListener('click', () => {
     tap();
     if (last) renderRadio(main, { screen: 'actions', model });
-    else renderRadio(main, { screen: 'player', model, action, step: index + 1 });
+    else renderRadio(main, { screen: 'player', model, action, step: index + 1, values });
   });
   $('[data-quit]', main).addEventListener('click', () => { tap(); renderRadio(main, { screen: 'actions', model }); });
+}
+
+/** Paramètres de l'action (fréquence, canal, CTCSS, nom…) avant l'animation. */
+function drawParams(main, model, action) {
+  const values = { ...Object.fromEntries(action.params.map((p) => [p.id, p.default])), ...lastValues[action.id] };
+  const field = (p) => {
+    const v = values[p.id];
+    if (p.type === 'freq') {
+      return `<div class="pfield" data-p="${p.id}">
+        <label>${esc(p.label)}</label>
+        <div class="pmr-chips">${PMR446.map(([f, m], i) => `<button type="button" class="btn-choice chip" data-set="${f}${m}">PMR ${i + 1}</button>`).join('')}</div>
+        <input class="field-big" inputmode="decimal" value="${esc(v)}" placeholder="446.00625" data-input>
+        <div class="pmsg" data-msg></div></div>`;
+    }
+    if (p.type === 'channel') {
+      return `<div class="pfield" data-p="${p.id}"><label>${esc(p.label)}</label>
+        <div class="pnum"><button type="button" class="btn-choice" data-step="-1">−</button>
+        <input class="field-big" inputmode="numeric" value="${esc(v)}" data-input>
+        <button type="button" class="btn-choice" data-step="1">+</button></div><div class="pmsg" data-msg></div></div>`;
+    }
+    if (p.type === 'tone') {
+      return `<div class="pfield" data-p="${p.id}"><label>${esc(p.label)}</label>
+        <select class="field-big" data-input>${['OFF', ...CTCSS].map((t) => `<option ${t === v ? 'selected' : ''} value="${t}">${t === 'OFF' ? 'Aucun (OFF)' : `${t} Hz`}</option>`).join('')}</select></div>`;
+    }
+    if (p.type === 'select') {
+      return `<div class="pfield" data-p="${p.id}"><label>${esc(p.label)}</label>
+        <div class="seg">${p.options.map((o) => `<button type="button" class="btn-choice ${o === v ? 'selected' : ''}" data-opt="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`;
+    }
+    return `<div class="pfield" data-p="${p.id}"><label>${esc(p.label)}</label>
+      <input class="field-big" maxlength="${p.max ?? 12}" value="${esc(v)}" autocapitalize="characters" data-input></div>`;
+  };
+
+  main.innerHTML = `
+    <h1 class="screen-title">${esc(model.nom)} — ${esc(action.titre)}</h1>
+    ${action.note ? `<p class="hint">ℹ ${esc(action.note)}</p>` : ''}
+    <form class="params">${action.params.map(field).join('')}
+      <div class="pmsg pglobal" data-global></div>
+      <div class="actions">
+        <button type="button" class="act act-back" data-back>← Actions</button>
+        <button type="submit" class="act act-ok" data-go>▶ LANCER L'ANIMATION</button>
+      </div>
+    </form>`;
+
+  const form = $('form', main);
+  /** Lit les valeurs et vérifie chaque champ. */
+  const validate = () => {
+    let ok = true;
+    for (const p of action.params) {
+      const box = $(`[data-p="${p.id}"]`, form);
+      const input = $('[data-input]', box);
+      if (input) values[p.id] = p.type === 'text' ? input.value.trim().toUpperCase() : input.value.trim();
+      const msg = $('[data-msg]', box);
+      if (p.type === 'freq') {
+        const f = analyse(values[p.id]);
+        msg.textContent = f.ok ? `✓ ${f.label} MHz — ${f.band}, à taper : ${f.typed.slice(0, 3).join('')}${f.typed.slice(3).join('')}${f.step !== '6.25K' ? ` (pas ${f.step})` : ''}` : `✗ ${f.error}`;
+        msg.classList.toggle('bad', !f.ok);
+        ok &&= f.ok;
+      }
+      if (p.type === 'channel') {
+        const n = Number(values[p.id]);
+        const good = Number.isInteger(n) && n >= 0 && n <= 127;
+        msg.textContent = good ? '' : '✗ Canal de 0 à 127';
+        msg.classList.toggle('bad', !good);
+        ok &&= good;
+      }
+    }
+    // Relais : affiche le décalage calculé automatiquement
+    if (values.rx && values.tx) {
+      const o = offset(values.rx, values.tx);
+      $('[data-global]', form).textContent = o.ok
+        ? (o.dir === 'OFF' ? 'Décalage nul : canal simplex.'
+          : `Décalage calculé : ${o.dir} ${o.display} MHz (SFT-D « ${o.dir} »)${o.method === 'split' ? ' — hors pas de 10 kHz : méthode « split » (2 enregistrements).' : ''}`)
+        : '';
+    }
+    $('[data-go]', form).disabled = !ok;
+    return ok;
+  };
+
+  form.addEventListener('input', validate);
+  form.addEventListener('change', validate);
+  $$('[data-set]', form).forEach((b) => b.addEventListener('click', () => {
+    tap();
+    $('[data-input]', b.closest('.pfield')).value = b.dataset.set;
+    validate();
+  }));
+  $$('[data-step]', form).forEach((b) => b.addEventListener('click', () => {
+    tap();
+    const input = $('[data-input]', b.closest('.pfield'));
+    input.value = Math.min(127, Math.max(0, (Number(input.value) || 0) + Number(b.dataset.step)));
+    validate();
+  }));
+  $$('[data-opt]', form).forEach((b) => b.addEventListener('click', () => {
+    tap();
+    const box = b.closest('.pfield');
+    values[box.dataset.p] = b.dataset.opt;
+    $$('[data-opt]', box).forEach((x) => x.classList.toggle('selected', x === b));
+  }));
+  $('[data-back]', form).addEventListener('click', () => renderRadio(main, { screen: 'actions', model }));
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!validate()) return;
+    tap();
+    const clean = { ...values };
+    for (const p of action.params) if (p.type === 'channel') clean[p.id] = Number(values[p.id]);
+    lastValues[action.id] = clean;
+    renderRadio(main, { screen: 'player', model, action, step: 0, values: clean });
+  });
+  validate();
 }

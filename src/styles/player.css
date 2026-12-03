@@ -282,3 +282,24 @@
   .radio-player { flex-direction: column; }
   .radio-figure { height: 46vh; max-width: none; align-self: center; }
 }
+/* Radio redessinée d'après photo */
+.rk-digit { fill: #f2f2f2; font-size: 15px; font-weight: 700; }
+.rk-fn { fill: #7fb8ff; font-size: 7.5px; font-weight: 700; }
+.rk-blue { fill: #fff; font-size: 11px; font-weight: 700; }
+.radio-figure { aspect-ratio: 300 / 523; }
+.rk-label { font-size: 11px; }
+
+/* Paramètres d'une action radio */
+.params { display: flex; flex-direction: column; gap: 12px; }
+.pfield { display: flex; flex-direction: column; gap: 6px; }
+.pfield label { font-size: 18px; font-weight: 700; text-transform: uppercase; }
+.pfield .field-big { text-transform: none; }
+.pfield select.field-big { font-size: 22px; }
+.pmr-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pmr-chips .chip { min-height: 44px; font-size: 16px; padding: 4px 12px; flex: 0 0 auto; }
+.pnum { display: flex; gap: 8px; }
+.pnum .btn-choice { flex: 0 0 64px; font-size: 30px; }
+.pnum .field-big { flex: 1; text-align: center; }
+.pmsg { font-size: 16px; color: var(--act-ok); min-height: 1em; }
+.pmsg.bad { color: var(--urgent); }
+.pglobal { color: var(--text); font-size: 18px; font-weight: 700; }

@@ -6,6 +6,7 @@
 // en mode Fréquence (VFO) sur la ligne A, # court = puissance (mode canal),
 // # long = verrou, * long = scan, * court = inversion, CALL = radio FM, MONI = lampe / monitor.
 import { scenario } from '../builder.js';
+import { analyse, offset, entryDisplay } from '../freq.js';
 
 // ------------------------------------------------------------------ menus
 const MENUS = {
@@ -28,6 +29,7 @@ const MENUS = {
   23: { name: 'BCL', values: ['OFF', 'ON'] },
   24: { name: 'AUTOLK', values: ['OFF', 'ON'] },
   25: { name: 'SFT-D', values: ['OFF', '+', '-'] },
+  26: { name: 'OFFSET', values: [] },
   27: { name: 'MEM-CH', values: [] },
   28: { name: 'DEL-CH', values: [] },
   39: { name: 'ROGER', values: ['OFF', 'ON'] },
@@ -42,7 +44,7 @@ export const PMR446 = [
 
 // ------------------------------------------------------------------ écran
 function screen(st) {
-  const base = { icons: [...st.icons], bars: st.bars ?? 0, battery: 3, light: st.light ?? 'bleu' };
+  const base = { icons: [...st.icons], bars: st.bars ?? 0, battery: 3, light: st.light ?? 'orange' };
   if (st.mode === 'menu' && st.menu) {
     const m = MENUS[st.menu.num] ?? { name: '', values: [''] };
     const value = st.settings[st.menu.num] ?? m.values[0] ?? '';
@@ -58,8 +60,8 @@ function screen(st) {
     const v = st[id];
     const typing = st.entry != null && st.active === id;
     return {
-      text: typing ? st.entry : v.f,
-      small: typing ? '' : v.m,
+      text: typing ? st.entry : (st.mode === 'mr' && st.mdfA === 'NAME' && v.name ? v.name : v.f),
+      small: typing || (st.mode === 'mr' && st.mdfA === 'NAME' && v.name) ? '' : v.m,
       ch: st.mode === 'mr' ? String(v.ch ?? '') : '',
       arrow: st.active === id,
     };
@@ -68,32 +70,26 @@ function screen(st) {
 }
 
 // ------------------------------------------------------------------ touches (schéma)
-// Coordonnées dans le dessin SVG (viewBox 0 0 260 640).
+// Coordonnées dans le dessin SVG (viewBox 0 0 300 523), relevées sur une photo de face.
+const COLS = [64, 110, 156, 201];
+const ROWS = [390, 419, 448];
+const grid = (id, label, sub, col, row) => ({ id, label, sub, x: COLS[col], y: ROWS[row], w: col === 0 ? 36 : 35, h: 21 });
 const KEYS = [
-  { id: 'VFO/MR', label: 'VFO/MR', x: 36, y: 346, w: 58, h: 22, color: 'orange' },
-  { id: 'A/B', label: 'A/B', x: 101, y: 346, w: 58, h: 22, color: 'orange' },
-  { id: 'BAND', label: 'BAND', x: 166, y: 346, w: 58, h: 22, color: 'orange' },
-  { id: 'MENU', label: 'MENU', x: 30, y: 380, w: 46, h: 36 },
-  { id: '▲', label: '▲', x: 30, y: 424, w: 46, h: 36 },
-  { id: '▼', label: '▼', x: 30, y: 468, w: 46, h: 36 },
-  { id: 'EXIT', label: 'EXIT', x: 30, y: 512, w: 46, h: 36 },
-  { id: '1', label: '1', sub: 'STEP', x: 84, y: 380, w: 46, h: 36 },
-  { id: '2', label: '2', sub: 'TXP', x: 137, y: 380, w: 46, h: 36 },
-  { id: '3', label: '3', sub: 'SAVE', x: 190, y: 380, w: 46, h: 36 },
-  { id: '4', label: '4', sub: 'VOX', x: 84, y: 424, w: 46, h: 36 },
-  { id: '5', label: '5', sub: 'WN', x: 137, y: 424, w: 46, h: 36 },
-  { id: '6', label: '6', sub: 'ABR', x: 190, y: 424, w: 46, h: 36 },
-  { id: '7', label: '7', sub: 'TDR', x: 84, y: 468, w: 46, h: 36 },
-  { id: '8', label: '8', sub: 'BEEP', x: 137, y: 468, w: 46, h: 36 },
-  { id: '9', label: '9', sub: 'TOT', x: 190, y: 468, w: 46, h: 36 },
-  { id: '*', label: '✱', sub: 'SCAN', x: 84, y: 512, w: 46, h: 36 },
-  { id: '0', label: '0', sub: 'SQL', x: 137, y: 512, w: 46, h: 36 },
-  { id: '#', label: '#', sub: '🔒', x: 190, y: 512, w: 46, h: 36 },
-  // Touches latérales (côté gauche) et dessus
-  { id: 'CALL', label: 'CALL', x: 4, y: 214, w: 14, h: 30, side: true },
-  { id: 'PTT', label: 'PTT', x: 2, y: 252, w: 16, h: 84, side: true },
-  { id: 'MONI', label: 'MONI', x: 4, y: 344, w: 14, h: 30, side: true },
-  { id: 'VOL', label: 'VOL', x: 178, y: 40, w: 44, h: 72, knob: true },
+  { id: 'VFO/MR', label: 'VFO/MR', x: 57, y: 212, w: 44, h: 26, color: 'orange' },
+  { id: 'A/B', label: 'A/B', x: 66, y: 316, w: 36, h: 21, color: 'bleu' },
+  { id: 'BAND', label: 'BAND', x: 213, y: 318, w: 32, h: 20 },
+  { id: 'MENU', label: 'MENU', x: 64, y: 360, w: 36, h: 20 },
+  { id: '▲', label: '▲', x: 110, y: 360, w: 35, h: 20 },
+  { id: '▼', label: '▼', x: 156, y: 360, w: 35, h: 20 },
+  { id: 'EXIT', label: 'EXIT', x: 201, y: 360, w: 35, h: 20 },
+  grid('1', '1', 'STEP', 0, 0), grid('2', '2', 'TXP', 1, 0), grid('3', '3', 'SAVE', 2, 0), grid('*', '✱', 'SCAN', 3, 0),
+  grid('4', '4', 'VOX', 0, 1), grid('5', '5', 'WN', 1, 1), grid('6', '6', 'ABR', 2, 1), grid('0', '0', 'SQL', 3, 1),
+  grid('7', '7', 'TDR', 0, 2), grid('8', '8', 'BEEP', 1, 2), grid('9', '9', 'TOT', 2, 2), grid('#', '#', 'KEY', 3, 2),
+  // Touches latérales (côté gauche) et bouton du dessus
+  { id: 'CALL', label: 'CALL', x: 26, y: 150, w: 10, h: 24, side: true, color: 'orange' },
+  { id: 'PTT', label: 'PTT', x: 24, y: 188, w: 12, h: 72, side: true },
+  { id: 'MONI', label: 'MONI', x: 26, y: 282, w: 10, h: 36, side: true },
+  { id: 'VOL', label: 'VOL', x: 186, y: 28, w: 64, h: 48, knob: true },
 ];
 
 // ------------------------------------------------------------------ procédures
@@ -131,12 +127,9 @@ function menuSetting(sc, num, target, { from, intro, after, effect, confirmText 
   return sc;
 }
 
-/** Saisie d'une tonalité CTCSS au clavier (ex. 88.5 Hz → 8 8 5). */
-function ctcss(sc, num, tone) {
-  const m = MENUS[num];
+/** Saisie d'une tonalité CTCSS au clavier, menu déjà sélectionné (ex. 88.5 Hz → 8 8 5). */
+function typeTone(sc, num, tone) {
   const digits = tone.replace('.', '').split('');
-  sc.set((s) => { s.prevMode = 'vfo'; });
-  sc.step(`Appuyez sur MENU puis tapez ${String(num).split('').join(' ')} : « ${m.name} » s'affiche.`).menuOpen(num);
   sc.step('Appuyez sur MENU pour modifier la valeur (flèche sur la ligne du bas).').menuEnter();
   let typed = '';
   sc.step(`Tapez ${digits.join(' ')} (${tone} Hz, sans la virgule). Avec ▲/▼ on peut aussi faire défiler les tonalités.`);
@@ -146,14 +139,85 @@ function ctcss(sc, num, tone) {
     sc.key(d, (s) => { s.settings[num] = shown; });
   });
   sc.step('Appuyez sur MENU pour confirmer.').menuConfirm();
+}
+
+/** MENU + numéro du menu de tonalité, puis saisie de la tonalité. */
+function ctcss(sc, num, tone) {
+  sc.set((s) => { s.prevMode = 'vfo'; });
+  sc.step(`Appuyez sur MENU puis tapez ${String(num).split('').join(' ')} : « ${MENUS[num].name} » s'affiche.`).menuOpen(num);
+  typeTone(sc, num, tone);
   return sc;
 }
 
-function build(fn, init) {
+/** Fusionne les valeurs saisies par le joueur avec les valeurs par défaut des paramètres. */
+function withDefaults(params = [], values = {}) {
+  return Object.fromEntries(params.map((p) => [p.id, values[p.id] ?? p.default]));
+}
+
+function build(fn, init, p = {}) {
   const sc = S(init());
-  fn(sc);
+  fn(sc, p);
   return sc.build();
 }
+
+/** Bande (VHF / UHF) affichée sur une ligne. */
+const bandOf = (line) => analyse(`${line.f}${line.m ?? ''}`).band ?? null;
+
+/** Règle le pas si la fréquence l'exige (ex. 6.25K pour le PMR446). */
+function ensureStep(sc, f) {
+  if (sc.state.settings[1] === f.step) return;
+  menuSetting(sc, 1, f.step, {
+    intro: `Cette fréquence demande un pas de ${f.step.replace('K', ' kHz')} : MENU puis 1, « STEP » s'affiche.`,
+    after: `Appuyez sur EXIT. Pas réglé sur ${f.step}.`,
+  });
+}
+
+/** Saisie d'une fréquence sur la ligne A en mode Fréquence (BAND si besoin, puis 6 chiffres). */
+function typeFreq(sc, f, prefix = '') {
+  if (bandOf(sc.state.a) !== f.band) {
+    sc.step(`${prefix}Appuyez sur BAND pour passer en ${f.band} (${f.band === 'UHF' ? '400-520' : '136-174'} MHz).`)
+      .key('BAND', (s) => { s.a = { f: f.band === 'UHF' ? '400.025' : '136.025', m: '', ch: '' }; });
+  }
+  const typed = f.typed;
+  const exact = f.small ? ` La radio n'accepte que 3 décimales et arrondit au pas inférieur : ${typed.slice(0, 3).join('')}.${typed.slice(3).join('')} → ${f.label} (affiché « ${f.main} » + « ${f.small} »).` : '';
+  sc.step(`${prefix}Tapez ${typed.slice(0, 3).join(' ')} puis ${typed.slice(3).join(' ')}.${exact}`);
+  typed.forEach((d, i) => {
+    const last = i === typed.length - 1;
+    sc.key(d, (s) => {
+      if (last) { s.entry = null; s.a = { f: f.main, m: f.small, ch: '' }; } else s.entry = entryDisplay(typed.slice(0, i + 1));
+    });
+  });
+}
+
+/** Enregistre la ligne A dans un canal (MEM-CH, menu 27). */
+function memStore(sc, ch, { intro, confirm } = {}) {
+  const n = String(ch).padStart(3, '0');
+  sc.set((s) => { s.settings[27] = 'CH-000'; });
+  sc.step(intro ?? 'Appuyez sur MENU puis tapez 2 7 : « MEM-CH » (menu 27).').menuOpen(27);
+  sc.step(`Appuyez sur MENU, puis tapez ${n.split('').join(' ')} (canal ${Number(ch)}).`).menuEnter();
+  n.split('').forEach((d, i) => sc.key(d, (s) => { s.settings[27] = `CH-${n.slice(0, i + 1).padStart(3, '0')}`; }));
+  sc.step(confirm ?? 'Appuyez sur MENU pour enregistrer (annonce vocale de confirmation).').menuConfirm();
+  sc.step('Appuyez sur EXIT pour quitter le menu.').exit();
+}
+
+/** Nom du canal : non programmable au clavier sur l'UV-5R. */
+function nameSteps(sc, name, ch) {
+  const nm = String(name).toUpperCase().slice(0, 6);
+  sc.step(`Nom « ${nm} » : sur l'UV-5R, le nom d'un canal (6 caractères max.) ne se saisit PAS au clavier. Il se programme par ordinateur (logiciel gratuit CHIRP + câble USB). Une fois programmé, voici comment l'afficher :`);
+  sc.set((s) => { s.mode = 'mr'; s.a.ch = String(Number(ch)); s.settings[21] = 'FREQ'; });
+  menuSetting(sc, 21, 'NAME', {
+    from: 'FREQ', intro: 'En mode Canal : MENU puis 2 1, « MDF-A » (affichage de la ligne A).',
+    effect: (s) => { s.a.name = nm; s.mdfA = 'NAME'; }, after: `Appuyez sur EXIT : la ligne A affiche le nom « ${nm} » au lieu de la fréquence.`,
+  });
+}
+
+/** Paramètres réutilisables. */
+const P = {
+  freq: (def = '446.00625') => ({ id: 'freq', type: 'freq', label: 'Fréquence', default: def }),
+  ch: (def = 1, label = 'Numéro de canal (0-127)') => ({ id: 'ch', type: 'channel', label, default: def }),
+  tone: (def = 'OFF', label = 'CTCSS') => ({ id: 'tone', type: 'tone', label, default: def }),
+  name: () => ({ id: 'name', type: 'text', label: 'Nom du canal (facultatif, 6 car.)', default: '', max: 6 }),
+};
 
 export const ACTIONS = [
   // ---------------------------------------------------------------- Bases
@@ -163,10 +227,9 @@ export const ACTIONS = [
       sc.set((s) => { s.light = 'eteint'; s.a.f = ''; s.a.m = ''; s.b.f = ''; s.b.m = ''; s.active = null; });
       sc.step('Tournez le bouton VOLUME dans le sens horaire jusqu\'au « clic » : double bip, l\'écran et le rétroéclairage s\'allument.')
         .key('VOL', (s) => Object.assign(s, vfoInit()), 'tourner');
-      sc.step('Maintenez MONI (petite touche sous le PTT) : le squelch s\'ouvre et vous entendez le souffle. Réglez le volume pendant ce temps.')
-        .key('MONI', (s) => { s.bars = 0; s.light = 'orange'; }, 'long');
-      sc.step('Relâchez MONI. Pour éteindre : tournez VOLUME à fond dans le sens inverse jusqu\'au « clic ».')
-        .set((s) => { s.light = 'bleu'; });
+      sc.step('Maintenez MONI (touche latérale sous le PTT) : le squelch s\'ouvre et vous entendez le souffle. Réglez le volume pendant ce temps.')
+        .key('MONI', (s) => { s.bars = 0; }, 'long');
+      sc.step('Relâchez MONI. Pour éteindre : tournez VOLUME à fond dans le sens inverse jusqu\'au « clic ».');
     }, vfoInit),
   },
   {
@@ -182,24 +245,27 @@ export const ACTIONS = [
   },
   {
     id: 'ab', groupe: 'Bases', titre: 'Choisir la ligne A ou B',
-    note: 'La ligne marquée ▶ est celle sur laquelle vous écoutez et émettez.',
+    note: 'La ligne marquée ▲ est celle sur laquelle vous écoutez et émettez.',
     steps: () => build((sc) => {
-      sc.step('La flèche ▶ indique la ligne active (A en haut).');
-      sc.step('Appuyez sur A/B : la flèche passe sur la ligne B (en bas).').key('A/B', (s) => { s.active = 'b'; });
+      sc.step('Le petit triangle ▲ à gauche indique la ligne active (A en haut).');
+      sc.step('Appuyez sur A/B (touche bleue) : le triangle passe sur la ligne B (en bas).').key('A/B', (s) => { s.active = 'b'; });
       sc.step('Appuyez de nouveau sur A/B pour revenir sur la ligne A.').key('A/B', (s) => { s.active = 'a'; });
     }, vfoInit),
   },
   {
-    id: 'canal', groupe: 'Bases', titre: 'Changer de canal',
-    note: 'En mode Canal (MR), avec des canaux enregistrés.',
-    steps: () => build((sc) => {
-      sc.step('En mode Canal, le numéro du canal est affiché en petit à droite.');
-      sc.step('Appuyez sur ▲ : canal suivant.').key('▲', (s) => { s.a = { f: PMR446[1][0], m: PMR446[1][1], ch: '2' }; });
-      sc.step('Appuyez sur ▼ : canal précédent.').key('▼', (s) => { s.a = { f: PMR446[0][0], m: PMR446[0][1], ch: '1' }; });
-      sc.step('Accès direct : tapez le numéro du canal sur 3 chiffres, ex. 0 0 3 pour le canal 3.')
-        .key('0', () => {}).key('0', () => {})
-        .key('3', (s) => { s.a = { f: PMR446[2][0], m: PMR446[2][1], ch: '3' }; });
-    }, mrInit),
+    id: 'canal', groupe: 'Bases', titre: 'Aller à un canal enregistré',
+    note: 'En mode Canal (MR). Indiquez la fréquence enregistrée sur ce canal pour un affichage fidèle.',
+    params: [P.ch(3, 'Canal à afficher (0-127)'), P.freq('446.03125')],
+    steps: (v) => build((sc, p) => {
+      const f = analyse(p.freq);
+      const n = String(p.ch).padStart(3, '0');
+      sc.step('En mode Canal, le numéro du canal est affiché en petit à droite. ▲ / ▼ = canal suivant / précédent.');
+      sc.step(`Accès direct : tapez le numéro sur 3 chiffres : ${n.split('').join(' ')}.`);
+      n.split('').forEach((d, i) => sc.key(d, (s) => {
+        if (i === 2) s.a = { f: f.main, m: f.small, ch: String(Number(p.ch)) };
+      }));
+      sc.step(`Canal ${Number(p.ch)} affiché : ${f.label} MHz.`);
+    }, mrInit, withDefaults([P.ch(3), P.freq('446.03125')], v)),
   },
   {
     id: 'verrou', groupe: 'Bases', titre: 'Verrouiller / déverrouiller le clavier',
@@ -236,134 +302,186 @@ export const ACTIONS = [
   {
     id: 'torche', groupe: 'Bases', titre: 'Lampe torche et radio FM',
     steps: () => build((sc) => {
-      sc.step('Appui bref sur MONI : la lampe (sur le dessus) s\'allume. Nouvel appui bref : elle s\'éteint.')
-        .key('MONI', () => {});
-      sc.step('Appui bref sur CALL : radio FM (65-108 MHz). Nouvel appui bref : retour à la radio.')
+      sc.step('Appui bref sur MONI : la lampe (sur le dessus) s\'allume. Nouvel appui bref : elle s\'éteint.').key('MONI', () => {});
+      sc.step('Appui bref sur CALL (petite touche orange en haut du côté) : radio FM (65-108 MHz). Nouvel appui bref : retour à la radio.')
         .key('CALL', () => {});
       sc.step('⚠ Appui LONG sur CALL = alarme (sirène). Appuyez de nouveau sur CALL pour l\'arrêter.');
     }, mrInit),
   },
 
-  // ---------------------------------------------------------------- Fréquences et tonalités
+  // ---------------------------------------------------------------- Fréquences et canaux
   {
-    id: 'frequence', groupe: 'Fréquences et canaux', titre: 'Saisir une fréquence (ex. PMR 1 : 446.00625)',
-    note: 'Prérequis : pas (menu 1 STEP) réglé sur 6.25K. La radio arrondit au pas inférieur.',
-    steps: () => build((sc) => {
+    id: 'frequence', groupe: 'Fréquences et canaux', titre: 'Saisir une fréquence',
+    note: 'En mode Fréquence (VFO), ligne A. Le pas est réglé automatiquement si nécessaire.',
+    params: [P.freq()],
+    steps: (v) => build((sc, p) => {
+      const f = analyse(p.freq);
       sc.set((s) => { s.a = { f: '136.025', m: '', ch: '' }; });
-      sc.step('Vérifiez que vous êtes en mode Fréquence (pas de petit numéro de canal) et sur la ligne A (▶ en haut). Sinon : VFO/MR et A/B.');
-      sc.step('Appuyez sur BAND pour passer en bande UHF (400-520 MHz) si la ligne affiche une fréquence VHF (136-174 MHz).')
-        .key('BAND', (s) => { s.a = { f: '400.025', m: '', ch: '' }; });
-      sc.step('Tapez 4 4 6 : la saisie commence.')
-        .key('4', (s) => { s.entry = '4------'; })
-        .key('4', (s) => { s.entry = '44-----'; })
-        .key('6', (s) => { s.entry = '446.---'; });
-      sc.step('Tapez 0 0 7 : on ne peut saisir que 3 décimales ; 446.007 est arrondi au pas de 6,25 kHz inférieur → 446.00625 (affiché « 446.006 » + « 25 »).')
-        .key('0', (s) => { s.entry = '446.0--'; })
-        .key('0', (s) => { s.entry = '446.00-'; })
-        .key('7', (s) => { s.entry = null; s.a = { f: '446.006', m: '25', ch: '' }; });
-    }, vfoInit),
+      sc.step('Vérifiez le mode Fréquence (pas de petit numéro de canal) et la ligne A (▲ en haut). Sinon : VFO/MR et A/B.');
+      ensureStep(sc, f);
+      typeFreq(sc, f);
+    }, vfoInit, withDefaults([P.freq()], v)),
   },
   {
-    id: 'pas', groupe: 'Fréquences et canaux', titre: 'Régler le pas de fréquence (STEP 6.25K)',
-    note: 'Indispensable pour les fréquences PMR446 (446.00625, 446.01875…).',
-    steps: () => build((sc) => menuSetting(sc, 1, '6.25K', { from: '2.50K' }), vfoInit),
+    id: 'pas', groupe: 'Fréquences et canaux', titre: 'Régler le pas de fréquence (STEP)',
+    note: '6.25K pour le PMR446 (446.00625, 446.01875…).',
+    params: [{ id: 'step', type: 'select', label: 'Pas', default: '6.25K', options: MENUS[1].values }],
+    steps: (v) => build((sc, p) => menuSetting(sc, 1, p.step, { from: p.step === '2.50K' ? '6.25K' : '2.50K' }),
+      vfoInit, withDefaults([{ id: 'step', default: '6.25K' }], v)),
   },
   {
-    id: 'ctcss', groupe: 'Fréquences et canaux', titre: 'Régler un CTCSS (ex. 88.5 Hz)',
+    id: 'ctcss', groupe: 'Fréquences et canaux', titre: 'Régler un CTCSS (réception et émission)',
     note: 'À faire en mode Fréquence (VFO) : en mode Canal, les menus de tonalité sont sans effet. Enregistrez ensuite le canal (MEM-CH).',
-    steps: () => build((sc) => {
-      ctcss(sc, 11, '88.5');
-      sc.step('Le CTCSS de réception est réglé. Sans quitter le menu, tapez 1 puis 3 pour aller au menu 13 T-CTCS (émission).')
-        .key('1', (s) => { s.menu = { num: 1, edit: false }; })
-        .key('3', (s) => { s.menu = { num: 13, edit: false }; });
-      sc.step('Appuyez sur MENU pour modifier la valeur.').menuEnter();
-      sc.step('Tapez 8 8 5 (88.5 Hz).')
-        .key('8', (s) => { s.settings[13] = '8'; })
-        .key('8', (s) => { s.settings[13] = '88'; })
-        .key('5', (s) => { s.settings[13] = '88.5'; });
-      sc.step('Appuyez sur MENU pour confirmer.').menuConfirm((s) => { if (!s.icons.includes('CT')) s.icons.push('CT'); });
+    params: [P.tone('88.5', 'CTCSS réception (R-CTCS)'), { ...P.tone('88.5', 'CTCSS émission (T-CTCS)'), id: 'toneTx' }],
+    steps: (v) => build((sc, p) => {
+      if (p.tone !== 'OFF') ctcss(sc, 11, p.tone);
+      if (p.toneTx !== 'OFF') {
+        if (p.tone !== 'OFF') {
+          sc.step('Sans quitter le menu, tapez 1 puis 3 pour le menu 13 T-CTCS (émission).')
+            .key('1', (s) => { s.menu = { num: 1, edit: false }; })
+            .key('3', (s) => { s.menu = { num: 13, edit: false }; });
+          typeTone(sc, 13, p.toneTx);
+        } else ctcss(sc, 13, p.toneTx);
+      }
+      if (p.tone === 'OFF' && p.toneTx === 'OFF') { sc.step('Aucune tonalité choisie : rien à régler (valeur OFF par défaut).'); return; }
+      sc.set((s) => { s.icons.push('CT'); });
       sc.step('Appuyez sur EXIT : l\'icône « CT » s\'allume en haut de l\'écran.').exit();
-    }, vfoInit),
+    }, vfoInit, withDefaults([P.tone('88.5'), { id: 'toneTx', default: '88.5' }], v)),
   },
   {
-    id: 'memch', groupe: 'Fréquences et canaux', titre: 'Enregistrer un canal (MEM-CH)',
-    note: 'En mode Fréquence, sur la ligne A, avec la fréquence et les réglages (CTCSS, puissance, bande) déjà en place. Un canal occupé doit d\'abord être supprimé (DEL-CH).',
-    steps: () => build((sc) => {
-      sc.set((s) => { s.icons = ['CT', 'N', 'L']; s.settings[27] = 'CH-000'; });
-      sc.step('La fréquence à enregistrer est affichée sur la ligne A (ici 446.00625, CTCSS, bande étroite, puissance basse).');
-      sc.step('Appuyez sur MENU puis tapez 2 7 : « MEM-CH » (menu 27).').menuOpen(27);
-      sc.step('Appuyez sur MENU pour choisir le numéro de canal.').menuEnter();
-      sc.step('Tapez le numéro sur 3 chiffres, ex. 0 0 1 (ou ▲/▼).')
-        .key('0', (s) => { s.settings[27] = 'CH-000'; })
-        .key('0', (s) => { s.settings[27] = 'CH-000'; })
-        .key('1', (s) => { s.settings[27] = 'CH-001'; });
-      sc.step('Appuyez sur MENU pour enregistrer (annonce vocale de confirmation).').menuConfirm();
-      sc.step('Appuyez sur EXIT pour quitter le menu.').exit();
-      sc.step('Appuyez sur VFO/MR pour vérifier : le canal 1 s\'affiche en mode Canal.')
-        .key('VFO/MR', (s) => { s.mode = 'mr'; s.a.ch = '1'; s.b.ch = '2'; });
-    }, vfoInit),
+    id: 'memch', groupe: 'Fréquences et canaux', titre: 'Enregistrer un canal (fréquence, CTCSS, nom)',
+    note: 'En mode Fréquence, ligne A. Un canal déjà occupé doit d\'abord être supprimé (DEL-CH).',
+    params: [P.freq(), P.ch(1), P.tone('OFF'), P.name()],
+    steps: (v) => build((sc, p) => {
+      const f = analyse(p.freq);
+      sc.set((s) => { s.a = { f: '136.025', m: '', ch: '' }; });
+      sc.step('Mode Fréquence (VFO), ligne A (▲ en haut). Sinon : VFO/MR puis A/B.');
+      ensureStep(sc, f);
+      typeFreq(sc, f);
+      if (p.tone !== 'OFF') {
+        ctcss(sc, 11, p.tone);
+        sc.step('Tapez 1 3 pour le menu T-CTCS (émission).')
+          .key('1', (s) => { s.menu = { num: 1, edit: false }; })
+          .key('3', (s) => { s.menu = { num: 13, edit: false }; });
+        typeTone(sc, 13, p.tone);
+        sc.set((s) => { s.icons.push('CT'); });
+        sc.step('Appuyez sur EXIT : l\'icône « CT » s\'allume.').exit();
+      }
+      memStore(sc, p.ch);
+      sc.step(`Appuyez sur VFO/MR pour vérifier : le canal ${Number(p.ch)} s'affiche en mode Canal.`)
+        .key('VFO/MR', (s) => { s.mode = 'mr'; s.a.ch = String(Number(p.ch)); s.b.ch = ''; });
+      if (p.name) nameSteps(sc, p.name, p.ch);
+    }, vfoInit, withDefaults([P.freq(), P.ch(1), P.tone('OFF'), P.name()], v)),
+  },
+  {
+    id: 'relais', groupe: 'Fréquences et canaux', titre: 'Canal relais : émission ≠ réception (offset)',
+    note: 'Indiquez la fréquence de réception et celle d\'émission : le décalage (sens + / - et valeur) est calculé automatiquement.',
+    params: [
+      { id: 'rx', type: 'freq', label: 'Fréquence de RÉCEPTION', default: '145.600' },
+      { id: 'tx', type: 'freq', label: 'Fréquence d\'ÉMISSION', default: '145.000' },
+      P.ch(10), P.tone('OFF', 'CTCSS d\'émission (accès relais)'),
+    ],
+    steps: (v) => build((sc, p) => {
+      const o = offset(p.rx, p.tx);
+      const rx = o.rx;
+      sc.set((s) => { s.a = { f: '136.025', m: '', ch: '' }; });
+      sc.step(`Réception ${rx.label} → émission ${o.tx.label} : décalage ${o.dir === 'OFF' ? 'nul (simplex)' : `${o.dir} ${o.display} MHz`}. Placez-vous en mode Fréquence, ligne A.`);
+      ensureStep(sc, rx);
+      typeFreq(sc, rx, 'Fréquence de réception : ');
+      if (o.dir !== 'OFF' && o.method === 'offset') {
+        menuSetting(sc, 25, o.dir, {
+          from: 'OFF', intro: `Sens du décalage : MENU puis 2 5, « SFT-D ». Émission ${o.dir === '+' ? 'au-dessus' : 'en dessous'} de la réception → « ${o.dir} ».`,
+          effect: (s) => { s.icons.push(o.dir); }, after: `Appuyez sur EXIT : l'icône « ${o.dir} » s'allume.`,
+        });
+        sc.set((s) => { s.settings[26] = '00.000'; });
+        sc.step('Valeur du décalage : MENU puis 2 6, « OFFSET ».').menuOpen(26);
+        sc.step(`Appuyez sur MENU, puis tapez ${o.typed.join(' ')} (= ${o.display} MHz).`).menuEnter();
+        let typed = '';
+        o.typed.forEach((d) => {
+          typed += d;
+          const shown = typed.length <= 2 ? typed : `${typed.slice(0, 2)}.${typed.slice(2)}`;
+          sc.key(d, (s) => { s.settings[26] = shown; });
+        });
+        sc.step('Appuyez sur MENU pour confirmer, puis EXIT.').menuConfirm().exit();
+      }
+      if (p.tone !== 'OFF') {
+        ctcss(sc, 13, p.tone);
+        sc.set((s) => { s.icons.push('CT'); });
+        sc.step('Appuyez sur EXIT : l\'icône « CT » s\'allume.').exit();
+      }
+      memStore(sc, p.ch, o.method === 'split' && o.dir !== 'OFF' ? {
+        intro: `Décalage de ${(o.offsetHz / 1000).toLocaleString('fr-FR')} kHz : impossible par le menu OFFSET (pas de 10 kHz). Méthode « split » : enregistrez d'abord la RÉCEPTION. MENU puis 2 7.`,
+        confirm: 'Appuyez sur MENU : la réception est enregistrée.',
+      } : {});
+      if (o.method === 'split' && o.dir !== 'OFF') {
+        typeFreq(sc, o.tx, 'Fréquence d\'émission : ');
+        memStore(sc, p.ch, {
+          intro: 'Enregistrez l\'ÉMISSION dans le MÊME canal : MENU puis 2 7.',
+          confirm: 'Appuyez sur MENU : la radio enregistre cette fréquence comme émission du canal (annonce « Transmit memory »).',
+        });
+      }
+      sc.step(`Appuyez sur VFO/MR : le canal ${Number(p.ch)} affiche la réception ; en appuyant sur PTT la radio émet sur ${o.tx.label}.`)
+        .key('VFO/MR', (s) => { s.mode = 'mr'; s.a = { f: rx.main, m: rx.small, ch: String(Number(p.ch)) }; s.b.ch = ''; });
+    }, vfoInit, withDefaults([{ id: 'rx', default: '145.600' }, { id: 'tx', default: '145.000' }, P.ch(10), P.tone('OFF')], v)),
   },
   {
     id: 'delch', groupe: 'Fréquences et canaux', titre: 'Supprimer un canal (DEL-CH)',
     note: 'Un canal enregistré ne se modifie pas : on le supprime puis on le réenregistre.',
-    steps: () => build((sc) => {
-      sc.set((s) => { s.settings[28] = 'CH-001'; });
+    params: [P.ch(3, 'Canal à supprimer (0-127)')],
+    steps: (v) => build((sc, p) => {
+      const n = String(p.ch).padStart(3, '0');
+      sc.set((s) => { s.settings[28] = 'CH-000'; });
       sc.step('Appuyez sur MENU puis tapez 2 8 : « DEL-CH » (menu 28).').menuOpen(28);
-      sc.step('Appuyez sur MENU pour choisir le canal à supprimer.').menuEnter();
-      sc.step('Tapez son numéro sur 3 chiffres, ex. 0 0 3.')
-        .key('0', () => {}).key('0', () => {})
-        .key('3', (s) => { s.settings[28] = 'CH-003'; });
+      sc.step(`Appuyez sur MENU, puis tapez ${n.split('').join(' ')}.`).menuEnter();
+      n.split('').forEach((d, i) => sc.key(d, (s) => { s.settings[28] = `CH-${n.slice(0, i + 1).padStart(3, '0')}`; }));
       sc.step('Appuyez sur MENU pour supprimer, puis EXIT.').menuConfirm().exit();
-    }, vfoInit),
+    }, vfoInit, withDefaults([P.ch(3)], v)),
   },
   {
     id: 'pmr446', groupe: 'Fréquences et canaux', titre: '★ Programmer un canal PMR446 complet',
     note: 'Enchaîne : pas 6.25K, bande étroite, puissance basse, fréquence, CTCSS, enregistrement. Vérifiez la réglementation (voir ci-dessous).',
-    steps: () => build((sc) => {
+    params: [
+      { id: 'pmr', type: 'select', label: 'Canal PMR446', default: '1', options: PMR446.map((_, i) => String(i + 1)) },
+      P.ch(1, 'Enregistrer dans le canal mémoire'), P.tone('OFF'), P.name(),
+    ],
+    steps: (v) => build((sc, p) => {
+      const [main, small] = PMR446[Number(p.pmr) - 1];
+      const f = analyse(`${main}${small}`);
       sc.set((s) => { s.a = { f: '136.025', m: '', ch: '' }; s.settings[1] = '2.50K'; });
-      sc.step('1/6 — Placez-vous en mode Fréquence (VFO), ligne A (▶ en haut).');
-      menuSetting(sc, 1, '6.25K', { from: '2.50K', after: 'Appuyez sur EXIT. Pas réglé sur 6.25K.' });
+      sc.step('1/5 — Placez-vous en mode Fréquence (VFO), ligne A (▲ en haut).');
+      ensureStep(sc, f);
       menuSetting(sc, 5, 'NARR', {
-        from: 'WIDE', intro: '2/6 — Bande étroite (PMR446 = 12,5 kHz) : MENU puis 5, « WN » s\'affiche.',
+        from: 'WIDE', intro: '2/5 — Bande étroite (PMR446 = 12,5 kHz) : MENU puis 5, « WN » s\'affiche.',
         effect: (s) => { s.icons.push('N'); }, after: 'Appuyez sur EXIT : l\'icône « N » s\'allume.',
       });
       menuSetting(sc, 2, 'LOW', {
-        from: 'HIGH', intro: '3/6 — Puissance basse : MENU puis 2, « TXP » s\'affiche.',
+        from: 'HIGH', intro: '3/5 — Puissance basse : MENU puis 2, « TXP » s\'affiche.',
         effect: (s) => { s.icons.push('L'); }, after: 'Appuyez sur EXIT : l\'icône « L » s\'allume.',
       });
-      sc.step('4/6 — Appuyez sur BAND si la ligne A est en VHF, pour passer en UHF.')
-        .key('BAND', (s) => { s.a = { f: '400.025', m: '', ch: '' }; });
-      sc.step('Tapez 4 4 6 0 0 7 : la radio affiche 446.006 + « 25 » (= 446.00625, canal PMR 1).')
-        .key('4', (s) => { s.entry = '4------'; }).key('4', (s) => { s.entry = '44-----'; })
-        .key('6', (s) => { s.entry = '446.---'; }).key('0', (s) => { s.entry = '446.0--'; })
-        .key('0', (s) => { s.entry = '446.00-'; })
-        .key('7', (s) => { s.entry = null; s.a = { f: '446.006', m: '25', ch: '' }; });
-      sc.step('5/6 — CTCSS (si votre équipe en utilise un, ex. 88.5 Hz). Sinon passez à l\'étape 6.');
-      ctcss(sc, 11, '88.5');
-      sc.step('Tapez 1 3 pour le menu T-CTCS (émission).')
-        .key('1', (s) => { s.menu = { num: 1, edit: false }; })
-        .key('3', (s) => { s.menu = { num: 13, edit: false }; });
-      sc.step('MENU, tapez 8 8 5, puis MENU pour confirmer.').menuEnter()
-        .key('8', (s) => { s.settings[13] = '8'; }).key('8', (s) => { s.settings[13] = '88'; })
-        .key('5', (s) => { s.settings[13] = '88.5'; })
-        .menuConfirm((s) => { s.icons.push('CT'); });
-      sc.step('Appuyez sur EXIT : l\'icône « CT » s\'allume.').exit();
-      sc.step('6/6 — Enregistrer : MENU puis 2 7 (« MEM-CH »).').set((s) => { s.settings[27] = 'CH-000'; }).menuOpen(27);
-      sc.step('MENU, tapez 0 0 1 (canal 1), puis MENU pour enregistrer.').menuEnter()
-        .key('0', () => {}).key('0', () => {})
-        .key('1', (s) => { s.settings[27] = 'CH-001'; })
-        .menuConfirm();
-      sc.step('EXIT, puis VFO/MR : votre canal 1 est prêt en mode Canal.')
-        .exit()
-        .key('VFO/MR', (s) => { s.mode = 'mr'; s.a.ch = '1'; s.b.ch = ''; });
-    }, vfoInit),
+      typeFreq(sc, f, `4/5 — PMR ${p.pmr} (${f.label}) : `);
+      if (p.tone !== 'OFF') {
+        ctcss(sc, 11, p.tone);
+        sc.step('Tapez 1 3 pour le menu T-CTCS (émission).')
+          .key('1', (s) => { s.menu = { num: 1, edit: false }; })
+          .key('3', (s) => { s.menu = { num: 13, edit: false }; });
+        typeTone(sc, 13, p.tone);
+        sc.set((s) => { s.icons.push('CT'); });
+        sc.step('Appuyez sur EXIT : l\'icône « CT » s\'allume.').exit();
+      }
+      memStore(sc, p.ch, { intro: '5/5 — Enregistrer : MENU puis 2 7 (« MEM-CH »).' });
+      sc.step(`Appuyez sur VFO/MR : votre canal ${Number(p.ch)} est prêt en mode Canal.`)
+        .key('VFO/MR', (s) => { s.mode = 'mr'; s.a.ch = String(Number(p.ch)); s.b.ch = ''; });
+      if (p.name) nameSteps(sc, p.name, p.ch);
+    }, vfoInit, withDefaults([{ id: 'pmr', default: '1' }, P.ch(1), P.tone('OFF'), P.name()], v)),
   },
 
   // ---------------------------------------------------------------- Réglages utiles
   {
     id: 'sql', groupe: 'Réglages', titre: 'Régler le squelch (SQL)',
     note: '0 = squelch ouvert (souffle permanent), 9 = le plus fermé. 5 est un bon compromis.',
-    steps: () => build((sc) => menuSetting(sc, 0, '5', { from: '3' }), vfoInit),
+    params: [{ id: 'level', type: 'select', label: 'Niveau', default: '5', options: MENUS[0].values }],
+    steps: (v) => build((sc, p) => menuSetting(sc, 0, p.level, { from: p.level === '3' ? '5' : '3' }),
+      vfoInit, withDefaults([{ id: 'level', default: '5' }], v)),
   },
   {
     id: 'txp', groupe: 'Réglages', titre: 'Puissance d\'émission (TXP)',
