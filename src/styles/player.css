@@ -2,6 +2,24 @@
 
 .sidebar button.active span { text-decoration: underline; text-underline-offset: 4px; }
 
+/* Barre latérale réductible : « / » tout en haut ; réduite = Urgence + liaison seules */
+.sidebar .side-toggle {
+  flex: none; min-height: 30px; font-size: 24px; font-weight: 700; line-height: 1; opacity: .8;
+  border-bottom: 1px solid #0003; width: 100%;
+}
+.app.side-mini .sidebar { flex-basis: 34px; padding: 4px 0; }
+.app.side-mini .sidebar img.logo,
+.app.side-mini .sidebar button[data-nav]:not(.urgence),
+.app.side-mini .sidebar button span { display: none; }
+.app.side-mini .sidebar button { width: 32px; min-height: 40px; }
+.app.side-mini .sidebar button svg { width: 26px; height: 26px; }
+.app.side-mini .link-indicator { font-size: 0; }
+.app.side-mini .link-dot { width: 14px; height: 14px; margin: 0; }
+@media (orientation: portrait) and (max-width: 700px) {
+  .app.side-mini .sidebar { flex-basis: auto; padding: 0 6px; justify-content: space-between; }
+  .app.side-mini .sidebar .side-toggle { width: 40px; border-bottom: 0; }
+}
+
 /* Indicateur permanent de liaison en bas de la barre latérale */
 .link-indicator {
   margin-top: auto; display: flex; flex-direction: column; align-items: center;

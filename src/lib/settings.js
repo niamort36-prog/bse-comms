@@ -6,6 +6,7 @@ const DEFAULTS = {
   transport: 'mobile',    // mobile (4G/5G via Supabase) | lora (phase 6)
   showCode: true,         // afficher le code des messages
   wakeLock: false,        // écran toujours allumé
+  sideMini: false,        // barre latérale réduite (plus de place pour les messages)
 };
 
 export function getSettings() {

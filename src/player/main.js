@@ -6,7 +6,7 @@ import '../styles/theme.css';
 import '../styles/player.css';
 import { sidebarHtml } from '../lib/icons.js';
 import { supabaseConfigured } from '../lib/supabase.js';
-import { applyTheme, getSettings } from '../lib/settings.js';
+import { applyTheme, getSettings, setSetting } from '../lib/settings.js';
 import { linkStatus, onLinkChange } from '../lib/link.js';
 import { setWakeLock } from '../lib/wakelock.js';
 import { $, $$, esc } from '../lib/dom.js';
@@ -30,12 +30,28 @@ const main = $('#main');
 const sidebar = $('#sidebar');
 
 // Barre latérale joueur : pas de bouton Chat ni Custom (cf. spec §4).
-sidebar.innerHTML = sidebarHtml([
+sidebar.innerHTML = '<button class="side-toggle" id="side-toggle"></button>' + sidebarHtml([
   { id: 'canaux', label: 'Canaux', icon: 'canaux' },
   { id: 'reglages', label: 'Réglages', icon: 'reglages' },
   { id: 'docu', label: 'Docu', icon: 'docu' },
   { id: 'urgence', label: 'Urgence', icon: 'urgence', cls: 'urgence' },
 ]) + '<div class="link-indicator" id="link"></div>';
+
+/** Barre latérale réduite / dépliée (mémorisé sur l'appareil). Urgence et liaison restent visibles. */
+function drawSide() {
+  const mini = getSettings().sideMini;
+  sidebar.closest('.app').classList.toggle('side-mini', mini);
+  const t = $('#side-toggle');
+  t.textContent = mini ? '»' : '«';
+  t.setAttribute('aria-label', mini ? 'Déplier le menu' : 'Réduire le menu');
+  t.title = t.getAttribute('aria-label');
+}
+drawSide();
+$('#side-toggle').addEventListener('click', () => {
+  navigator.vibrate?.(15);
+  setSetting('sideMini', !getSettings().sideMini);
+  drawSide();
+});
 
 /** Met à jour l'indicateur de liaison (vert / orange / rouge). */
 function drawLink(s = linkStatus()) {
