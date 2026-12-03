@@ -581,3 +581,14 @@
 #feed, #side-feed, .cm, .chan-tabs, .chan-tab, .tab-menu, .reply-menu {
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
+
+/* Non-lus d'un onglet : petit carré posé dans le coin, sans élargir l'onglet */
+.chan-tab { position: relative; }
+.chan-tab .badge-unread {
+  position: absolute; top: 2px; right: 2px; margin: 0; min-width: 18px; height: 18px; padding: 0 4px;
+  font-size: 12px; line-height: 18px; font-weight: 800; border-radius: 3px; text-align: center;
+  box-shadow: 0 1px 3px #000a; pointer-events: none;
+}
+@media (max-height: 360px) {
+  .chan-tab .badge-unread { top: 1px; right: 1px; min-width: 14px; height: 14px; padding: 0 3px; font-size: 10px; line-height: 14px; }
+}
