@@ -48,13 +48,15 @@ export async function renderCanaux(main, player) {
 
   main.innerHTML = `
     <div class="pins" id="pins"></div>
-    <nav class="chan-tabs" id="tabs"></nav>
+    <div class="tabs-row">
+      <button class="btn-message" id="write">✎ Message…</button>
+      <nav class="chan-tabs" id="tabs"></nav>
+    </div>
     <div class="chan-bar" id="chanbar"></div>
     <div class="read-body" id="body">
       <div class="feed" id="feed-wrap"><div id="feed"></div></div>
       <aside class="feed side-directs" id="side"><div class="side-head">✉ DIRECTS</div><div id="side-feed"></div></aside>
-    </div>
-    <button class="btn-message" id="write">✎ Message…</button>`;
+    </div>`;
   const root = main.firstElementChild;
 
   const draw = () => {

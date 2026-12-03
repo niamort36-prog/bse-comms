@@ -5,7 +5,7 @@
 //   { etape, code, texte?, label?, valeur?, pluriel? }
 //   code : '1'..'8' choix · '9' saisie libre · '0' étape ignorée
 //          'L03' 'B01' 'V02' 'O01' vocabulaire Custom · 'U2' escouade
-//          'N7' / 'NX' molette (X = inconnu) · 'A045' azimut · 'GB3' grille
+//          'N7' / 'NX' molette (X = inconnu) · 'A045' azimut · 'GB3' grille · 'D150' distance (jauge, m)
 // Les étapes se déduisent de arbo.json + des segments déjà choisis :
 //   CATÉGORIE → SUJET → INFORMATION → listes de précision (suite) → fin
 // =====================================================================
@@ -179,6 +179,11 @@ export function createEngine(arbo, ctx = {}) {
       const d = pad3(deg);
       return { etape: step.etape, code: `A${d}`, valeur: Number(d), label: `${d}° ${cardinal(deg)}`, texte: `${d}° (${cardinal(deg)})` };
     },
+    distance(step, m) {
+      const u = step.liste?.unite ?? 'm';
+      return { etape: step.etape, code: `D${m}`, valeur: m, label: `${m} ${u}`.toUpperCase(), texte: `${m} ${u}`,
+        oral: `${m} ${u === 'm' ? 'mètres' : u}` };
+    },
     grid(step, letter, digit) {
       const ref = `${letter}${digit}`.toUpperCase();
       return { etape: step.etape, code: `G${ref}`, label: ref, texte: ref };
@@ -202,6 +207,7 @@ export function createEngine(arbo, ctx = {}) {
     render(segments, extras = {}, opts = {}) {
       // Texte d'un segment (version orale si demandée et disponible)
       const say = (step, seg) => {
+        if (opts.oral && seg.oral) return seg.oral;
         if (!opts.oral || !isNumericCode(seg.code)) return seg.texte;
         return step.choices?.find((c) => String(c.code) === seg.code)?.oral ?? seg.texte;
       };

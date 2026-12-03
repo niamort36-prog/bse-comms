@@ -33,6 +33,7 @@ function suiteLabel(entry) {
   const extra = [];
   if (def?.type === 'molette') extra.push('molette');
   if (def?.type === 'boussole') extra.push('boussole');
+  if (def?.type === 'jauge') extra.push('jauge');
   if (prefixe) extra.push(`« ${prefixe} »`);
   return `<span class="step">${esc(titre)}${extra.length ? ` <small>${esc(extra.join(' · '))}</small>` : ''}</span>`;
 }
@@ -96,6 +97,8 @@ function listBlock(id, l) {
   let detail = '';
   if (type === 'molette') {
     detail = `<p>Molette : de <strong>${l.min}</strong> à <strong>${l.max}</strong>${l.unite ? ` ${esc(l.unite)}` : ''}, valeur par défaut ${l.defaut}, raccourcis ${(l.raccourcis ?? []).join(' · ')}${l.inconnu ? ', bouton « Inconnu »' : ''}. Code <code>N&lt;nombre&gt;</code> (<code>NX</code> = inconnu).</p>`;
+  } else if (type === 'jauge') {
+    detail = `<p>Jauge : glisser de gauche à droite, de <strong>${l.min}</strong> à <strong>${l.max}</strong> ${esc(l.unite ?? 'm')} (défaut ${l.defaut}). Code <code>D&lt;mètres&gt;</code>, ex. <code>D150</code>.</p>`;
   } else if (type === 'boussole') {
     detail = '<p>Boussole : pointez le téléphone puis « Verrouiller ». Repli : 8 boutons N · NE · E · SE · S · SO · O · NO. Code <code>A&lt;degrés&gt;</code>, ex. <code>A045</code>.</p>';
   }
@@ -346,6 +349,7 @@ const html = `<!doctype html>
   <h3>Les écrans spéciaux</h3>
   <ul>
     <li><strong>Nombre</strong> (personnes, quantité) : touchez un raccourci (1, 2, 3, 5, 8, 10…), deux fois pour valider directement ; ou faites glisser la molette / − +, puis le bouton vert <strong>OK</strong> qui rappelle la valeur. « ? Inconnu » si vous ne savez pas.</li>
+    <li><strong>Distance</strong> : faites glisser le doigt de gauche à droite sur la jauge (0 à 1000 m, crans de 5 m de près puis plus larges au loin), ajustez avec − / +, puis le bouton vert <strong>OK</strong> qui rappelle la valeur. Résultat : « à 150 m ».</li>
     <li><strong>Direction</strong> (azimut) : pointez le <strong>haut du téléphone</strong> vers la direction, puis touchez le <strong>centre du pavé</strong> (Verrouiller). Les 8 boutons autour du centre sont disposés comme une boussole pour une direction approximative. Sur iPhone, touchez d'abord « Activer la boussole ». Éloignez le téléphone des objets métalliques ; précision ±10-15°. Sans capteur : 8 boutons N, NE, E… Résultat : « azimut 045° (NE) ».</li>
     <li><strong>Grille</strong> : deux touches, la lettre (colonne) puis le chiffre (ligne), ex. B puis 3 → « B3 » ; ou touchez directement la case sur la mini-carte du terrain.</li>
     <li><strong>★ Boutons en pointillés</strong> : vocabulaire propre à la partie (lieux, objectifs, VIP, objets) créé par l'organisation. S'il y en a plus de 8, le bouton <strong>SUITE ▸</strong> affiche la page suivante.</li>
@@ -418,6 +422,7 @@ const html = `<!doctype html>
     <tr><td>L·· B·· V·· O··</td><td>Vocabulaire de la partie : Lieu, oBjectif, VIP, Objet (ex. L03)</td></tr>
     <tr><td>U·</td><td>Escouade de votre faction (ex. U2)</td></tr>
     <tr><td>N·· / NX</td><td>Nombre à la molette (ex. N7) / inconnu</td></tr>
+    <tr><td>D···</td><td>Distance à la jauge, en mètres (ex. D150)</td></tr>
     <tr><td>A···</td><td>Azimut en degrés (ex. A045)</td></tr>
     <tr><td>G··</td><td>Référence de grille (ex. GB3)</td></tr>
   </table>

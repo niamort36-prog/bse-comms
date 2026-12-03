@@ -3,7 +3,7 @@
 // existantes, types connus, et aucun parcours standard > 8 touches.
 import { MAX_CHOICES, MAX_TOUCHES } from './composer.js';
 
-const TYPES = ['choix', 'molette', 'boussole', 'grille'];
+const TYPES = ['choix', 'molette', 'boussole', 'grille', 'jauge'];
 
 /** @returns {{errors: string[], maxTouches: number, worst: string}} */
 export function validateArbo(arbo) {
@@ -33,7 +33,7 @@ export function validateArbo(arbo) {
   for (const [id, l] of Object.entries(arbo.listes)) {
     const type = l.type ?? 'choix';
     if (!TYPES.includes(type)) errors.push(`Liste ${id} : type inconnu « ${type} »`);
-    if (type === 'molette') {
+    if (type === 'molette' || type === 'jauge') {
       for (const k of ['min', 'max', 'defaut']) if (typeof l[k] !== 'number') errors.push(`Liste ${id} : « ${k} » manquant`);
       if (l.min > l.max) errors.push(`Liste ${id} : min > max`);
     }

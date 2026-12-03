@@ -27,7 +27,7 @@
       "titre": "AZIMUT", "type": "boussole", "prefixe": "azimut", "jonction": ", ", "oral_prefixe": "azimut"
     },
     "DISTANCE": {
-      "titre": "DISTANCE", "prefixe": "à", "jonction": ", ",
+      "titre": "DISTANCE", "type": "jauge", "min": 0, "max": 1000, "defaut": 50, "unite": "m", "prefixe": "à", "jonction": ", ",
       "choix": [
         { "code": 1, "bouton": "< 25 M", "texte": "moins de 25 m", "oral": "moins de 25 mètres" },
         { "code": 2, "bouton": "25-50 M", "texte": "25-50 m", "oral": "25 à 50 mètres" },

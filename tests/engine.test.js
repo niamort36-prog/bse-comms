@@ -174,3 +174,25 @@ describe('saisie libre à chaque étape', () => {
     expect(r).toMatchObject({ code: '2-1-1-9', text: 'Adversaire, une dizaine.' });
   });
 });
+
+import { jaugeValues } from '../src/player/widgets/jauge.js';
+
+describe('Distance à la jauge', () => {
+  it('crans progressifs de 0 à 1000 m', () => {
+    const v = jaugeValues(0, 1000);
+    expect(v.slice(0, 3)).toEqual([0, 5, 10]);
+    expect(v).toContain(150);
+    expect(v).toContain(325);
+    expect(v.at(-1)).toBe(1000);
+  });
+
+  it('segment D150 : « à 150 m », oral « 150 mètres »', () => {
+    const segs = compose('SITREP', 'CONTACT', 'FORCES HOSTILES', { n: 3 }, 'IGNORER');
+    const st = engine.step(segs);
+    expect(st?.etape).toBe('DISTANCE');
+    segs.push(engine.distance(st, 150));
+    expect(engine.render(segs).code).toMatch(/-D150/);
+    expect(engine.render(segs).text).toContain('à 150 m');
+    expect(engine.render(segs, {}, { oral: true }).text).toContain('150 mètres');
+  });
+});

@@ -8,6 +8,7 @@ import { getStore } from '../store.js';
 import { setActiveTab } from './canaux.js';
 import { renderMolette } from '../widgets/molette.js';
 import { renderBoussole, stopBoussole } from '../widgets/boussole.js';
+import { renderJauge } from '../widgets/jauge.js';
 import { renderGrille } from '../widgets/grille.js';
 
 const PAGE = 8; // max 8 boutons de choix par écran
@@ -229,6 +230,7 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
     }
     if (step.type === 'molette') renderMolette(body, step.liste, (n) => push(engine.number(step, n)));
     else if (step.type === 'boussole') renderBoussole(body, (deg) => push(engine.azimut(step, deg)));
+    else if (step.type === 'jauge') renderJauge(body, step.liste, (m) => push(engine.distance(step, m)));
     else if (step.type === 'texte') {
       body.innerHTML = `
         <form class="free-inline">
