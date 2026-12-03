@@ -4,6 +4,7 @@
 //   #/canaux  #/reglages  #/docu  #/urgence
 import '../styles/theme.css';
 import '../styles/player.css';
+import '../styles/medic.css'; // habillage BSE MEDICAL (thème sombre)
 import { sidebarHtml } from '../lib/icons.js';
 import { supabaseConfigured } from '../lib/supabase.js';
 import { applyTheme, getSettings, setSetting } from '../lib/settings.js';

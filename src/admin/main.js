@@ -4,6 +4,7 @@
 //   #/reglages  #/docu  #/supervision
 import '../styles/theme.css';
 import '../styles/admin.css';
+import '../styles/medic.css'; // habillage BSE MEDICAL (thème sombre)
 import { sidebarHtml } from '../lib/icons.js';
 import { supabase, supabaseConfigured } from '../lib/supabase.js';
 import { applyTheme } from '../lib/settings.js';

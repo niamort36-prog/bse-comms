@@ -1,0 +1,152 @@
+/* =====================================================================
+   Habillage « BSE MEDICAL » (même charte que l'app tactical-medic) :
+   fond quasi noir + halo doré, panneaux #151515 à bordure fine, or BSE
+   #c49708, angles quasi droits, titres en capitales espacées.
+   Appliqué au thème sombre (défaut). Chargé APRÈS theme.css / player.css / admin.css.
+   ===================================================================== */
+
+[data-theme='dark'] {
+  --bg: #070707;
+  --panel: #151515;
+  --panel-light: #202020;
+  --field: #0d0d0d;
+  --field-text: #f0f0eb;
+  --text: #f0f0eb;
+  --text-dim: #9b9b96;
+  --border: #3c3c3a;
+  --border-soft: #262624;
+  --sidebar-bg: #0b0b0b;
+  --sidebar-text: #9b9b96;
+  --gold: #c49708;
+  --gold-light: #dfb519;
+  --gold-wash: rgba(196, 151, 8, 0.13);
+  /* Barre d'action : mêmes rôles, teintes de la charte */
+  --act-manual: #527c9a;
+  --act-skip: #55554f;
+  --act-back: #c49708;
+  --act-cancel: #d97818;
+  --act-ok: #4f8b58;
+  --urgent: #d43838;
+  --message-btn: #c49708;
+  --font-display: 'Tactic Sans', 'Eurostile', 'Bahnschrift', 'Rajdhani', 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-text: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --radius: 3px;
+}
+
+/* ---- Fond : halo doré + carte topographique très discrète ---- */
+[data-theme='dark'] body {
+  font-family: var(--font-text);
+  background:
+    radial-gradient(120% 45% at 50% -12%, rgba(196, 151, 8, 0.10) 0%, transparent 60%),
+    var(--bg);
+  letter-spacing: 0.01em;
+}
+[data-theme='dark'] body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: url('/fond-topo.png') center / cover; opacity: 0.09; filter: grayscale(1) contrast(1.35);
+}
+[data-theme='dark'] ::-webkit-scrollbar { width: 6px; height: 6px; }
+[data-theme='dark'] ::-webkit-scrollbar-track { background: #0d0d0d; }
+[data-theme='dark'] ::-webkit-scrollbar-thumb { background: #35352f; }
+
+/* ---- Barre latérale : bandeau noir, filet doré ---- */
+[data-theme='dark'] .sidebar {
+  background: var(--sidebar-bg); border: 1px solid var(--border); border-right: 1px solid var(--gold);
+  border-radius: var(--radius); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+}
+[data-theme='dark'] .sidebar button { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; }
+[data-theme='dark'] .sidebar button.active { color: var(--gold-light); }
+[data-theme='dark'] .sidebar button.active span { text-decoration: none; border-bottom: 1px solid var(--gold); }
+[data-theme='dark'] .sidebar .side-toggle { border-color: var(--border-soft); color: var(--gold); }
+
+/* ---- Zone principale : panneau sombre ---- */
+[data-theme='dark'] .main {
+  background: linear-gradient(135deg, rgba(196, 151, 8, 0.035), transparent 45%), rgba(21, 21, 21, 0.92);
+  border: 1px solid var(--border); border-radius: var(--radius);
+}
+
+/* ---- Titres : capitales étendues ---- */
+[data-theme='dark'] h1, [data-theme='dark'] .screen-title {
+  font-family: var(--font-display); font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase;
+}
+[data-theme='dark'] h2, [data-theme='dark'] .set-group h2 {
+  font-family: var(--font-display); font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase;
+  padding-bottom: 6px; border-bottom: 1px solid var(--gold);
+}
+[data-theme='dark'] h3, [data-theme='dark'] .set-sub, [data-theme='dark'] .tm-label, [data-theme='dark'] .side-head {
+  font-family: var(--font-display); color: var(--gold); letter-spacing: 0.16em; text-transform: uppercase;
+}
+
+/* ---- Boutons de choix ---- */
+[data-theme='dark'] .btn-choice {
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel-light);
+  font-family: var(--font-display); font-weight: 700; letter-spacing: 0.08em;
+}
+[data-theme='dark'] .btn-choice:active { border-color: var(--gold); }
+[data-theme='dark'] .btn-choice.selected { background: var(--gold-wash); border-color: var(--gold); color: var(--gold-light); }
+[data-theme='dark'] .prio-urgent.selected { background: var(--urgent); border-color: var(--urgent); color: #fff; }
+
+/* ---- Barre d'action : aplats sobres, capitales ---- */
+[data-theme='dark'] .act {
+  border-radius: var(--radius); font-family: var(--font-display); font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.1em; border: 1px solid rgba(255, 255, 255, 0.08);
+}
+[data-theme='dark'] .act-back { color: #080808; }
+
+/* ---- Onglets des canaux ---- */
+[data-theme='dark'] .chan-tab, [data-theme='dark'] .tab {
+  border: 1px solid var(--border); border-radius: var(--radius); background: #111; color: var(--text-dim);
+  font-family: var(--font-display); font-weight: 700; font-style: normal; text-transform: uppercase; letter-spacing: 0.08em;
+}
+[data-theme='dark'] .chan-tab.active, [data-theme='dark'] .tab.active {
+  border-color: var(--gold); color: var(--gold-light); background: var(--gold-wash);
+}
+[data-theme='dark'] .badge-unread { border-radius: var(--radius); font-family: var(--font-display); font-weight: 800; }
+
+/* ---- Fil de messages ---- */
+[data-theme='dark'] .feed { background: rgba(8, 8, 8, 0.85); border: 1px solid var(--border); border-radius: var(--radius); }
+[data-theme='dark'] .cm {
+  background: linear-gradient(135deg, rgba(196, 151, 8, 0.03), transparent 45%), var(--panel);
+  border: 1px solid var(--border-soft); border-left: 3px solid var(--border); border-radius: var(--radius);
+}
+[data-theme='dark'] .cm.mine { background: rgba(82, 124, 154, 0.14); border-left-color: var(--act-manual); }
+[data-theme='dark'] .cm.linked { border-left-color: var(--gold); }
+[data-theme='dark'] .cm.urgent { background: rgba(212, 56, 56, 0.85); border-color: var(--urgent); border-left-color: #fff; }
+[data-theme='dark'] .cm-who { font-family: var(--font-display); letter-spacing: 0.06em; }
+[data-theme='dark'] .pin { border-radius: var(--radius); font-family: var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; }
+[data-theme='dark'] .pin-ack { border-radius: var(--radius); }
+
+/* ---- Bouton Message : or BSE ---- */
+[data-theme='dark'] .btn-message {
+  background: var(--gold); color: #080808; border: 1px solid var(--gold-light); border-radius: var(--radius);
+  font-family: var(--font-display); font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em;
+}
+
+/* ---- Composeur ---- */
+[data-theme='dark'] .compose-zone { border: 1px solid var(--border); border-top: 2px solid var(--gold); border-radius: var(--radius); background: var(--field); }
+[data-theme='dark'] .crumbs { font-family: var(--font-display); letter-spacing: 0.12em; color: var(--text-dim); }
+
+/* ---- Fenêtres ---- */
+[data-theme='dark'] .modal-overlay { background: rgba(4, 4, 4, 0.85); }
+[data-theme='dark'] .compose-free, [data-theme='dark'] .card {
+  background: linear-gradient(135deg, rgba(196, 151, 8, 0.035), transparent 45%), var(--panel);
+  border: 1px solid var(--border); border-top: 3px solid var(--gold); border-radius: var(--radius);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+}
+
+/* ---- Petits boutons, champs ---- */
+[data-theme='dark'] .bar-btn, [data-theme='dark'] .btn, [data-theme='dark'] .btn-mini {
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel-light);
+  font-family: var(--font-display); font-weight: 700; letter-spacing: 0.08em;
+}
+[data-theme='dark'] .btn-ok { background: var(--act-ok); border-color: var(--act-ok); }
+[data-theme='dark'] .btn-primary { background: var(--gold-wash); border-color: var(--gold); color: var(--gold-light); }
+[data-theme='dark'] .btn-danger { background: rgba(212, 56, 56, 0.09); border-color: var(--urgent); color: #f08a8a; }
+[data-theme='dark'] input, [data-theme='dark'] select, [data-theme='dark'] textarea {
+  background: #090909; color: var(--text); border: 1px solid var(--border); border-radius: var(--radius);
+}
+[data-theme='dark'] input:focus, [data-theme='dark'] select:focus, [data-theme='dark'] textarea:focus {
+  outline: none; border-color: var(--gold); box-shadow: 0 0 0 1px rgba(196, 151, 8, 0.25);
+}
+[data-theme='dark'] input[type=checkbox] { accent-color: var(--gold); }
+[data-theme='dark'] .sidebar button.side-toggle { font-size: 22px; letter-spacing: 0; }
