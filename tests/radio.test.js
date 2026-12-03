@@ -123,3 +123,36 @@ describe('DM-32', () => {
     expect(fin.popup).toBe('Group Call 2208');
   });
 });
+
+import { AR152 } from '../src/radio/models/ar152.js';
+
+describe('AR-152', () => {
+  const ids = new Set(AR152.keys.map((k) => k.id));
+  const lastScreen = (steps) => steps.at(-1).actions.at(-1)?.screen ?? steps.at(-1).before;
+
+  it('toutes les procédures sont cohérentes (touches, textes, écran)', () => {
+    for (const a of AR152.actions) {
+      const steps = a.steps();
+      expect(steps.length, a.id).toBeGreaterThan(0);
+      for (const s of steps) {
+        expect(s.texte, a.id).toBeTruthy();
+        for (const act of s.actions) {
+          expect(ids.has(act.key), `${a.id} : touche ${act.key}`).toBe(true);
+          expect(AR152.nested(act.screen)).toContain('<svg');
+        }
+      }
+    }
+  });
+
+  it('fréquence en 8 chiffres (manuel §5.5)', () => {
+    const steps = AR152.actions.find((a) => a.id === 'frequence').steps({ freq: '436.61250' });
+    expect(steps.flatMap((s) => s.actions).map((a) => a.key).join('')).toBe('43661250');
+    expect(lastScreen(steps).a).toMatchObject({ freq: '436.612', small: '50' });
+  });
+
+  it('relais : décalage + 5 MHz calculé (exemple du manuel 432.550 → 437.550)', () => {
+    const steps = AR152.actions.find((a) => a.id === 'relais').steps({ rx: '432.550', tx: '437.550' });
+    expect(steps[0].texte).toContain('décalage + 05.000 MHz');
+    expect(lastScreen(steps).a.dir).toBe('+');
+  });
+});

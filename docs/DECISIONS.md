@@ -99,3 +99,8 @@ Choix faits lorsque la spec laisse une marge. À contester si besoin.
 ## Écran de lecture épuré
 - **Plus de barre de boutons** au-dessus du fil (jugée trop chargée). Réglages d'un canal par **appui long sur son onglet** (notification, voix, position, masquer, directs à côté), et regroupés dans **Réglages › Mes canaux** (ordre, affiché / masqué, notification, voix ; nombre d'onglets visibles 2 / 3 / 4 / tous, les autres dans un onglet « ⋯ »).
 - **Barre latérale** : « Canaux » ramène toujours à l'écran de lecture (même si on y est déjà, ex. dans une conversation directe), ferme les fenêtres ouvertes et arrête la boussole.
+
+## Réglages radio : Baofeng AR-152
+- **Source** : manuel utilisateur AR-152 (44 p.) fourni par l'utilisateur + photo de face. Touches : MENU (appui long = VFO ↔ canal), ▲ ▼, EXIT (bande A/B), ✱ SCAN, # verrou, TK (recherche / alarme), SK1 (radio FM / puissance), SK2 (lampe / moniteur). Fréquence saisie en 8 chiffres. Menus par raccourci [MENU] + numéro : 1 Bank, 2 Scan, 3 Bluetooth, 4 Radio Setting, 5 Position, 6 Fall Down, 7 canal, 8 Radio Info.
+- **Incohérence du manuel** : le sous-menu « canal » (7) est numéroté différemment dans les exemples (§6.3 : 4 RX CTCSS, 6 TX CTCSS, 13 OffSet, 14 Direction, 15 CH_Memory, 16 CH_Delete) et dans l'annexe C. Les exemples, plus explicites, sont suivis ; l'avertissement de la page invite à vérifier le nom affiché.
+- **Écran** (160 × 128) reconstitué d'après la photo : deux bandes avec étiquette VFO / CH-xxx, fréquence, petites décimales, SQL, lettre A / B ; bande secondaire atténuée.

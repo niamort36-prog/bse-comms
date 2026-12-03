@@ -1,5 +1,6 @@
 // Catalogue des radios. Ajouter un modèle = un fichier dans ce dossier + une ligne ici.
 import { UV5R } from './uv5r.js';
 import { DM32 } from './dm32.js';
+import { AR152 } from './ar152.js';
 
-export const RADIOS = [UV5R, DM32];
+export const RADIOS = [UV5R, DM32, AR152];
