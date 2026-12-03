@@ -529,3 +529,6 @@
 .mc-move { display: inline-flex; gap: 4px; flex: 0 0 auto; min-width: 92px; }
 .mc-move .btn-choice { min-width: 44px; }
 .set-sub { font-size: 17px; margin: 8px 0 0; text-transform: uppercase; color: var(--text-dim); }
+/* DM-32 : bascule et chiffres */
+.rk-p { fill: #f2f2f2; font-size: 15px; font-weight: 700; }
+.rk-arrow { fill: #f2f2f2; font-size: 15px; }

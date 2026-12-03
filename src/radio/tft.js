@@ -1,4 +1,5 @@
 // Écran couleur 2" (portrait) d'une radio DMR type Baofeng DM-32, en SVG (pur JS).
+// Écran d'accueil reproduit d'après une photo de l'appareil.
 // Vues : accueil (canal ou VFO, bande A / B, double veille), menu (liste avec
 // sélection), saisie (texte / nombre avec curseur) et message (« Add success »).
 // Indicateurs repris du manuel : DIG / ANA / A+D / D+A, CC, TS, H/M/L, DW, CT/DCS, VOX, verrou.
@@ -9,69 +10,89 @@ const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const T = (x, y, txt, { size = 14, fill = '#fff', weight = 600, anchor = 'start', family = 'Arial, sans-serif' } = {}) =>
   `<text x="${x}" y="${y}" font-family="${family}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}">${esc(txt)}</text>`;
 
-const TYPE_COLOR = { DIG: '#2f80ed', ANA: '#27ae60', 'D+A': '#8e44ad', 'A+D': '#d35400' };
+// Polices proches de l'écran réel : texte « machine à écrire » (nom, fréquence secondaire,
+// date) et fréquence principale en gras sans empattement.
+const SERIF = "'DejaVu Serif', 'Noto Serif', Georgia, serif";
+const BLUE = '#4aa8ff';
+const ORANGE = '#ff9a1f';
+const RED = '#ff3b30';
 
+/** Barre d'état : position (GPS) à gauche, DW au centre, batterie à droite, filet dessous. */
 function statusBar(s) {
-  let svg = `<rect width="${W}" height="22" fill="#0d0d0d"/>`;
-  for (let i = 0; i < 5; i++) {
-    const h = 3 + i * 3;
-    svg += `<rect x="${6 + i * 5}" y="${17 - h}" width="3.4" height="${h}" fill="${i < (s.bars ?? 4) ? '#e0e0e0' : '#3a3a3a'}"/>`;
-  }
-  let x = 38;
-  for (const ic of s.icons ?? []) {
+  let svg = `<path d="M14 5 a4.5 4.5 0 0 1 9 0 c0 3.5 -4.5 8 -4.5 8 s-4.5 -4.5 -4.5 -8 z" fill="none" stroke="${BLUE}" stroke-width="1.6"/>
+    <circle cx="18.5" cy="5.5" r="1.5" fill="${BLUE}"/>`;
+  if ((s.icons ?? []).includes('DW')) svg += T(W / 2, 14, 'DW', { size: 12, fill: BLUE, weight: 700, anchor: 'middle' });
+  let x = 40;
+  for (const ic of (s.icons ?? []).filter((i) => i !== 'DW')) {
     if (ic === 'LOCK') {
-      svg += `<g stroke="#ffd400" fill="none" stroke-width="1.6"><rect x="${x}" y="8" width="9" height="8" fill="#ffd400"/><path d="M${x + 1.8} 8 v-2.6 a2.7 2.7 0 0 1 5.4 0 V8"/></g>`;
+      svg += `<g stroke="${BLUE}" fill="none" stroke-width="1.5"><rect x="${x}" y="6" width="9" height="8" fill="${BLUE}"/><path d="M${x + 1.8} 6 v-2.4 a2.7 2.7 0 0 1 5.4 0 V6"/></g>`;
       x += 15;
     } else {
-      svg += T(x, 16, ic, { size: 11, fill: ic === 'DW' ? '#4fd1ff' : '#ffd400', weight: 700 });
+      svg += T(x, 14, ic, { size: 11, fill: BLUE, weight: 700 });
       x += ic.length * 7 + 6;
     }
   }
-  svg += T(W - 27, 16, s.time ?? '14:32', { size: 12, fill: '#e0e0e0', anchor: 'end' });
-  svg += `<rect x="${W - 22}" y="6" width="15" height="9" rx="1.5" fill="none" stroke="#e0e0e0" stroke-width="1.3"/>
-    <rect x="${W - 7}" y="8.5" width="2" height="4" fill="#e0e0e0"/><rect x="${W - 20.5}" y="7.5" width="9" height="6" fill="#4cd964"/>`;
+  svg += `<rect x="${W - 30}" y="3" width="21" height="11" rx="2" fill="none" stroke="#fff" stroke-width="1.4"/>
+    <rect x="${W - 9}" y="6" width="2.5" height="5" fill="#fff"/>
+    ${[0, 1, 2].map((i) => `<rect x="${W - 27.5 + i * 6}" y="5.5" width="4.5" height="6" fill="#fff"/>`).join('')}
+    <rect x="6" y="19" width="${W - 12}" height="1.2" fill="#9a9a9a"/>`;
   return svg;
 }
 
-/** Bloc d'une bande (A ou B) de l'écran d'accueil. */
-function band(b, { y, h, main, big, vfo }) {
-  const c = b.color ?? '#ffffff';
-  let svg = `<rect x="0" y="${y}" width="${W}" height="${h}" fill="${main ? '#141820' : '#0b0b0b'}"/>`;
-  svg += T(8, y + 16, vfo ? 'VFO' : `${b.zone ?? ''}`, { size: 12, fill: '#4fd1ff', weight: 700 });
-  // Type de canal
-  const type = b.type ?? 'DIG';
-  svg += `<rect x="${W - 46}" y="${y + 5}" width="40" height="15" rx="3" fill="${TYPE_COLOR[type]}"/>`;
-  svg += T(W - 26, y + 16.5, type, { size: 11, weight: 700, anchor: 'middle' });
-  if (!vfo) svg += T(W - 52, y + 16, `CH ${String(b.ch ?? 1).padStart(2, '0')}`, { size: 12, fill: '#bdbdbd', anchor: 'end' });
-  // Indicateur de bande principale
-  if (main) { const cy = y + (big ? 42 : 34); svg += `<path d="M5 ${cy - 7} l9 7 l-9 7 z" fill="#ff3b30"/>`; }
-  // Nom du canal (ou fréquence en mode VFO)
-  const nameY = y + (big ? 50 : 40);
-  svg += T(20, nameY, vfo ? b.freq : (b.name ?? ''), { size: big ? 28 : 20, fill: c, weight: 700 });
-  // Fréquence et informations
-  const infoY = nameY + (big ? 24 : 18);
-  if (!vfo) svg += T(20, infoY, b.freq ?? '', { size: big ? 15 : 12, fill: '#ffd400' });
-  const info = type === 'ANA'
-    ? [b.tone ? `CT ${b.tone}` : '', b.bw === 'N' ? 'N' : 'W', b.power ?? 'H'].filter(Boolean).join('   ')
-    : [`CC${b.cc ?? 1}`, `TS${b.ts ?? 1}`, b.power ?? 'H'].join('   ');
-  svg += T(vfo ? 20 : 130, vfo ? infoY : infoY, info, { size: big ? 13 : 11, fill: '#e0e0e0', anchor: 'start' });
-  if (type !== 'ANA' && big) svg += T(20, infoY + 22, `👥 ${b.contact ?? ''}`, { size: 14, fill: '#9be7ff' });
+/** Étiquette rouge du type de canal (DIG / ANA / A+D / D+A). */
+const typeTag = (x, y, type) => `<rect x="${x - 36}" y="${y - 12}" width="36" height="15" rx="2" fill="#4a0c0c" stroke="${RED}" stroke-width="1"/>
+  ${T(x - 18, y, type, { size: 12, fill: '#ff6b5e', weight: 700, anchor: 'middle' })}`;
+
+/** Barre de niveau (signal) d'une bande, précédée de sa lettre A ou B sur fond rouge. */
+const meter = (y, letter, level = 0) => `<rect x="8" y="${y}" width="14" height="13" fill="${RED}"/>
+  ${T(15, y + 11, letter, { size: 11, weight: 700, anchor: 'middle' })}
+  <rect x="26" y="${y + 2}" width="${W - 34}" height="9" fill="none" stroke="#ddd" stroke-width="1"/>
+  ${level ? `<rect x="27" y="${y + 3}" width="${(W - 36) * level}" height="7" fill="#4cd964"/>` : ''}`;
+
+/**
+ * Une bande. Bande principale (▶ rouge) : fréquence en gros si VFO.
+ * Sinon : nom du canal centré, fréquence en dessous, zone (orange) et CH xx.
+ */
+function band(b, { y, main, vfo, letter }) {
+  let svg = '';
+  // Ligne 1 : ▶ (bande principale), puissance, largeur de bande, CT ; à droite micro + type
+  let x = 10;
+  if (main) { svg += `<path d="M${x} ${y + 3} l8 6 l-8 6 z" fill="${RED}"/>`; x += 12; }
+  svg += T(x, y + 14, b.power ?? 'H', { size: 13, fill: BLUE, weight: 700 }); x += 18;
+  if (b.bw === 'N' || b.type !== 'ANA') { svg += T(x, y + 14, 'N', { size: 13, fill: BLUE, weight: 700 }); x += 16; }
+  if (b.tone) svg += T(x, y + 14, 'CT', { size: 12, fill: BLUE, weight: 700 });
+  if (b.type !== 'ANA') svg += `<circle cx="${W - 56}" cy="${y + 9}" r="6.5" fill="${BLUE}"/><rect x="${W - 58}" y="${y + 4}" width="4" height="7" rx="2" fill="#fff"/>`;
+  svg += typeTag(W - 8, y + 15, b.type ?? 'DIG');
+  if (vfo) {
+    svg += T(W / 2, y + 50, b.freq, { size: 30, weight: 800, anchor: 'middle', family: 'Arial, Helvetica, sans-serif' });
+    svg += T(W / 2, y + 68, 'VFO', { size: 11, fill: ORANGE, weight: 700, anchor: 'middle' });
+  } else {
+    svg += T(W / 2, y + 38, b.name ?? '', { size: 18, weight: 500, anchor: 'middle', family: SERIF, fill: b.color ?? '#fff' });
+    svg += T(W / 2, y + 56, b.freq ?? '', { size: 15, weight: 500, anchor: 'middle', family: SERIF });
+    svg += T(10, y + 74, b.zone ?? '', { size: 12, fill: ORANGE, weight: 700 });
+    svg += T(W - 10, y + 74, `CH ${b.ch ?? 1}`, { size: 12, fill: '#fff', weight: 600, anchor: 'end' });
+    if (b.contact && b.type !== 'ANA') svg += T(W / 2, y + 74, b.contact, { size: 11, fill: '#9be7ff', anchor: 'middle' });
+  }
+  svg += meter(y + 80, letter, b.level ?? 0);
   return svg;
 }
 
 function home(s) {
   let svg = statusBar(s);
-  const a = s.a;
-  const b = s.b;
+  const vfo = (k) => s.mode === 'vfo' && s.main === k;
   if (s.dual === false) {
-    svg += band(s.main === 'b' ? b : a, { y: 24, h: H - 24, main: true, big: true, vfo: s.mode === 'vfo' });
+    svg += band(cur(s), { y: 26, main: true, vfo: vfo(s.main), letter: s.main.toUpperCase() });
   } else {
-    svg += band(a, { y: 24, h: 146, main: s.main !== 'b', big: s.main !== 'b', vfo: s.mode === 'vfo' && s.main !== 'b' });
-    svg += `<rect x="0" y="170" width="${W}" height="2" fill="#333"/>`;
-    svg += band(b, { y: 172, h: 148, main: s.main === 'b', big: s.main === 'b', vfo: s.mode === 'vfo' && s.main === 'b' });
+    svg += band(s.a, { y: 26, main: s.main === 'a', vfo: vfo('a'), letter: 'A' });
+    svg += band(s.b, { y: 124, main: s.main === 'b', vfo: vfo('b'), letter: 'B' });
   }
+  // Date / heure et libellés des touches sous l'écran
+  svg += T(W / 2, 248, `${s.date ?? '2026/12/20'}   ${s.time ?? '14:32'}`, { size: 15, family: SERIF, weight: 500, anchor: 'middle' });
+  svg += T(10, 308, 'Menu', { size: 15, fill: BLUE, family: SERIF });
+  svg += T(W - 10, 308, 'A/B', { size: 13, fill: BLUE, family: SERIF, anchor: 'end' });
   return svg;
 }
+const cur = (s) => s[s.main];
 
 function titleBar(title) {
   return `<rect width="${W}" height="26" fill="#1e5bb8"/>${T(W / 2, 18, title, { size: 15, weight: 700, anchor: 'middle' })}`;

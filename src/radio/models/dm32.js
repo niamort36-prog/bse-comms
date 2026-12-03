@@ -1,10 +1,8 @@
 // Baofeng DM-32 (DM-32UV) : radio numérique DMR + analogique, écran couleur 2".
 // Source : manuel utilisateur DM-32UV (Baofeng, 57 p.) — touches, menus, procédures.
-// Touches (illustration du manuel) : sous l'écran, touche verte MENU/OK, bascule ▲/▼
-// encadrée de P1 et P2, touche rouge RETOUR ; clavier 3 × 4 ; PTT + SK1 + SK2 sur le
-// côté ; sur le dessus : antenne, sélecteur de canal, VOLUME/marche.
-// Disposition de l'écran d'accueil : non détaillée par le manuel, reconstituée à partir
-// de ses indicateurs (DIG/ANA/A+D/D+A, CC, TS, H/M/L, DW, CT…).
+// Dessin et écran d'accueil d'après une photo de face (DM-32UV) : touche ≡ OK à gauche,
+// grande bascule (▲ ▼, P1 / P2), touche maison ↩ à droite ; clavier 3 × 4 (lettres en vert) ;
+// PTT + SK1 + SK2 sur le côté ; dessus : antenne, sélecteur de canal, VOLUME/marche.
 import { scenario } from '../builder.js';
 import { tftSvg } from '../tft.js';
 import { analyse, offset, CTCSS } from '../freq.js';
@@ -27,48 +25,79 @@ const POWERS = [['H', 'High'], ['M', 'Middle'], ['L', 'Low']];
 export const ZONES = ['AIRSOFT', 'PMR446', 'RELAIS'];
 export const CONTACTS = ['GROUPE 1', 'ALPHA', 'BRAVO', 'ORGA'];
 
-// ------------------------------------------------------------------ touches (dessin, viewBox 0 0 300 600)
-const KX = [92, 132, 172]; // colonnes du clavier
-const KY = [428, 462, 496, 530]; // lignes du clavier
-const kp = (id, label, sub, c, r) => ({ id, label, sub, x: KX[c], y: KY[r], w: 36, h: 26 });
+// ------------------------------------------------------------------ touches (dessin d'après photo, viewBox 0 0 300 830)
+const KX = [60, 124, 188]; // colonnes du clavier
+const KY = [518, 556, 594, 632]; // lignes du clavier
+const kp = (id, label, sub, c, r) => ({ id, label, sub, x: KX[c], y: KY[r], w: 54, h: 30 });
 const KEYS = [
-  { id: 'MENU', label: '≡ OK', x: 76, y: 384, w: 34, h: 30, color: 'vert' },
-  { id: 'P1', label: 'P1', x: 112, y: 384, w: 20, h: 30 },
-  { id: '▲', label: '▲', x: 134, y: 384, w: 32, h: 15 },
-  { id: '▼', label: '▼', x: 134, y: 399, w: 32, h: 15 },
-  { id: 'P2', label: 'P2', x: 168, y: 384, w: 20, h: 30 },
-  { id: 'BACK', label: '↩', x: 190, y: 384, w: 34, h: 30, color: 'rouge' },
-  kp('1', '1', '', 0, 0), kp('2', '2', 'ABC', 1, 0), kp('3', '3', 'DEF', 2, 0),
+  // Bloc de navigation : ≡ OK à gauche, bascule (▲ ▼ au centre, P1 / P2 sur les côtés), maison / retour à droite
+  { id: 'MENU', label: '≡', sub: 'OK', x: 58, y: 423, w: 40, h: 78, color: 'nav' },
+  { id: 'P1', label: 'P1', x: 106, y: 447, w: 28, h: 30, rocker: true },
+  { id: '▲', label: '▲', x: 134, y: 423, w: 32, h: 26, rocker: true },
+  { id: '▼', label: '▼', x: 134, y: 475, w: 32, h: 26, rocker: true },
+  { id: 'P2', label: 'P2', x: 166, y: 447, w: 28, h: 30, rocker: true },
+  { id: 'BACK', label: '⌂', sub: '↩', x: 202, y: 423, w: 40, h: 78, color: 'nav' },
+  kp('1', '1', '!<', 0, 0), kp('2', '2', 'ABC', 1, 0), kp('3', '3', 'DEF', 2, 0),
   kp('4', '4', 'GHI', 0, 1), kp('5', '5', 'JKL', 1, 1), kp('6', '6', 'MNO', 2, 1),
   kp('7', '7', 'PQRS', 0, 2), kp('8', '8', 'TUV', 1, 2), kp('9', '9', 'WXYZ', 2, 2),
-  kp('*', '✱', '🔒', 0, 3), kp('0', '0', '␣', 1, 3), kp('#', '#', 'A/1', 2, 3),
-  { id: 'PTT', label: 'PTT', x: 34, y: 196, w: 14, h: 84, side: true },
-  { id: 'SK1', label: 'SK1', x: 36, y: 292, w: 12, h: 22, side: true },
-  { id: 'SK2', label: 'SK2', x: 36, y: 320, w: 12, h: 22, side: true },
-  { id: 'CH', label: 'CH', x: 140, y: 40, w: 34, h: 44, knob: true },
-  { id: 'VOL', label: 'VOL', x: 192, y: 46, w: 34, h: 38, knob: true },
+  kp('*', '✱', 'LOCK', 0, 3), kp('0', '0', '␣', 1, 3), kp('#', '#', '↑', 2, 3),
+  { id: 'PTT', label: 'PTT', x: 4, y: 300, w: 14, h: 96, side: true },
+  { id: 'SK1', label: 'SK1', x: 6, y: 432, w: 12, h: 32, side: true },
+  { id: 'SK2', label: 'SK2', x: 6, y: 484, w: 12, h: 30, side: true },
+  { id: 'CH', label: 'CH', x: 128, y: 14, w: 46, h: 122, knob: 'tall' },
+  { id: 'VOL', label: 'VOL', x: 212, y: 66, w: 66, h: 70, knob: 'big' },
 ];
-const LCD = { x: 90, y: 152, w: 120, h: 160 };
+const LCD = { x: 80, y: 207, w: 141, h: 188 };
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
+/** Petit cadenas vert (touche ✱). */
+const lockIcon = (x, y) => `<g fill="#3fbf6a"><rect x="${x - 4}" y="${y - 1}" width="8" height="7" rx="1"/>
+  <path d="M${x - 2.5} ${y - 1} v-2.5 a2.5 2.5 0 0 1 5 0 V${y - 1}" stroke="#3fbf6a" stroke-width="1.6" fill="none"/></g>`;
+
 function keySvg(k) {
-  if (k.knob) {
-    const ridges = Array.from({ length: 5 }, (_, i) =>
-      `<line x1="${k.x + 5 + i * 6}" y1="${k.y + 3}" x2="${k.x + 5 + i * 6}" y2="${k.y + k.h - 12}" stroke="#3a3a3a" stroke-width="2"/>`).join('');
-    return `<g data-key="${esc(k.id)}"><rect x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h - 8}" rx="6" fill="#1d1d1d" stroke="#3c3c3c"/>${ridges}
-      <rect x="${k.x + 4}" y="${k.y + k.h - 10}" width="${k.w - 8}" height="10" fill="#141414"/>
-      <text x="${k.x + k.w / 2}" y="${k.y - 4}" text-anchor="middle" class="rk-sub">${esc(k.label)}</text></g>`;
+  if (k.knob === 'tall') {
+    // Sélecteur de canal : cylindre haut et cranté
+    const ridges = Array.from({ length: 6 }, (_, i) =>
+      `<line x1="${k.x + 8 + i * 6}" y1="${k.y + 20}" x2="${k.x + 8 + i * 6}" y2="${k.y + 92}" stroke="#2c2c2c" stroke-width="2"/>`).join('');
+    return `<g data-key="${esc(k.id)}">
+      <path d="M${k.x + 12} ${k.y} h${k.w - 24} l4 18 v76 h-${k.w - 16} v-76 z" fill="#1b1b1b" stroke="#333"/>${ridges}
+      <rect x="${k.x}" y="${k.y + 92}" width="${k.w}" height="${k.h - 92}" rx="4" fill="#111" stroke="#2a2a2a"/>
+      <text x="${k.x + k.w / 2}" y="${k.y + 12}" text-anchor="middle" class="rk-sub">CH</text></g>`;
+  }
+  if (k.knob === 'big') {
+    const ridges = Array.from({ length: 8 }, (_, i) =>
+      `<line x1="${k.x + 8 + i * 7}" y1="${k.y + 4}" x2="${k.x + 8 + i * 7}" y2="${k.y + 44}" stroke="#2c2c2c" stroke-width="2.4"/>`).join('');
+    return `<g data-key="${esc(k.id)}">
+      <rect x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h - 18}" rx="12" fill="#1b1b1b" stroke="#333"/>${ridges}
+      <rect x="${k.x + 6}" y="${k.y + k.h - 20}" width="${k.w - 12}" height="20" fill="#111"/>
+      <text x="${k.x + k.w / 2}" y="${k.y - 4}" text-anchor="middle" class="rk-sub">VOL</text></g>`;
   }
   if (k.side) {
-    return `<g data-key="${esc(k.id)}"><rect x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h}" rx="4" fill="#202020" stroke="#444"/>
-      <text transform="translate(${k.x - 4} ${k.y + k.h / 2}) rotate(-90)" class="rk-side" text-anchor="middle">${esc(k.label)}</text></g>`;
+    return `<g data-key="${esc(k.id)}"><rect x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h}" rx="5" fill="#1c1c1c" stroke="#555"/>
+      <text transform="translate(${k.x + k.w + 9} ${k.y + k.h / 2}) rotate(-90)" class="rk-side" text-anchor="middle">${esc(k.label)}</text></g>`;
   }
-  const colors = { vert: ['#1f5f2d', '#3fae5a'], rouge: ['#6d1f1f', '#d94848'] };
-  const [fill, stroke] = colors[k.color] ?? ['#222', '#4a4a4a'];
-  const sub = k.sub ? `<text x="${k.x + k.w / 2}" y="${k.y + k.h - 4}" text-anchor="middle" class="rk-fn">${esc(k.sub)}</text>` : '';
-  return `<g data-key="${esc(k.id)}"><rect x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="1.3"/>
-    <text x="${k.x + k.w / 2}" y="${k.y + (k.sub ? k.h / 2 + 2 : k.h / 2 + 4)}" text-anchor="middle" class="rk-label">${esc(k.label)}</text>${sub}</g>`;
+  if (k.rocker) {
+    // Zone de la grande bascule (dessinée une seule fois dans figure) : simple étiquette
+    const big = k.id === 'P1' || k.id === 'P2';
+    return `<g data-key="${esc(k.id)}"><rect x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h}" fill="transparent"/>
+      <text x="${k.x + k.w / 2}" y="${k.y + k.h / 2 + (big ? 6 : 5)}" text-anchor="middle" class="${big ? 'rk-p' : 'rk-arrow'}">${esc(k.label)}</text></g>`;
+  }
+  if (k.color === 'nav') {
+    const icon = k.id === 'MENU'
+      ? `<g fill="#eee"><rect x="${k.x + 12}" y="${k.y + 24}" width="3" height="3"/><rect x="${k.x + 17}" y="${k.y + 24}" width="12" height="3"/>
+         <rect x="${k.x + 12}" y="${k.y + 31}" width="3" height="3"/><rect x="${k.x + 17}" y="${k.y + 31}" width="12" height="3"/>
+         <rect x="${k.x + 12}" y="${k.y + 38}" width="3" height="3"/><rect x="${k.x + 17}" y="${k.y + 38}" width="12" height="3"/></g>
+         <text x="${k.x + k.w / 2}" y="${k.y + 60}" text-anchor="middle" class="rk-fn" style="fill:#ddd">OK</text>`
+      : `<path d="M${k.x + 20} ${k.y + 22} l10 9 h-3 v9 h-14 v-9 h-3 z" fill="#3fbf6a"/>
+         <text x="${k.x + k.w / 2}" y="${k.y + 62}" text-anchor="middle" class="rk-label" style="fill:#3fbf6a">↩</text>`;
+    return `<g data-key="${esc(k.id)}"><rect x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h}" rx="9" fill="#262626" stroke="#4a4a4a" stroke-width="1.3"/>${icon}</g>`;
+  }
+  // Touche du clavier : chiffre blanc, lettres / fonction en vert
+  const sub = k.sub === 'LOCK' ? lockIcon(k.x + 38, k.y + 15)
+    : `<text x="${k.x + 37}" y="${k.y + 20}" text-anchor="middle" class="rk-fn" style="fill:#3fbf6a">${esc(k.sub)}</text>`;
+  return `<g data-key="${esc(k.id)}"><rect x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h}" rx="14" fill="#262626" stroke="#474747" stroke-width="1.2"/>
+    <text x="${k.x + 16}" y="${k.y + 21}" text-anchor="middle" class="rk-digit">${esc(k.label)}</text>${sub}</g>`;
 }
 
 /** Écran inséré dans le dessin. */
@@ -76,26 +105,27 @@ function nested(screen) {
   return tftSvg(screen).replace('<svg ', `<svg x="${LCD.x}" y="${LCD.y}" width="${LCD.w}" height="${LCD.h}" `);
 }
 
-/** Dessin complet de la DM-32. */
+/** Dessin complet de la DM-32 (d'après une photo de face). */
 function figure(screen) {
-  return `<svg viewBox="0 0 300 600" xmlns="http://www.w3.org/2000/svg" class="radio-svg" aria-label="Baofeng DM-32">
-    <!-- Antenne -->
-    <rect x="84" y="0" width="16" height="70" rx="7" fill="#151515"/><circle cx="92" cy="4" r="6" fill="#151515"/>
-    <rect x="78" y="62" width="28" height="22" rx="3" fill="#111"/>
-    <!-- Corps -->
-    <path d="M62 84 h176 a14 14 0 0 1 14 14 v168 l-6 10 v270 a20 20 0 0 1 -20 20 h-152 a20 20 0 0 1 -20 -20 v-270 l-6 -10 v-168 a14 14 0 0 1 14 -14 z"
-      fill="#181818" stroke="#333" stroke-width="2"/>
-    <rect x="120" y="94" width="60" height="8" rx="3" fill="#101010"/>
-    <circle cx="150" cy="114" r="3.5" fill="#2a3a2a" stroke="#444"/>
+  return `<svg viewBox="0 0 300 830" xmlns="http://www.w3.org/2000/svg" class="radio-svg" aria-label="Baofeng DM-32">
+    <!-- Antenne (à gauche) -->
+    <rect x="24" y="0" width="56" height="150" rx="10" fill="#141414"/>
+    <!-- Corps : flancs verts et façade noire -->
+    <rect x="8" y="136" width="284" height="690" rx="30" fill="#3d5a43" stroke="#2c4231" stroke-width="2"/>
+    <path d="M36 136 h228 a18 18 0 0 1 18 18 v600 a18 18 0 0 1 -18 18 h-228 a18 18 0 0 1 -18 -18 v-600 a18 18 0 0 1 18 -18 z" fill="#151515" stroke="#2b2b2b" stroke-width="2"/>
+    <!-- Plaque BAOFENG -->
+    <rect x="82" y="152" width="138" height="22" rx="11" fill="#2a2a2a" stroke="#8c8c8c" stroke-width="1.5"/>
+    <text x="151" y="168" text-anchor="middle" class="rk-brand" style="fill:#e6e6e6;font-style:italic">BAOFENG</text>
     <!-- Cadre de l'écran -->
-    <rect x="${LCD.x - 10}" y="${LCD.y - 14}" width="${LCD.w + 20}" height="${LCD.h + 26}" rx="10" fill="#0c0c0c" stroke="#2e2e2e" stroke-width="2"/>
+    <rect x="${LCD.x - 8}" y="${LCD.y - 8}" width="${LCD.w + 16}" height="${LCD.h + 16}" rx="14" fill="#0a0a0a" stroke="#2c2c2c" stroke-width="2"/>
     <g id="lcd-slot">${nested(screen)}</g>
-    <!-- Bloc de navigation -->
-    <rect x="70" y="378" width="160" height="42" rx="10" fill="#121212" stroke="#2a2a2a"/>
+    <!-- Grande bascule P1 / ▲ ▼ / P2 -->
+    <rect x="106" y="423" width="88" height="78" rx="10" fill="#2b2b2b" stroke="#4a4a4a" stroke-width="1.3"/>
     ${KEYS.map(keySvg).join('')}
-    <!-- Micro et marque -->
-    <text x="150" y="580" text-anchor="middle" class="rk-brand">BAOFENG</text>
-    <rect x="132" y="566" width="36" height="3" rx="1.5" fill="#0c0c0c"/>
+    <!-- Bas : batterie et contacts de charge -->
+    <rect x="30" y="700" width="240" height="4" fill="#0d0d0d"/>
+    <rect x="22" y="750" width="256" height="70" rx="10" fill="#111" stroke="#262626"/>
+    ${[68, 104, 180, 214].map((x) => `<rect x="${x}" y="768" width="18" height="28" rx="2" fill="#c98a58"/>`).join('')}
     <g id="rk-hl"></g>
   </svg>`;
 }
@@ -104,7 +134,7 @@ function figure(screen) {
 const init = () => ({
   view: 'home', mode: 'mr', main: 'a', dual: true, icons: ['DW'], bars: 4, time: '14:32',
   a: { zone: 'AIRSOFT', ch: 1, name: 'ALPHA', type: 'DIG', freq: '446.00625', cc: 1, ts: 1, contact: 'GROUPE 1', power: 'H', color: '#ffffff' },
-  b: { zone: 'AIRSOFT', ch: 2, name: 'PMR 1', type: 'ANA', freq: '446.00625', tone: '', bw: 'N', power: 'L', color: '#ffd400' },
+  b: { zone: 'AIRSOFT', ch: 2, name: 'PMR 1', type: 'ANA', freq: '446.00625', tone: '', bw: 'N', power: 'L', color: '#ffffff' },
   menu: null, stack: [], edit: null, popup: null, channels: 2,
 });
 const anaInit = () => ({ ...init(), main: 'b' });
@@ -119,7 +149,7 @@ const chsetList = (s) => (cur(s).type === 'ANA' || cur(s).type === 'A+D' ? CHSET
 function nav(sc) {
   const s = sc.state;
   const api = {
-    open(text = 'Appuyez sur la touche verte MENU : le menu principal s\'affiche.') {
+    open(text = 'Appuyez sur la touche ≡ OK (à gauche sous l\'écran) : le menu principal s\'affiche.') {
       sc.step(text).key('MENU', (x) => { x.view = 'menu'; x.stack = []; x.menu = { title: 'Menu', items: mainList(x), sel: 0 }; });
       return api;
     },
@@ -128,7 +158,7 @@ function nav(sc) {
       const idx = s.menu.items.findIndex((it) => (typeof it === 'string' ? it : it.label) === label);
       const d = idx - s.menu.sel;
       const moves = d ? `appuyez ${Math.abs(d) > 1 ? `${Math.abs(d)} fois ` : ''}sur ${d > 0 ? '▼' : '▲'} jusqu'à « ${label} », puis ` : '';
-      sc.step(text ?? `${moves ? moves[0].toUpperCase() + moves.slice(1) : ''}${moves ? 'touche verte OK.' : `« ${label} » est sélectionné : touche verte OK.`}`);
+      sc.step(text ?? `${moves ? moves[0].toUpperCase() + moves.slice(1) : ''}${moves ? 'touche ≡ OK.' : `« ${label} » est sélectionné : touche ≡ OK.`}`);
       if (d) sc.key(d > 0 ? '▼' : '▲', (x) => { x.menu.sel = idx; }, 'court', Math.abs(d));
       sc.key('MENU', (x) => { next?.(x); });
       return api;
@@ -138,7 +168,7 @@ function nav(sc) {
       return (x) => { x.stack.push(x.menu); x.menu = { title, items, sel }; };
     },
     /** Retour à l'écran d'accueil. */
-    home(text = 'Appuyez sur la touche rouge ↩ (RETOUR) jusqu\'à revenir à l\'écran d\'accueil.') {
+    home(text = 'Appuyez sur la touche ↩ (maison, à droite sous l\'écran) jusqu\'à revenir à l\'écran d\'accueil.') {
       const depth = s.stack.length + 1;
       sc.step(text).key('BACK', (x) => { x.view = 'home'; x.menu = null; x.stack = []; x.edit = null; x.popup = null; }, 'court', depth);
       return api;
@@ -223,7 +253,7 @@ function channelSet(sc, n, item, title, items, targetIdx, apply) {
   n.go(item, n.list(title, items, 0));
   const d = targetIdx;
   const label = typeof items[targetIdx] === 'string' ? items[targetIdx] : items[targetIdx].label;
-  sc.step(`${d ? `Appuyez ${d > 1 ? `${d} fois ` : ''}sur ▼ jusqu'à « ${label} », puis` : `« ${label} » est sélectionné :`} touche verte OK pour enregistrer.`);
+  sc.step(`${d ? `Appuyez ${d > 1 ? `${d} fois ` : ''}sur ▼ jusqu'à « ${label} », puis` : `« ${label} » est sélectionné :`} touche ≡ OK pour enregistrer.`);
   if (d) sc.key('▼', (x) => { x.menu.sel = targetIdx; }, 'court', d);
   sc.key('MENU', (x) => { apply(x); x.menu = x.stack.pop(); });
   n.home();
@@ -264,21 +294,21 @@ export const ACTIONS = [
       n.go('Zone List', n.list('Zone List', ZONES, ZONES.indexOf(sc.state.a.zone)));
       n.go(p.zone, n.list(p.zone, ZONE_OPTS));
       n.go('Select', (x) => { x.a.zone = p.zone; x.b.zone = p.zone; x.a.ch = 1; x.view = 'home'; x.menu = null; x.stack = []; },
-        '« Select » : touche verte OK. La radio passe sur la zone choisie.');
+        '« Select » : touche ≡ OK. La radio passe sur la zone choisie.');
     }, init, withDefaults([P.sel('zone', '', ZONES, 'PMR446')], v)),
   },
   {
     id: 'ab', groupe: 'Bases', titre: 'Bande principale A / B',
     note: 'Le triangle rouge ▶ indique la bande principale (celle où l\'on émet).',
     steps: () => build((sc) => {
-      sc.step('Appui court sur la touche rouge ↩ : la bande B devient principale.').key('BACK', (x) => { x.main = 'b'; });
+      sc.step('Appui court sur la touche ↩ (maison) : la bande B devient principale.').key('BACK', (x) => { x.main = 'b'; });
       sc.step('Nouvel appui court : retour sur la bande A.').key('BACK', (x) => { x.main = 'a'; });
     }, init),
   },
   {
     id: 'vfomr', groupe: 'Bases', titre: 'Mode Fréquence (VFO) ↔ Canal',
     steps: () => build((sc) => {
-      sc.step('Appui LONG sur la touche rouge ↩ : mode Fréquence, « VFO » s\'affiche et la fréquence remplace le nom.')
+      sc.step('Appui LONG sur la touche ↩ (maison) : mode Fréquence, « VFO » s\'affiche et la fréquence remplace le nom.')
         .key('BACK', (x) => { x.mode = 'vfo'; }, 'long');
       sc.step('Nouvel appui long : retour au mode Canal (« CH xx »).').key('BACK', (x) => { x.mode = 'mr'; }, 'long');
     }, init),
@@ -287,7 +317,7 @@ export const ACTIONS = [
     id: 'verrou', groupe: 'Bases', titre: 'Verrouiller / déverrouiller le clavier',
     steps: () => build((sc) => {
       sc.step('Maintenez ✱ : le clavier se verrouille (icône cadenas).').key('*', (x) => { x.icons.push('LOCK'); }, 'long');
-      sc.step('Pour déverrouiller : touche verte MENU puis ✱.')
+      sc.step('Pour déverrouiller : touche ≡ OK puis ✱.')
         .key('MENU', () => {}).key('*', (x) => { x.icons = x.icons.filter((i) => i !== 'LOCK'); });
     }, init),
   },
@@ -318,7 +348,7 @@ export const ACTIONS = [
     params: [P.freq('freq', 'Fréquence', '446.00625')],
     steps: (v) => build((sc, n, p) => {
       const f = analyse(p.freq);
-      sc.step('Appui LONG sur la touche rouge ↩ : mode Fréquence (VFO).').key('BACK', (x) => { x.mode = 'vfo'; x.a.type = 'ANA'; }, 'long');
+      sc.step('Appui LONG sur la touche ↩ (maison) : mode Fréquence (VFO).').key('BACK', (x) => { x.mode = 'vfo'; x.a.type = 'ANA'; }, 'long');
       const digits = f.label.replace('.', '').replace(/0+$/, '').padEnd(4, '0').split('');
       let typed = '';
       sc.step(`Tapez la fréquence chiffre par chiffre : ${digits.join(' ')} (la radio place le point).`);
@@ -350,24 +380,24 @@ export const ACTIONS = [
       n.go('Channel Set', n.list('Channel Set', CHSET_DIG));
       n.go('New Channel', n.list('New Channel', CH_TYPES.map(([, l]) => l)));
       n.go(p.type, (x) => { x.view = 'edit'; x.edit = { title: 'New Channel', label: 'Channel Name', value: '', ime: 'ABC' }; },
-        `${typeIdx ? `Appuyez ${typeIdx > 1 ? `${typeIdx} fois ` : ''}sur ▼ jusqu'à « ${p.type} », puis` : `« ${p.type} » :`} touche verte OK.`);
+        `${typeIdx ? `Appuyez ${typeIdx > 1 ? `${typeIdx} fois ` : ''}sur ▼ jusqu'à « ${p.type} », puis` : `« ${p.type} » :`} touche ≡ OK.`);
       typeText(sc, p.name);
-      sc.step('Touche verte OK : nom validé, saisie de la fréquence de réception.')
+      sc.step('Touche ≡ OK : nom validé, saisie de la fréquence de réception.')
         .key('MENU', (x) => { x.edit = { title: 'New Channel', label: 'RX Frequency', value: '', ime: '123' }; });
       typeFreq(sc, rx, 'New Channel', 'RX Frequency');
-      sc.step('Touche verte OK, puis fréquence d\'émission.').key('MENU', (x) => { x.edit = { title: 'New Channel', label: 'TX Frequency', value: '', ime: '123' }; });
+      sc.step('Touche ≡ OK, puis fréquence d\'émission.').key('MENU', (x) => { x.edit = { title: 'New Channel', label: 'TX Frequency', value: '', ime: '123' }; });
       typeFreq(sc, tx, 'New Channel', 'TX Frequency');
       const nb = sc.state.channels + 1;
-      sc.step(`Touche verte OK : « Add success »${o.ok && o.dir !== 'OFF' ? ` — canal relais, décalage ${o.dir} ${o.display} MHz` : ''}.`)
+      sc.step(`Touche ≡ OK : « Add success »${o.ok && o.dir !== 'OFF' ? ` — canal relais, décalage ${o.dir} ${o.display} MHz` : ''}.`)
         .key('MENU', (x) => { x.view = 'popup'; x.popup = 'Add success'; x.channels = nb; });
       // Ajout à une zone
       sc.set((x) => { x.view = 'home'; x.popup = null; x.menu = null; x.stack = []; });
-      n.open(`Ajoutez maintenant le canal à une zone : touche verte MENU.`);
+      n.open(`Ajoutez maintenant le canal à une zone : touche ≡ OK.`);
       n.go('Zone', n.list('Zone', ['Zone List', 'Add Zone']));
       n.go('Zone List', n.list('Zone List', ZONES));
       n.go(p.zone, n.list(p.zone, ZONE_OPTS));
       n.go('Add Channel', n.list('Channels', [...Array(nb - 1)].map((_, i) => `CH ${i + 1}`).concat(p.name), 0));
-      n.go(p.name, (x) => { x.view = 'popup'; x.popup = 'Add Success'; }, `Appuyez ${nb - 1 > 1 ? `${nb - 1} fois ` : ''}sur ▼ jusqu'à « ${p.name} » (le canal créé), puis touche verte OK : « Add Success ».`);
+      n.go(p.name, (x) => { x.view = 'popup'; x.popup = 'Add Success'; }, `Appuyez ${nb - 1 > 1 ? `${nb - 1} fois ` : ''}sur ▼ jusqu'à « ${p.name} » (le canal créé), puis touche ≡ OK : « Add Success ».`);
       sc.set((x) => {
         x.view = 'home'; x.popup = null; x.menu = null; x.stack = []; x.main = 'a';
         x.a = { ...x.a, zone: p.zone, ch: nb, name: p.name.toUpperCase(), type: CH_TYPES[typeIdx][0], freq: rx.label, tone: '', bw: 'N' };
@@ -389,10 +419,10 @@ export const ACTIONS = [
       n.go('RxTx CTC/DCS', n.list('RxTx CTC/DCS', ['None', 'CTCSS', 'DCS_N', 'DCS_I']));
       n.go('CTCSS', n.list('CTCSS', CTCSS));
       const i = CTCSS.indexOf(p.tone);
-      sc.step(`${i ? `Appuyez ${i} fois sur ▼ jusqu'à « ${p.tone} »,` : `« ${p.tone} » :`} puis touche verte OK.`);
+      sc.step(`${i ? `Appuyez ${i} fois sur ▼ jusqu'à « ${p.tone} »,` : `« ${p.tone} » :`} puis touche ≡ OK.`);
       if (i) sc.key('▼', (x) => { x.menu.sel = i; }, 'court', i);
       sc.key('MENU', (x) => { x.a.tone = p.tone; x.icons.push('CT'); x.menu = x.stack.pop(); });
-      n.home('Touche rouge ↩ jusqu\'à l\'accueil : « CT » s\'affiche dans les infos du canal.');
+      n.home('Touche ↩ (maison) jusqu\'à l\'accueil : « CT » s\'affiche dans les infos du canal.');
     }, init, withDefaults([P.tone('88.5')], v)),
   },
   {
@@ -414,7 +444,7 @@ export const ACTIONS = [
       n.go('Ana SQL Level', n.list('Ana SQL Level', ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], 3));
       const t = Number(p.level);
       const d = t - 3;
-      sc.step(`${d ? `Appuyez ${Math.abs(d)} fois sur ${d > 0 ? '▼' : '▲'} jusqu'à « ${t} »,` : '« 3 » est sélectionné,'} puis touche verte OK.`);
+      sc.step(`${d ? `Appuyez ${Math.abs(d)} fois sur ${d > 0 ? '▼' : '▲'} jusqu'à « ${t} »,` : '« 3 » est sélectionné,'} puis touche ≡ OK.`);
       if (d) sc.key(d > 0 ? '▼' : '▲', (x) => { x.menu.sel = t; }, 'court', Math.abs(d));
       sc.key('MENU', (x) => { x.menu = x.stack.pop(); });
       n.home();
@@ -490,9 +520,9 @@ export const ACTIONS = [
       n.go('SMS', n.list('SMS', SMS));
       n.go('New Msg', (x) => { x.view = 'edit'; x.edit = { title: 'New Msg', label: 'Message', value: '', ime: 'ABC' }; });
       typeText(sc, p.text);
-      sc.step('Touche verte OK : choix du destinataire.').key('MENU', (x) => { x.view = 'menu'; x.stack = []; x.menu = { title: 'Contact List', items: CONTACTS, sel: 0 }; });
+      sc.step('Touche ≡ OK : choix du destinataire.').key('MENU', (x) => { x.view = 'menu'; x.stack = []; x.menu = { title: 'Contact List', items: CONTACTS, sel: 0 }; });
       const i = CONTACTS.indexOf(p.to);
-      sc.step(`${i ? `Appuyez ${i} fois sur ▼ jusqu'à « ${p.to} », puis` : `« ${p.to} » :`} touche verte OK pour envoyer.`);
+      sc.step(`${i ? `Appuyez ${i} fois sur ▼ jusqu'à « ${p.to} », puis` : `« ${p.to} » :`} touche ≡ OK pour envoyer.`);
       if (i) sc.key('▼', (x) => { x.menu.sel = i; }, 'court', i);
       sc.key('MENU', (x) => { x.view = 'popup'; x.popup = 'Send success'; });
     }, init, withDefaults([P.text('text', '', 'RDV QG'), P.sel('to', '', CONTACTS, 'ALPHA')], v)),
@@ -523,7 +553,7 @@ export const DM32 = {
   actions: ACTIONS,
   figure,
   nested,
-  ratio: '300 / 600',
+  ratio: '300 / 830',
   avertissement: 'Disposition de l\'écran d\'accueil reconstituée d\'après les indicateurs du manuel (elle varie selon le firmware et les réglages d\'affichage). '
     + 'Émettre en PMR446 sans licence n\'est autorisé qu\'avec un poste PMR446 homologué (0,5 W, antenne fixe) ; les fréquences DMR / relais demandent en général une licence.',
 };
