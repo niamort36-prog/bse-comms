@@ -69,3 +69,9 @@ Choix faits lorsque la spec laisse une marge. À contester si besoin.
 - **✓✓ reçu** : non implémenté (demanderait une table d'accusés de réception) ; ✓ = enregistré par le serveur.
 - **Canaux affichés** : ordre et masquage par joueur (localStorage) ; un canal masqué reçoit toujours ses messages.
 - **Supervision admin** : onglet « ⚠ Supervision » d'une partie (bouton latéral Urgence) : flux temps réel filtrable (faction / canal / catégorie), urgences avec alarme et acquittement, joueurs (🟢 < 3 min d'activité), Expulser / Réintégrer, export CSV (séparateur `;`, BOM UTF-8 pour Excel) et JSON.
+
+## Docu → Réglages radio
+- **Données, pas de code par écran** : chaque modèle est un fichier `src/radio/models/<modele>.js` (touches + menus + procédures) déclaré dans `src/radio/models/index.js`. Les procédures sont écrites avec un petit simulateur (`src/radio/builder.js`) qui calcule l'écran exact après chaque appui ; `tests/radio.test.js` vérifie touches, longueur d'affichage et résultats.
+- **Écran fidèle** : UV-5R = afficheur matriciel 2 lignes × 7 caractères (points 5×7, points éteints visibles), petits chiffres 7 segments (décimales « 25 / 75 », n° de canal ou de menu), rangée d'icônes (+, -, R, CT, DCS, N, L, S, VOX, verrou, batterie). Radio dessinée en SVG schématique (disposition réelle des touches).
+- **Sources UV-5R** : documentation communautaire « The (Chinese) Radio Documentation Project » et liste des menus (miklor.com). Points sensibles respectés : saisie 6 chiffres arrondie au pas inférieur (446.007 → 446.00625 au pas 6.25K), tonalités / mémoire seulement en mode Fréquence ligne A, canal occupé à supprimer avant réenregistrement.
+- **Avertissement réglementaire** affiché : l'UV-5R n'est pas homologué PMR446.

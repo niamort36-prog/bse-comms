@@ -3,6 +3,11 @@
 export function renderDocu(main) {
   main.innerHTML = `
     <h1 class="screen-title">Docu</h1>
+    <!-- Guide complet : fonctionnement, utilisation, arborescence de tous les messages, FAQ -->
+    <a class="btn-choice guide-link radio-link" href="#/radio">
+      📻 RÉGLAGES RADIO<small>Choisir sa radio et l'action : animation touche par touche</small></a>
+    <a class="btn-choice guide-link" href="${import.meta.env.BASE_URL}BSE_COMMS_Guide.pdf" target="_blank" rel="noopener">
+      📄 GUIDE COMPLET (PDF)<small>Utilisation · arborescence de tous les messages · FAQ</small></a>
     <div style="font-size:20px;line-height:1.5">
       <p><strong>CANAUX</strong> : lire les messages de vos canaux ; bouton jaune « Message… » pour écrire sur le canal affiché.</p>
       <p><strong>COMPOSER</strong> : touchez les gros boutons étape par étape (6 à 8 touches).

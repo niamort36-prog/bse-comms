@@ -15,6 +15,7 @@ import { renderScan, stopScan } from './views/scan.js';
 import { renderJoin } from './views/join.js';
 import { renderSettings } from './views/settings.js';
 import { renderDocu } from './views/home.js';
+import { renderRadio } from './views/radio.js';
 import { renderComposer } from './views/composer.js';
 import { getStore } from './store.js';
 import { watchIncoming } from './incoming.js';
@@ -95,11 +96,12 @@ async function route() {
     canaux: () => renderCanaux(main, player),
     reglages: () => renderSettings(main, player, onLeft),
     docu: () => renderDocu(main),
+    radio: () => renderRadio(main),
     composer: () => renderComposer(main, player),
     urgence: () => renderComposer(main, player, { urgence: true }),
   };
   const view = views[name] ? name : 'canaux';
-  highlight(view === 'composer' ? 'canaux' : view, views[view]());
+  highlight(view === 'composer' ? 'canaux' : view === 'radio' ? 'docu' : view, views[view]());
 }
 
 function highlight(active) {

@@ -37,7 +37,10 @@ export function renderDocu(main) {
       <li><strong>QR codes</strong> : un QR par faction + un QR ORGA. Afficher en plein écran ou imprimer la planche A4.
         « Régénérer » invalide immédiatement l'ancien code.</li>
     </ol>
-    <p class="hint">Format des messages et guide de l'arborescence : dossier <code>docs/</code> du dépôt.</p>`;
+    <p><a class="btn btn-primary" href="${import.meta.env.BASE_URL}BSE_COMMS_Guide.pdf" target="_blank" rel="noopener">
+      📄 Guide complet (PDF) — à imprimer ou partager aux joueurs</a></p>
+    <p class="hint">Format des messages et guide de l'arborescence : dossier <code>docs/</code> du dépôt.
+      Après une modification de <code>arbo.json</code>, régénérer le PDF avec <code>npm run guide</code>.</p>`;
 }
 
 export function renderSupervision(main) {

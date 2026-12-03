@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview --host",
     "test": "node scripts/check-arbo.js && vitest run",
-    "check-arbo": "node scripts/check-arbo.js"
+    "check-arbo": "node scripts/check-arbo.js",
+    "guide": "node scripts/build-guide.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

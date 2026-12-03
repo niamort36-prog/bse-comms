@@ -47,3 +47,10 @@ Critère de fin de phase 0 : la page affiche « 🟢 Supabase connecté — Rép
 
 ## Logo
 Déposer le logo Bravo Sierra en `public/logo.png` (sinon le logo provisoire `public/logo.svg` est utilisé).
+
+## Guide utilisateur (PDF)
+`public/BSE_COMMS_Guide.pdf`, accessible depuis l'écran **Docu** (joueur et admin) : fonctionnement, utilisation, arborescence complète des messages, FAQ.
+L'arborescence du guide est lue dans `src/data/arbo.json` : après chaque modification du vocabulaire, régénérer le PDF (nécessite Microsoft Edge ou Chrome) puis le committer :
+```powershell
+npm run guide
+```
