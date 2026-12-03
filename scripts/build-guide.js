@@ -293,17 +293,22 @@ const html = `<!doctype html>
   <h2>3. L'écran Canaux</h2>
   <ul>
     <li>En haut : les <strong>onglets</strong> de vos canaux (Canal Faction, canal de votre escouade, canaux supplémentaires éventuels) et <strong>Directs</strong> (messages personnels avec des joueurs de votre faction). Une pastille rouge indique les non-lus.</li>
-    <li>Au centre : le <strong>fil</strong> des messages, du plus ancien au plus récent.</li>
-    <li>En bas à droite : le bouton jaune <strong>« Message… »</strong> ouvre le composeur, avec le canal affiché comme destinataire.</li>
+    <li>Sous les onglets : la <strong>barre du canal</strong> avec trois boutons permanents :
+      <strong>🔊 Voix ON / 🔇 OFF</strong> (lecture vocale de ce canal), <strong>🔔 / 📳 / 🔕</strong> (notification : son + vibration, vibration seule, silencieux)
+      et <strong>⧉ + Directs</strong> (affiche vos messages directs à côté du canal). Les onglets rappellent ces réglages par de petites icônes.</li>
+    <li>Au centre : le <strong>fil</strong> des messages, du plus ancien au plus récent, sous forme de cartes.</li>
+    <li>En bas à droite : le bouton jaune <strong>« ✎ Message… »</strong> ouvre le composeur, avec le canal affiché comme destinataire.</li>
   </ul>
-  <h3>Lire une ligne de message</h3>
-  <div class="msgline">&gt; 14h12 / ALPHA de ZULU-2 [1-2-1-1-4-1] — SITREP : En mouvement vers Objectif, ETA 10 mn, unité opérationnelle 100 %. ✓</div>
+  <h3>Lire une carte de message</h3>
+  <div class="msgline"><b>[SITREP]</b> ZULU-2 → ALPHA · 14h12 · 1-2-1-1-4-1 ✓<br><span style="font-size:12pt">En mouvement vers Objectif, ETA 10 mn, unité opérationnelle 100 %.</span></div>
   <table>
     <tr><th>Élément</th><th>Signification</th></tr>
+    <tr><td><code>[SITREP]</code></td><td>Catégorie, en couleur : SITREP vert, RENS bleu, ORDRE jaune, REQUÊTE violet, URGENCE rouge, RÉPONSE gris.</td></tr>
+    <tr><td><code>ZULU-2 → ALPHA</code></td><td>Émetteur → destinataire. « FACTION » = Canal Faction. Vos propres messages sont à droite, sur fond bleuté.</td></tr>
     <tr><td><code>14h12</code></td><td>Heure d'envoi (heure du serveur, affichée à l'heure locale).</td></tr>
-    <tr><td><code>ALPHA de ZULU-2</code></td><td>Convention radio : <strong>destinataire de émetteur</strong>. « FACTION » = Canal Faction.</td></tr>
-    <tr><td><code>[1-2-1-1-4-1]</code></td><td>Code du message (masquable dans Réglages), voir chapitre 7.</td></tr>
-    <tr><td><code>SITREP : …</code></td><td>Catégorie puis texte composé. Pour un RENS, la certitude suit entre parenthèses : « (vu) ».</td></tr>
+    <tr><td><code>1-2-1-1-4-1</code></td><td>Code du message (masquable dans Réglages), voir chapitre 7.</td></tr>
+    <tr><td>Texte</td><td>Message composé, en gros. Pour un RENS, la certitude suit entre parenthèses : « (vu) ».</td></tr>
+    <tr><td><code>🔗 suite de…</code> / <code>↩ réponse à…</code></td><td>Message lié à un précédent (voir chapitre 4) ou réponse rapide.</td></tr>
     <tr><td><code>⏳ ✓ ✗</code></td><td>Vos messages : ⏳ en attente de réseau · ✓ enregistré par le serveur · ✗ refusé (bouton « Renvoyer »).</td></tr>
   </table>
   <h3>Gestes sur un message</h3>
@@ -339,9 +344,9 @@ const html = `<!doctype html>
   <div class="box tip"><strong>Astuce :</strong> touchez <strong>✓ Valider</strong> dès que l'information utile est donnée. Pas besoin de remplir toutes les étapes.</div>
   <h3>Les écrans spéciaux</h3>
   <ul>
-    <li><strong>Molette</strong> (nombre de personnes, quantité) : faites glisser la molette au pouce, ou utilisez − / +, ou un raccourci (1 · 2 · 5 · 10), puis <strong>OK</strong>. « Inconnu » si vous ne savez pas.</li>
-    <li><strong>Boussole</strong> (azimut) : pointez le <strong>haut du téléphone</strong> vers la direction, puis <strong>Verrouiller</strong>. Sur iPhone, touchez d'abord « Activer la boussole ». Éloignez le téléphone des objets métalliques ; précision ±10-15°. Sans capteur : 8 boutons N, NE, E… Résultat : « azimut 045° (NE) ».</li>
-    <li><strong>Grille</strong> : deux touches, la lettre (colonne) puis le chiffre (ligne). Ex. B puis 3 → « B3 ».</li>
+    <li><strong>Nombre</strong> (personnes, quantité) : touchez un raccourci (1, 2, 3, 5, 8, 10…), deux fois pour valider directement ; ou faites glisser la molette / − +, puis le bouton vert <strong>OK</strong> qui rappelle la valeur. « ? Inconnu » si vous ne savez pas.</li>
+    <li><strong>Direction</strong> (azimut) : pointez le <strong>haut du téléphone</strong> vers la direction, puis touchez le <strong>centre du pavé</strong> (Verrouiller). Les 8 boutons autour du centre sont disposés comme une boussole pour une direction approximative. Sur iPhone, touchez d'abord « Activer la boussole ». Éloignez le téléphone des objets métalliques ; précision ±10-15°. Sans capteur : 8 boutons N, NE, E… Résultat : « azimut 045° (NE) ».</li>
+    <li><strong>Grille</strong> : deux touches, la lettre (colonne) puis le chiffre (ligne), ex. B puis 3 → « B3 » ; ou touchez directement la case sur la mini-carte du terrain.</li>
     <li><strong>★ Boutons en pointillés</strong> : vocabulaire propre à la partie (lieux, objectifs, VIP, objets) créé par l'organisation. S'il y en a plus de 8, le bouton <strong>SUITE ▸</strong> affiche la page suivante.</li>
   </ul>
   <h3>L'écran de validation</h3>
@@ -352,6 +357,12 @@ const html = `<!doctype html>
     <li><strong>Grille</strong> : ajout d'une référence de grille si le message n'a encore aucun lieu.</li>
   </ul>
   <p>Touchez le grand bouton vert <strong>ENVOYER</strong>.</p>
+  <h3>Messages liés</h3>
+  <p>Sur l'écran de validation, <strong>🔗 + Lié</strong> envoie le message puis ouvre aussitôt un nouveau message, au même destinataire,
+    rattaché au premier. Exemples : « SITREP : Incapable de poursuivre » 🔗 « REQUÊTE : Demande relève » ;
+    « SITREP : Radio HS » 🔗 « REQUÊTE : changement de fréquence ». Chaque message reste complet et lisible seul ; le lien apparaît sous la forme « 🔗 suite de… ».</p>
+  <h3>Saisie manuelle à toutes les étapes</h3>
+  <p><strong>9. Saisie manuelle</strong> fonctionne à chaque étape : à l'étape 1 elle crée un message entièrement libre, au sujet elle remplace tout le reste du message, ailleurs elle remplace le choix de l'étape (y compris le nombre, la direction ou la grille).</p>
   <h3>Exemples</h3>
   <table>
     <tr><th>Touches</th><th>Message obtenu</th></tr>

@@ -1,9 +1,12 @@
 // Étape « boussole » : azimut en pointant le téléphone puis « Verrouiller ».
-// Repli automatique : 8 boutons N · NE · E · SE · S · SO · O · NO.
+// À gauche : rose des vents graduée qui suit le capteur.
+// À droite : pavé de 8 directions disposé comme une boussole (repli sans capteur),
+// le centre affiche l'azimut mesuré et sert de bouton VERROUILLER.
 import { $, $$ } from '../../lib/dom.js';
 import { cardinal, pad3 } from '../../engine/composer.js';
 
-const FALLBACK = [['N', 0], ['NE', 45], ['E', 90], ['SE', 135], ['S', 180], ['SO', 225], ['O', 270], ['NO', 315]];
+// Pavé 3 × 3 : position de chaque direction (null = centre)
+const PAD = [['NO', 315], ['N', 0], ['NE', 45], ['O', 270], null, ['E', 90], ['SO', 225], ['S', 180], ['SE', 135]];
 
 let cleanup = null;
 
@@ -13,29 +16,48 @@ export function stopBoussole() {
   cleanup = null;
 }
 
+/** Rose des vents graduée (SVG). */
+function roseSvg() {
+  let ticks = '';
+  for (let d = 0; d < 360; d += 10) {
+    const major = d % 45 === 0;
+    const r1 = major ? 78 : 84;
+    const a = (d * Math.PI) / 180;
+    ticks += `<line x1="${100 + Math.sin(a) * r1}" y1="${100 - Math.cos(a) * r1}" x2="${100 + Math.sin(a) * 92}" y2="${100 - Math.cos(a) * 92}"
+      stroke="currentColor" stroke-width="${major ? 3 : 1.5}"/>`;
+  }
+  const labels = [['N', 0], ['NE', 45], ['E', 90], ['SE', 135], ['S', 180], ['SO', 225], ['O', 270], ['NO', 315]].map(([l, d]) => {
+    const a = (d * Math.PI) / 180;
+    const r = d % 90 ? 58 : 62;
+    return `<text x="${100 + Math.sin(a) * r}" y="${100 - Math.cos(a) * r + 6}" text-anchor="middle"
+      class="${l === 'N' ? 'rose-n' : d % 90 ? 'rose-minor' : 'rose-major'}">${l}</text>`;
+  }).join('');
+  return `<svg viewBox="0 0 200 200" class="rose-svg"><circle cx="100" cy="100" r="96" class="rose-bg"/>
+    <g id="rose-dial">${ticks}${labels}</g>
+    <path d="M100 6 l9 18 h-18 z" class="rose-index"/></svg>`;
+}
+
 /** @param {(deg:number) => void} onDone */
 export function renderBoussole(root, onDone) {
   stopBoussole();
   root.innerHTML = `
-    <div class="boussole-wrap">
-      <div class="rose-box">
-        <div class="rose" id="rose">
-          <span class="rose-n">N</span><span class="rose-e">E</span><span class="rose-s">S</span><span class="rose-o">O</span>
-        </div>
-        <div class="rose-needle"></div>
+    <div class="cmp-wrap">
+      <div class="cmp-left">
+        <div class="cmp-rose">${roseSvg()}</div>
+        <button class="btn-choice cmp-enable" id="enable">📡 Activer la boussole</button>
       </div>
-      <div class="boussole-side">
-        <div class="azimut-read" id="azimut">---°</div>
-        <button class="btn-choice" id="enable">Activer la boussole</button>
-        <button class="act act-ok" id="lock" disabled>VERROUILLER</button>
-        <p class="hint" id="compass-msg">Pointez le haut du téléphone vers la direction. Éloignez-le des objets métalliques. Précision indicative ±10-15°.</p>
-        <div class="fallback">${FALLBACK.map(([l, d], i) => `<button class="btn-choice" data-deg="${d}">${i + 1}. ${l}</button>`).join('')}</div>
+      <div class="cmp-side">
+        <div class="cmp-pad">${PAD.map((p) => (p
+          ? `<button class="btn-choice" data-deg="${p[1]}">${p[0]}</button>`
+          : '<button class="btn-choice cmp-lock" id="lock" disabled><span id="azimut">---°</span><small>VERROUILLER</small></button>')).join('')}
+        </div>
+        <p class="hint" id="compass-msg">Pointez le haut du téléphone vers la cible, puis touchez le centre. Loin du métal · ±10-15°.</p>
       </div>
     </div>`;
 
   const msg = $('#compass-msg', root);
   const read = $('#azimut', root);
-  const rose = $('#rose', root);
+  const dial = $('#rose-dial', root);
   const lock = $('#lock', root);
   let heading = null;
   // Lissage (moyenne des sinus / cosinus, robuste au passage 359° → 0°)
@@ -55,8 +77,9 @@ export function renderBoussole(root, onDone) {
     sy = sy * 0.8 + Math.cos(r) * 0.2;
     heading = ((Math.atan2(sx, sy) * 180) / Math.PI + 360) % 360;
     read.textContent = `${pad3(heading)}° ${cardinal(heading)}`;
-    rose.style.transform = `rotate(${-heading}deg)`;
+    dial.setAttribute('transform', `rotate(${-heading} 100 100)`);
     lock.disabled = false;
+    $$('[data-deg]', root).forEach((b) => b.classList.toggle('selected', cardinal(heading) === b.textContent));
   }
 
   async function enable() {
@@ -68,15 +91,14 @@ export function renderBoussole(root, onDone) {
         if (state !== 'granted') throw new Error('refus');
       }
     } catch {
-      msg.textContent = 'Boussole refusée : choisissez une direction approximative ci-dessous.';
+      msg.textContent = 'Boussole refusée : touchez la direction approximative.';
       return;
     }
     const evt = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
     window.addEventListener(evt, onOrientation);
     cleanup = () => window.removeEventListener(evt, onOrientation);
-    // Aucun capteur au bout de 2 s : repli
     setTimeout(() => {
-      if (heading === null && cleanup) msg.textContent = 'Capteur absent ou instable : choisissez une direction ci-dessous.';
+      if (heading === null && cleanup) msg.textContent = 'Capteur absent ou instable : touchez la direction approximative.';
     }, 2000);
   }
 

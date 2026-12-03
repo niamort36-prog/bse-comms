@@ -105,10 +105,21 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
   }
 
   function manual(step) {
+    if (step.etape === 'CATEGORIE') {
+      // À l'étape 1, la saisie libre = catégorie 9 CUSTOM + texte
+      const custom = step.choices.find((c) => c.code === 9);
+      freeTextModal('MESSAGE LIBRE', (text) => {
+        segs.push(engine.choice(step, custom));
+        push(engine.free(engine.step(segs), text));
+      });
+      return;
+    }
     freeTextModal(step.titre, (text) => push(engine.free(step, text)));
   }
 
-  async function send() {
+  /** Envoie le message ; linked = enchaîner aussitôt un message lié à celui-ci. */
+  async function send(linked = false) {
+    const id = crypto.randomUUID();
     const r = engine.render(segs, extras);
     const cat = arbo.categories.find((c) => c.code === r.category);
     const segments = extras.grid && !engine.hasLocation(segs)
@@ -117,6 +128,8 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
     navigator.vibrate?.(60);
     const tabKey = target.channelId ? `c:${target.channelId}` : 'directs';
     store.send(target, {
+      id,
+      replyTo: opts.linkTo ?? null,
       category: r.category,
       code: r.code,
       segments,
@@ -125,6 +138,13 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
       priority: cat?.urgence ? 'urgent' : extras.priority,
       grid: extras.grid ?? segs.find((s) => s.code.startsWith('G'))?.texte ?? null,
     }).catch(() => { /* statut ✗ « Renvoyer » affiché dans le fil */ });
+    if (linked) {
+      // Nouveau message, même destinataire, rattaché au précédent (🔗)
+      stopBoussole();
+      document.removeEventListener('keydown', onKey);
+      renderComposer(main, player, { target, linkTo: id, linkText: `${r.categoryText} : ${r.text}` });
+      return;
+    }
     if (target.playerId) setActiveTab('directs', target.playerId);
     exit(target.playerId ? null : tabKey);
   }
@@ -132,10 +152,23 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
   // ------------------------------------------------------------------ affichage
   function drawZone() {
     const r = engine.render(segs, mode === 'validation' ? extras : {});
-    $('#zone', main).innerHTML = r.categoryText
-      ? `<strong>${esc(r.categoryText)}</strong>${r.text ? ` : ${esc(r.text)}` : ''}`
-      : '<em>Le message en cours de composition s\'affiche ici…</em>';
-    $('#crumbs', main).textContent = `→ ${targetLabel()}  ·  … / ${r.breadcrumb.join(' / ')}`;
+    const next = mode === 'step' ? engine.step(segs) : null;
+    // Texte en cours (sans le point final tant que le message n'est pas validé)
+    const text = mode === 'validation' ? r.text : r.text.replace(/\.$/, '');
+    let hole = '';
+    if (next) {
+      const pre = next.liste?.prefixe && text ? `${next.liste.prefixe} ` : '';
+      const sep = text && next.etape !== 'INFO' ? (next.liste?.jonction ?? ', ') : ' ';
+      const what = next.etape === 'SUJET' ? 'SUJET' : next.titre;
+      // Évite « azimut AZIMUT… » : le préfixe suffit quand il répète le titre
+      const preShown = pre && pre.trim().toUpperCase() !== what ? pre : '';
+      hole = `${esc(sep)}${esc(preShown)}<span class="ph">${esc(what)}…</span>`;
+    }
+    $('#zone', main).innerHTML = `
+      <span class="zone-dest">${esc(targetLabel())} de ${esc(player.callsign)}</span>
+      ${opts.linkTo ? '<span class="zone-link">🔗 suite</span>' : ''}
+      <span class="zone-msg">${r.categoryText ? `<strong>${esc(r.categoryText)}</strong>${text ? ` : ${esc(text)}` : ' :'}` : ''}${hole}<span class="caret"></span></span>`;
+    $('#crumbs', main).textContent = `${opts.linkText ? `🔗 Suite de « ${opts.linkText} » · ` : ''}… / ${r.breadcrumb.join(' / ')}`;
   }
 
   /** Barre d'action : [9 Saisie] [0 Ignorer] [← Retour] [✖ Annuler] [✓ Valider] */
@@ -146,9 +179,10 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
     if (mode === 'validation') {
       abar.innerHTML = btn('act-back', 'back', 'Retour', '←', true)
         + btn('act-cancel', 'cancel', 'Annuler', '✖', true)
+        + `<button class="act act-manual" data-act="link" ${target ? '' : 'disabled'}><span class="ico">🔗</span><span class="lbl">+ Lié</span></button>`
         + `<button class="act act-ok act-send" data-act="send" ${target ? '' : 'disabled'}>ENVOYER ✓</button>`;
     } else {
-      abar.innerHTML = btn('act-manual', 'manual', '9. Saisie', '⌨', mode === 'step' && step?.canFree && !sub)
+      abar.innerHTML = btn('act-manual', 'manual', '9. Saisie', '⌨', mode === 'step' && !sub && (step?.canFree || step?.etape === 'CATEGORIE'))
         + btn('act-skip', 'skip', '0. Ignorer', '⏭', mode === 'step' && step?.canSkip && !sub)
         + btn('act-back', 'back', 'Retour', '←', segs.length > 0 || sub || mode !== 'step')
         + btn('act-cancel', 'cancel', 'Annuler', '✖', true)
@@ -162,6 +196,7 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
       if (act === 'cancel') { tap(); exit(); }
       if (act === 'ok') { tap(); stopBoussole(); mode = 'validation'; draw(); }
       if (act === 'send') send();
+      if (act === 'link') send(true);
     }));
   }
 
@@ -296,7 +331,7 @@ function freeTextModal(title, onOk) {
   overlay.innerHTML = `
     <form class="compose-free">
       <div class="hint">Saisie manuelle — <strong>${esc(title)}</strong></div>
-      <input class="field-big" name="t" maxlength="80" required autocomplete="off" placeholder="Mot ou expression…">
+      <input class="field-big" name="t" maxlength="200" required autocomplete="off" placeholder="Mot ou expression…">
       <div class="actions">
         <button type="button" class="act act-cancel" data-cancel>Annuler</button>
         <button type="submit" class="act act-ok">OK ✓</button>

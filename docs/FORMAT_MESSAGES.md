@@ -60,6 +60,7 @@ Une référence de grille ajoutée sur l'écran de validation (message sans loca
 | `certainty` | RENS uniquement : `vu` · `entendu` · `suppose` · `rapporte` |
 | `priority` | `normal` · `urgent` (forcé à `urgent` pour la catégorie 5) |
 | `grid` | Référence de grille éventuelle (`B3`) |
+| `reply_to` | Catégorie 6 : message auquel on répond (réponse rapide). Autre catégorie : message dont celui-ci est la **suite liée** (🔗) |
 | `channel_id` / `recipient_player_id` | Destinataire : un canal **ou** un joueur (direct) |
 | `sender_player_id`, `sender_callsign` | Émetteur |
 | `created_at` | Heure serveur (fait foi) ; `client_created_at` = heure de composition |

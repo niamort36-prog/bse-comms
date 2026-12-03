@@ -86,7 +86,7 @@ function createStore(player) {
      */
     async send(target, content) {
       const row = {
-        id: crypto.randomUUID(),
+        id: content.id ?? crypto.randomUUID(),
         game_id: player.gameId,
         faction_id: player.factionId,
         channel_id: target.channelId ?? null,

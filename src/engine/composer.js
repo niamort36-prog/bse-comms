@@ -100,10 +100,15 @@ export function createEngine(arbo, ctx = {}) {
     let holder = cat;
     if (cat.sujets) {
       seg = visit({
-        etape: 'SUJET', titre: cat.bouton, type: 'choix', canSkip: false, canFree: false,
+        etape: 'SUJET', titre: cat.bouton, type: 'choix', canSkip: false, canFree: true,
         choices: cat.sujets.map((s) => ({ code: s.code, bouton: s.bouton })),
       });
       if (!seg) return steps;
+      // Sujet en saisie libre (9) : le texte est le message, plus d'étape après
+      if (seg.code === '9') {
+        steps.push({ fin: true });
+        return steps;
+      }
       holder = cat.sujets.find((s) => String(s.code) === seg.code);
       if (!holder) throw new Error(`Sujet inconnu : ${seg.code}`);
     }
@@ -122,7 +127,7 @@ export function createEngine(arbo, ctx = {}) {
       const entry = queue.shift();
       const def = listDef(entry);
       seg = visit({
-        etape: def.id, titre: def.titre, type: def.type, liste: def, canSkip: true, canFree: def.type !== 'molette',
+        etape: def.id, titre: def.titre, type: def.type, liste: def, canSkip: true, canFree: true,
         choices: [...dynamicChoices(def.dynamique), ...def.choix],
       });
       if (!seg) return steps;
@@ -212,7 +217,7 @@ export function createEngine(arbo, ctx = {}) {
       let infoPlural = '';
       for (const step of path.slice(1)) {
         const seg = step.seg;
-        if (step.etape === 'SUJET') continue;
+        if (step.etape === 'SUJET') { if (seg.code === '9') body = seg.texte; continue; }
         if (step.etape === 'TEXTE') { body = seg.texte; continue; }
         if (step.etape === 'INFO') {
           if (seg.code !== '0') { infoText = say(step, seg); infoPlural = seg.pluriel ?? ''; body = infoText; }
@@ -221,7 +226,7 @@ export function createEngine(arbo, ctx = {}) {
         if (seg.code === '0') continue;
         const def = step.liste;
         // Molette avec gabarit : le nombre s'intègre à l'information (« 7 adversaires »)
-        if (def.type === 'molette' && def.gabarit) {
+        if (def.type === 'molette' && def.gabarit && seg.code !== '9') {
           const n = seg.valeur;
           const info = (n === null || n > 1) && infoPlural ? infoPlural : infoText;
           const tpl = n === null ? (def.gabarit_inconnu ?? def.gabarit) : def.gabarit;

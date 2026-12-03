@@ -1,8 +1,10 @@
 // Étape « molette » : saisie d'un nombre au pouce (ou avec des gants).
-// Glisser verticalement sur la molette, ou − / +, ou un raccourci, puis OK.
+// À gauche : molette (glisser haut / bas) encadrée de − / +.
+// À droite : raccourcis directs, « Inconnu » et un OK qui rappelle la valeur.
 import { $, $$ } from '../../lib/dom.js';
 
-const STEP_PX = 26; // déplacement vertical pour changer d'une unité
+const STEP_PX = 24; // déplacement vertical pour changer d'une unité
+const SHORTCUTS = [1, 2, 3, 5, 8, 10, 15, 20, 30, 50];
 
 /**
  * @param {HTMLElement} root
@@ -15,30 +17,36 @@ export function renderMolette(root, def, onDone) {
   const pas = def.pas ?? 1;
   let value = def.defaut ?? min;
   const clamp = (v) => Math.min(max, Math.max(min, v));
+  const unite = def.unite ? ` ${def.unite}` : '';
+  const shortcuts = [...new Set([...(def.raccourcis ?? []), ...SHORTCUTS])].filter((n) => n >= min && n <= max)
+    .sort((a, b) => a - b).slice(0, 8);
 
   root.innerHTML = `
-    <div class="molette-wrap">
-      <button class="btn-choice molette-pm" data-d="-1">−</button>
-      <div class="molette" tabindex="0" aria-label="Molette">
-        <div class="molette-strip"></div>
-      </div>
-      <button class="btn-choice molette-pm" data-d="1">+</button>
-      <div class="molette-side">
-        <div class="seg">${(def.raccourcis ?? []).map((n) => `<button class="btn-choice" data-n="${n}">${n}</button>`).join('')}</div>
-        <div class="seg">
-          ${def.inconnu ? '<button class="btn-choice" data-unknown>INCONNU</button>' : ''}
-          <button class="btn-choice molette-ok" data-ok>OK ✓</button>
+    <div class="nb-wrap">
+      <div class="nb-wheel-col">
+        <button class="btn-choice nb-pm" data-d="-1" aria-label="Moins">−</button>
+        <div class="molette" tabindex="0" aria-label="Molette : glisser vers le haut ou le bas">
+          <div class="molette-strip"></div>
         </div>
+        <button class="btn-choice nb-pm" data-d="1" aria-label="Plus">+</button>
+      </div>
+      <div class="nb-grid">${shortcuts.map((n) => `<button class="btn-choice" data-n="${n}">${n}</button>`).join('')}</div>
+      <div class="nb-actions">
+        ${def.inconnu ? '<button class="btn-choice nb-unknown" data-unknown>? INCONNU</button>' : ''}
+        <button class="btn-choice nb-ok" data-ok></button>
       </div>
     </div>`;
 
   const strip = $('.molette-strip', root);
+  const okBtn = $('[data-ok]', root);
   const draw = () => {
-    strip.innerHTML = [-2, -1, 0, 1, 2].map((d) => {
-      const v = value - d * pas; // valeurs plus grandes en haut
+    strip.innerHTML = [1, 0, -1].map((d) => {
+      const v = value + d * pas; // valeurs plus grandes en haut
       const ok = v >= min && v <= max;
-      return `<div class="molette-item ${d === 0 ? 'current' : ''}">${ok ? v : ''}${d === 0 && def.unite ? ` <small>${def.unite}</small>` : ''}</div>`;
+      return `<div class="molette-item ${d === 0 ? 'current' : ''}">${ok ? v : ''}</div>`;
     }).join('');
+    okBtn.textContent = `OK ✓ ${value}${unite}`.toUpperCase();
+    $$('[data-n]', root).forEach((b) => b.classList.toggle('selected', Number(b.dataset.n) === value));
   };
   const set = (v) => {
     const nv = clamp(v);
@@ -48,7 +56,7 @@ export function renderMolette(root, def, onDone) {
   };
   draw();
 
-  // Glisser vertical (pointeur : doigt, souris, stylet)
+  // Glisser vertical (doigt, souris, stylet) et molette de souris
   const wheel = $('.molette', root);
   let startY = null;
   let startV = value;
@@ -58,16 +66,12 @@ export function renderMolette(root, def, onDone) {
     wheel.setPointerCapture(e.pointerId);
   });
   wheel.addEventListener('pointermove', (e) => {
-    if (startY === null) return;
-    set(startV + Math.round((startY - e.clientY) / STEP_PX) * pas);
+    if (startY !== null) set(startV + Math.round((startY - e.clientY) / STEP_PX) * pas);
   });
   const end = () => { startY = null; };
   wheel.addEventListener('pointerup', end);
   wheel.addEventListener('pointercancel', end);
-  wheel.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    set(value + (e.deltaY < 0 ? pas : -pas));
-  }, { passive: false });
+  wheel.addEventListener('wheel', (e) => { e.preventDefault(); set(value + (e.deltaY < 0 ? pas : -pas)); }, { passive: false });
   wheel.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowUp') set(value + pas);
     if (e.key === 'ArrowDown') set(value - pas);
@@ -75,7 +79,12 @@ export function renderMolette(root, def, onDone) {
   });
 
   $$('[data-d]', root).forEach((b) => b.addEventListener('click', () => set(value + Number(b.dataset.d) * pas)));
-  $$('[data-n]', root).forEach((b) => b.addEventListener('click', () => set(Number(b.dataset.n))));
+  // Raccourci : un appui choisit la valeur, un second appui sur la même valide
+  $$('[data-n]', root).forEach((b) => b.addEventListener('click', () => {
+    const n = Number(b.dataset.n);
+    if (n === value) onDone(value);
+    else set(n);
+  }));
   $('[data-unknown]', root)?.addEventListener('click', () => onDone(null));
-  $('[data-ok]', root).addEventListener('click', () => onDone(value));
+  okBtn.addEventListener('click', () => onDone(value));
 }

@@ -20,6 +20,8 @@ export function oralFor(store, msg) {
       text = engine.render(msg.segments, {}, { oral: true }).text || msg.text;
     }
   } catch { /* arborescence différente : texte affiché */ }
+  // Message lié à un précédent : annoncé comme une suite
+  if (msg.reply_to && msg.category !== 6) text = `Suite. ${text}`;
   return oralMessage({ dest: f.dest, from: f.from, category: f.category, text });
 }
 

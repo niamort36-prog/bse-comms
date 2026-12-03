@@ -163,3 +163,14 @@ describe('règles du moteur', () => {
     expect([0, 44, 90, 180, 225, 315, 359].map(cardinal)).toEqual(['N', 'NE', 'E', 'S', 'SO', 'NO', 'N']);
   });
 });
+
+describe('saisie libre à chaque étape', () => {
+  it('sujet libre : le texte devient le message', () => {
+    const r = engine.render(compose('SITREP', { libre: 'pneu crevé au parking' }));
+    expect(r).toMatchObject({ code: '1-9', text: 'Pneu crevé au parking.', done: true });
+  });
+  it('molette libre : texte à la place du nombre', () => {
+    const r = engine.render(compose('RENS', 'PERSONNES / UNITÉ', 'ADVERSAIRE', { libre: 'une dizaine' }));
+    expect(r).toMatchObject({ code: '2-1-1-9', text: 'Adversaire, une dizaine.' });
+  });
+});

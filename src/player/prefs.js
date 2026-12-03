@@ -10,6 +10,7 @@ const DEFAULTS = {
   tts: 'off',         // off | pings | canaux | tout
   ttsChannels: [],    // canaux lus en mode « canaux »
   ttsRate: 1,         // vitesse de lecture
+  split: false,       // vue combinée : directs affichés à côté du canal
 };
 
 const key = () => `bse.prefs.${getPlayer()?.playerId ?? 'none'}`;
