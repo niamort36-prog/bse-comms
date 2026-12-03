@@ -238,3 +238,34 @@ describe('PRC-117G', () => {
     expect([k[0].key, k.at(-1).key]).toEqual(['8', '8']);
   });
 });
+
+import { HD1 } from '../src/radio/models/hd1.js';
+
+describe('Ailunce HD1', () => {
+  const ids = new Set(HD1.keys.map((k) => k.id));
+  const keysOf = (steps) => steps.flatMap((s) => s.actions);
+  it('toutes les procédures utilisent des touches de la radio', () => {
+    for (const a of HD1.actions) {
+      for (const s of a.steps()) {
+        expect(s.texte, a.id).toBeTruthy();
+        for (const act of s.actions) {
+          expect(ids.has(act.key), `${a.id} : touche ${act.key}`).toBe(true);
+          expect(HD1.nested(act.screen)).toContain('<svg');
+        }
+      }
+    }
+    expect(HD1.figure(HD1.actions[0].steps()[0].before)).toContain('lcd-slot');
+  });
+  it('squelch : Main Set n° 01, Channel Setting puissance n° 03 (▼ ×2)', () => {
+    const k = keysOf(HD1.actions.find((a) => a.id === 'puissance').steps({ power: 'Low' }));
+    expect(k.some((a) => a.key === '▼' && a.repeat === 2)).toBe(true);
+    expect(k.at(-1).key).toBe('EXIT');
+    expect(k.at(-1).screen.power).toBe('Low');
+  });
+  it('enregistrer le canal 10 : fréquence puis Save Ch (▼ ×12)', () => {
+    const k = keysOf(HD1.actions.find((a) => a.id === 'memoire').steps({ freq: '446.00625', ch: 10 }));
+    expect(k.slice(0, 8).map((a) => a.key).join('')).toBe('44600625');
+    expect(k.some((a) => a.key === '▼' && a.repeat === 12)).toBe(true);
+    expect(k.at(-1).screen.msg).toContain('CH-0010');
+  });
+});
