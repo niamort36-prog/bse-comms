@@ -6,3 +6,6 @@ dist
 supabase/.temp
 supabase/.branches
 .guide-build
+
+# Secrets des notifications push (envoyés à Supabase, jamais commités)
+supabase/.env.push

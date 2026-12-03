@@ -7,6 +7,7 @@ import { setWakeLock, wakeLockSupported } from '../../lib/wakelock.js';
 import { leaveGame } from '../session.js';
 import { getStore } from '../store.js';
 import { getPrefs, setPref, orderedChannels, ttsOn, toggleTts, alertConf, setAlertConf } from '../prefs.js';
+import { pushState, enablePush, disablePush } from '../push.js';
 import { SOUNDS, unlockAudio, RINGTONES, VIBRATIONS, preview } from '../alerts.js';
 import { speak, speechSupported } from '../speech.js';
 
@@ -97,6 +98,11 @@ export async function renderSettings(main, player, onLeft) {
     </section>
 
     <section class="set-group">
+      <h2>Notifications écran éteint</h2>
+      <div id="push-box"><p class="hint">…</p></div>
+    </section>
+
+    <section class="set-group">
       <h2>Lecture vocale</h2>
       ${speechSupported ? `
         ${seg('tts', prefs.tts, [['off', 'Désactivée'], ['pings', 'Pings + urgences'], ['canaux', 'Canaux choisis'], ['tout', 'Tout']], 'pref')}
@@ -125,6 +131,7 @@ export async function renderSettings(main, player, onLeft) {
     </section>`;
 
   const redraw = () => renderSettings(main, player, onLeft);
+  drawPush($('#push-box', main), player);
   const keep = () => { const y = main.scrollTop; redraw().then(() => { main.scrollTop = y; }); };
   $$('[data-pref]', main).forEach((b) => b.addEventListener('click', () => {
     navigator.vibrate?.(15);
@@ -176,4 +183,35 @@ export async function renderSettings(main, player, onLeft) {
     await leaveGame();
     onLeft();
   });
+}
+
+/** Bloc « Notifications écran éteint » (Web Push). */
+async function drawPush(box, player) {
+  const state = await pushState();
+  const isBrave = Boolean(navigator.brave);
+  const help = {
+    on: `✅ Activées sur ce téléphone : les messages arrivent même écran éteint ou app fermée (vibration du canal, son de notification du téléphone).`,
+    off: `Recevez une notification (vibration + son du téléphone) même écran éteint ou app fermée. Les canaux réglés sur « Aucune » sonnerie et « Aucune » vibration restent muets.`,
+    denied: `⛔ Notifications bloquées pour ce site : autorisez-les dans les réglages du navigateur (cadenas à gauche de l'adresse → Notifications), puis revenez ici.`,
+    unsupported: `Non disponible sur ce navigateur. Sur iPhone : installez d'abord l'app sur l'écran d'accueil (Partager → Sur l'écran d'accueil), iOS 16.4 ou plus.`,
+  }[state];
+  box.innerHTML = `
+    <p class="hint">${help}</p>
+    ${state === 'on' || state === 'off' ? `
+      <div class="seg">
+        <button class="btn-choice ${state === 'on' ? 'selected' : ''}" data-push="on">🔔 Activées</button>
+        <button class="btn-choice ${state === 'off' ? 'selected' : ''}" data-push="off">Désactivées</button>
+      </div>` : ''}
+    ${isBrave ? '<p class="hint">Brave : activez aussi <strong>Réglages Brave → Confidentialité → « Utiliser les services Google pour les notifications push »</strong>, sinon rien n’arrive.</p>' : ''}
+    <p class="hint">Gardez la batterie « sans restriction » pour le navigateur (Android : Paramètres → Applications → navigateur → Batterie).</p>`;
+  box.querySelectorAll('[data-push]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    try {
+      if (b.dataset.push === 'on') await enablePush(player);
+      else await disablePush();
+    } catch (e) {
+      alert(e.message);
+    }
+    drawPush(box, player);
+  }));
 }

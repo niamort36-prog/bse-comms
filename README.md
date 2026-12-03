@@ -54,3 +54,18 @@ L'arborescence du guide est lue dans `src/data/arbo.json` : après chaque modifi
 ```powershell
 npm run guide
 ```
+
+## Notifications écran éteint (Web Push)
+
+1. **SQL Editor** → coller `supabase/migrations/20261203010000_push_notifications.sql` → **Run**.
+2. Clés VAPID : `supabase/.env.push` (local, ignoré par git). La clé publique est déjà dans `src/player/push.js`.
+   Pour en générer de nouvelles, remplacer les deux en même temps (les abonnements existants deviennent invalides).
+3. Dans le dossier `bse-comms` :
+   ```
+   npx supabase login
+   npx supabase secrets set --env-file supabase/.env.push --project-ref <ref>
+   npx supabase functions deploy notify --project-ref <ref>
+   ```
+4. Côté joueur : Réglages → « Notifications écran éteint » → Activées.
+   Brave Android : activer « Utiliser les services Google pour les notifications push ».
+   iPhone : app installée sur l'écran d'accueil (iOS 16.4+).

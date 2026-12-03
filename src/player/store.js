@@ -1,6 +1,7 @@
 // État des messages côté joueur : canaux, joueurs, messages, non-lus.
 // Une seule instance par partie, partagée par les écrans.
 import { supabase } from '../lib/supabase.js';
+import { notifyRecipients } from './push.js';
 import { createSupabaseTransport } from '../transport/supabase.js';
 import { setPending } from '../lib/link.js';
 import { verifyPlayer, getPlayer } from './session.js';
@@ -159,6 +160,7 @@ function createStore(player) {
   async function deliver(row) {
     try {
       await transport.send(row);
+      notifyRecipients(row.id); // alertes écran éteint des destinataires (Web Push)
       outbox.delete(row.id);
       saveOutbox();
       const current = messages.get(row.id);

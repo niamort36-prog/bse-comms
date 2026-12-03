@@ -52,6 +52,7 @@ export function setAlertConf(key, patch) {
   const conf = { ...alertConf(key), ...patch };
   if (key === 'ping') setPref('ping', conf);
   else setPref('alerts', { ...getPrefs().alerts, [key]: conf });
+  import('./push.js').then((m) => m.syncPush(getPlayer())); // réglages transmis aux notifications
   return conf;
 }
 

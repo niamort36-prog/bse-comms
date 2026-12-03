@@ -21,7 +21,8 @@ import { stopBoussole } from './widgets/boussole.js';
 import { getStore } from './store.js';
 import { watchIncoming } from './incoming.js';
 import { onSpeaking, stopSpeaking } from './speech.js';
-import { renderCanaux } from './views/canaux.js';
+import { renderCanaux, setActiveTab } from './views/canaux.js';
+import { syncPush } from './push.js';
 
 applyTheme();
 setWakeLock(getSettings().wakeLock);
@@ -81,6 +82,7 @@ function parseHash() {
   return { name: path || '', params: new URLSearchParams(query || '') };
 }
 
+let synced = false;
 let checked = false; // vérification serveur de la session faite une fois par lancement
 
 async function route() {
@@ -113,6 +115,12 @@ async function route() {
     }
   }
   player = getPlayer();
+  if (!synced) { synced = true; syncPush(player); } // abonnement push à jour (joueur, réglages)
+  // Ouverture depuis une notification : onglet du message
+  if (name === 'canaux' && params.get('conv')) {
+    setActiveTab(params.get('conv'));
+    history.replaceState(null, '', '#/canaux');
+  }
   watchIncoming(getStore(player)); // alertes et lecture vocale sur tous les écrans
   const views = {
     canaux: () => renderCanaux(main, player),

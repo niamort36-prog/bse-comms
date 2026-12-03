@@ -44,14 +44,15 @@ export async function renderCanaux(main, player) {
 
   main.innerHTML = `
     <div class="pins" id="pins"></div>
-    <div class="tabs-row">
-      <button class="btn-message" id="write">✎ Message…</button>
-      <nav class="chan-tabs" id="tabs"></nav>
-    </div>
+    <nav class="chan-tabs" id="tabs"></nav>
     <div class="chan-bar" id="chanbar"></div>
     <div class="read-body" id="body">
-      <div class="feed" id="feed-wrap"><div id="feed"></div></div>
-      <aside class="feed side-directs" id="side"><div class="side-head">✉ DIRECTS</div><div id="side-feed"></div></aside>
+      <div class="feed" id="feed-wrap">
+        <button class="btn-message win-write" id="write">✎ Message…</button>
+        <div id="feed"></div></div>
+      <aside class="feed side-directs" id="side">
+        <button class="btn-message win-write" id="write-direct" title="Message direct à un joueur">✎ Message…</button>
+        <div class="side-head">✉ DIRECTS</div><div id="side-feed"></div></aside>
     </div>`;
   const root = main.firstElementChild;
 
@@ -141,6 +142,8 @@ export async function renderCanaux(main, player) {
     // Sans conversation ouverte (liste des directs) : le composeur demandera le destinataire
     startCompose(target ? { target: target.channelId ? { channelId: target.channelId } : { playerId: target.playerId } } : {});
   });
+  // Fenêtre des directs (vue combinée) : son propre bouton, le composeur demande le destinataire
+  $('#write-direct', main).addEventListener('click', () => { navigator.vibrate?.(15); startCompose({}); });
 
   draw();
   // Mise à jour en direct ; on se désabonne quand l'écran est quitté
