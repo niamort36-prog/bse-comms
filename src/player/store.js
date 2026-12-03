@@ -12,9 +12,10 @@ let store = null;
 /** Horodatage numérique d'un message (heure serveur, sinon heure de composition). */
 const ts = (m) => Date.parse(m.created_at || m.client_created_at);
 
-/** Clé de conversation : 'c:<canal>' ou 'd:<autre joueur>' pour les directs. */
+/** Clé de conversation : 'c:<canal>', 'd:<autre joueur>' pour les directs, 'u:all' pour une urgence générale. */
 export function convKey(msg, myId) {
   if (msg.channel_id) return `c:${msg.channel_id}`;
+  if (!msg.recipient_player_id) return 'u:all';
   return `d:${msg.sender_player_id === myId ? msg.recipient_player_id : msg.sender_player_id}`;
 }
 

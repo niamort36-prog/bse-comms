@@ -370,7 +370,8 @@ function drawFeed(main, store) {
     // Réponses (en direct) à un message de ce canal : affichées aussi ici, pour garder le fil
     const chId = key.slice(2);
     const replies = store.all().filter((m) => m.reply_to && m.recipient_player_id && store.get(m.reply_to)?.channel_id === chId);
-    list = [...list, ...replies].sort((a, b) =>
+    // Urgences générales (à toute la partie) : visibles dans chaque canal
+    list = [...list, ...replies, ...store.list('u:all')].sort((a, b) =>
       Date.parse(a.created_at || a.client_created_at) - Date.parse(b.created_at || b.client_created_at));
   }
   const cards = list.map((m) => card(m, store, { withDest: activeTab !== 'directs' })).join('');

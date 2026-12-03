@@ -43,19 +43,17 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
   let page = 0;
   let destReturn = 'step'; // écran à retrouver après le choix du destinataire
 
-  // Raccourci Urgence : catégorie 5 + Canal Faction (l'ORGA voit toutes les urgences)
+  // Raccourci Urgence : catégorie 5, diffusée à TOUTE la partie (toutes factions + ORGA)
   if (opts.urgence) {
     const cat = engine.step([]).choices.find((c) => c.code === 5);
     segs.push(engine.choice(engine.step([]), cat));
-    const ch = player.role === 'orga'
-      ? store.channels.find((c) => c.type === 'orga')
-      : store.channels.find((c) => c.type === 'faction');
-    target = ch ? { channelId: ch.id } : null;
+    target = { all: true };
   }
   if (!target) mode = 'dest';
 
   const targetLabel = () => {
     if (!target) return '—';
+    if (target.all) return 'TOUS';
     if (target.channelId) return tabLabel(store.channelsById[target.channelId] ?? { name: '?' });
     return store.playersById[target.playerId]?.callsign ?? '?';
   };
@@ -92,7 +90,8 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
     else if (mode === 'validation') {
       mode = 'step';
       if (!engine.step(segs)) segs.pop(); // message complet : on revient sur la dernière étape
-    } else segs.pop();
+    } else if (target?.all && segs.length <= 1) return exit(); // urgence : pas d'autre catégorie
+    else segs.pop();
     page = 0;
     draw();
   }
@@ -126,7 +125,7 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
       ? [...segs, { etape: 'VALIDATION', code: `G${extras.grid}`, label: extras.grid, texte: extras.grid }]
       : segs;
     navigator.vibrate?.(60);
-    const tabKey = target.channelId ? `c:${target.channelId}` : 'directs';
+    const tabKey = target.channelId ? `c:${target.channelId}` : target.all ? null : 'directs';
     store.send(target, {
       id,
       replyTo: opts.linkTo ?? null,
@@ -179,7 +178,7 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
     if (mode === 'validation') {
       abar.innerHTML = btn('act-back', 'back', 'Retour', '←', true)
         + btn('act-cancel', 'cancel', 'Annuler', '✖', true)
-        + `<button class="act act-manual" data-act="link" ${target ? '' : 'disabled'}><span class="ico">🔗</span><span class="lbl">+ Lié</span></button>`
+        + `<button class="act act-manual" data-act="link" ${target && !target.all ? '' : 'disabled'}><span class="ico">🔗</span><span class="lbl">+ Lié</span></button>`
         + `<button class="act act-ok act-send" data-act="send" ${target ? '' : 'disabled'}>ENVOYER ✓</button>`;
     } else {
       abar.innerHTML = btn('act-manual', 'manual', '9. Saisie', '⌨', mode === 'step' && !sub && (step?.canFree || step?.etape === 'CATEGORIE'))
@@ -267,7 +266,7 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
     body.innerHTML = `
       <div class="validation">
         <div class="kv">Destinataire : <strong>${esc(targetLabel())}</strong>
-          <button class="btn-mini" data-dest>Modifier</button></div>
+          ${target?.all ? '<span class="muted">(toutes les factions + ORGA)</span>' : '<button class="btn-mini" data-dest>Modifier</button>'}</div>
         <div class="kv">Émetteur : <strong>${esc(player.callsign)}${esc(squad)}</strong> · ${formatTime(new Date().toISOString())}
           · Code <strong>[${esc(r.code)}]</strong></div>
         ${cat?.certitude ? `
@@ -279,7 +278,7 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
           ${engine.hasLocation(segs) ? '' : `<button class="btn-choice ${extras.grid ? 'selected' : ''}" data-grid>GRILLE ${esc(extras.grid ?? '—')}</button>`}
         </div>
       </div>`;
-    $('[data-dest]', body).addEventListener('click', () => { tap(); destReturn = 'validation'; mode = 'dest'; draw(); });
+    $('[data-dest]', body)?.addEventListener('click', () => { tap(); destReturn = 'validation'; mode = 'dest'; draw(); });
     $$('[data-cert]', body).forEach((b) => b.addEventListener('click', () => { tap(); extras.certainty = b.dataset.cert; draw(); }));
     $$('[data-prio]', body).forEach((b) => b.addEventListener('click', () => { tap(); extras.priority = b.dataset.prio; draw(); }));
     $('[data-grid]', body)?.addEventListener('click', () => {

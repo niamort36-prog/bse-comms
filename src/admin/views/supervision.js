@@ -162,7 +162,7 @@ export async function renderSupervision(root, data) {
     const head = ['horodatage_serveur', 'heure', 'faction', 'destinataire', 'emetteur', 'categorie', 'code', 'texte', 'certitude', 'priorite', 'grille', 'acquittee_le'];
     const lines = [...messages.values()].map((m) => [
       m.created_at, formatTime(m.created_at), factionsById[m.faction_id]?.name ?? 'ORGA',
-      m.channel_id ? channelsById[m.channel_id]?.name : `direct ${pb[m.recipient_player_id]?.callsign ?? ''}`,
+      m.channel_id ? channelsById[m.channel_id]?.name : !m.recipient_player_id ? 'TOUS (urgence générale)' : `direct ${pb[m.recipient_player_id]?.callsign ?? ''}`,
       m.sender_callsign, CATEGORIES[m.category] ?? '', m.code, m.text, m.certainty ?? '', m.priority, m.grid ?? '', m.acked_at ?? '',
     ]);
     const csv = [head, ...lines].map((r) => r.map(csvCell).join(';')).join('\r\n');

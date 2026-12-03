@@ -15,6 +15,7 @@ export function formatTime(iso) {
 /** Nom du destinataire à la radio : canal ou indicatif du joueur visé. */
 export function destinationName(message, channelsById, playersById) {
   if (message.recipient_player_id) return playersById[message.recipient_player_id]?.callsign ?? 'DIRECT';
+  if (!message.channel_id) return 'TOUS'; // urgence générale
   const ch = channelsById[message.channel_id];
   if (!ch) return '?';
   if (ch.type === 'faction') return 'FACTION';
