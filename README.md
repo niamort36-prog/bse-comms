@@ -64,7 +64,7 @@ npm run guide
    ```
    npx supabase login
    npx supabase secrets set --env-file supabase/.env.push --project-ref <ref>
-   npx supabase functions deploy notify --project-ref <ref>
+   npx supabase functions deploy notify --project-ref <ref>   (en ligne : slug « clever-service », cf. NOTIFY_FUNCTION dans src/player/push.js)
    ```
 4. Côté joueur : Réglages → « Notifications écran éteint » → Activées.
    Brave Android : activer « Utiliser les services Google pour les notifications push ».

@@ -8,6 +8,10 @@ import { getPrefs } from './prefs.js';
 // Clé PUBLIQUE VAPID (la clé privée est uniquement dans les secrets Supabase).
 export const VAPID_PUBLIC_KEY = 'BF8MbXUKWejFc4xSrPpUdB3_TYwk9uDX98OeBd8edcpvg0FmoSziROxm_vO1sF9rN0wKzFh_nCrFdJkmwM9M0c0';
 
+// Identifiant (slug) de la fonction serveur dans Supabase, code : supabase/functions/notify/index.ts
+// (créée depuis le tableau de bord, d'où ce nom ; le slug ne change pas si on la renomme).
+const NOTIFY_FUNCTION = 'clever-service';
+
 export const pushSupported = () =>
   'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !VAPID_PUBLIC_KEY.startsWith('__');
 
@@ -76,5 +80,5 @@ export async function syncPush(player) {
 /** Demande au serveur de prévenir les destinataires d'un message (sans attendre). */
 export function notifyRecipients(id) {
   if (VAPID_PUBLIC_KEY.startsWith('__')) return; // notifications pas encore configurées
-  supabase.functions.invoke('notify', { body: { id } }).catch(() => {});
+  supabase.functions.invoke(NOTIFY_FUNCTION, { body: { id } }).catch(() => {});
 }
