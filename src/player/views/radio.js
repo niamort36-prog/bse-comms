@@ -2,13 +2,13 @@
 // à pas sur un schéma de la radio (touche à presser + écran après l'appui).
 import { $, $$, esc } from '../../lib/dom.js';
 import { RADIOS } from '../../radio/models/index.js';
-import { radioSvg, lcdNested, highlightSvg } from '../../radio/radio-svg.js';
+import { highlightSvg } from '../../radio/radio-svg.js';
 import { PMR446 } from '../../radio/models/uv5r.js';
 import { analyse, offset, CTCSS } from '../../radio/freq.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const tap = () => navigator.vibrate?.(15);
-const KEY_NAMES = { '*': '✱ SCAN', '#': '#', VOL: 'VOLUME', '▲': '▲', '▼': '▼' };
+const KEY_NAMES = { '*': '✱', '#': '#', VOL: 'VOLUME', CH: 'SÉLECTEUR', MENU: 'MENU / OK', BACK: '↩ RETOUR', '▲': '▲', '▼': '▼' };
 
 let run = 0; // jeton d'animation : toute nouvelle action annule la précédente
 const lastValues = {}; // derniers paramètres saisis, par action
@@ -77,14 +77,14 @@ function drawPlayer(main, model, action, index, values) {
 
   main.innerHTML = `
     <div class="radio-player">
-      <div class="radio-figure">${radioSvg(model, step.before)}</div>
+      <div class="radio-figure" style="aspect-ratio:${model.ratio}">${model.figure(step.before)}</div>
       <div class="radio-side">
         <div class="radio-head">${esc(model.nom)} · ${esc(action.titre)}</div>
         ${action.note && index === 0 ? `<p class="hint">ℹ ${esc(action.note)}</p>` : ''}
         <div class="radio-count">ÉTAPE ${index + 1} / ${steps.length}</div>
         <p class="radio-text">${esc(step.texte)}</p>
         <div class="radio-keys">${step.actions.map((a, i) => `
-          <span class="radio-key" data-i="${i}">${esc(KEY_NAMES[a.key] ?? a.key)}${a.press === 'long' ? ' (long)' : ''}</span>`).join('<span class="sep">→</span>')}
+          <span class="radio-key" data-i="${i}">${esc(KEY_NAMES[a.key] ?? a.key)}${a.press === 'long' ? ' (long)' : ''}${a.repeat > 1 ? ` ×${a.repeat}` : ''}</span>`).join('<span class="sep">→</span>')}
         </div>
         <div class="actions radio-btns">
           <button class="act act-skip" data-replay>↻ Rejouer</button>
@@ -100,7 +100,7 @@ function drawPlayer(main, model, action, index, values) {
 
   async function play() {
     const token = ++run;
-    slot.innerHTML = lcdNested(step.before);
+    slot.innerHTML = model.nested(step.before);
     hl.innerHTML = '';
     $$('.radio-key', main).forEach((k) => k.classList.remove('done', 'now'));
     await sleep(500);
@@ -108,12 +108,12 @@ function drawPlayer(main, model, action, index, values) {
       if (token !== run || !svg.isConnected) return;
       const chip = $(`.radio-key[data-i="${i}"]`, main);
       chip?.classList.add('now');
-      hl.innerHTML = highlightSvg(model, a.key, a.press);
+      hl.innerHTML = highlightSvg(model, a.key, a.press, a.repeat);
       $(`[data-key="${CSS.escape(a.key)}"]`, svg)?.classList.add('pressed');
-      await sleep(a.press === 'long' ? 2000 : a.press === 'tourner' ? 1300 : 750);
+      await sleep(a.press === 'long' ? 2000 : a.press === 'tourner' ? 1300 : 600 + 220 * Math.min((a.repeat ?? 1) - 1, 10));
       if (token !== run) return;
       $(`[data-key="${CSS.escape(a.key)}"]`, svg)?.classList.remove('pressed');
-      slot.innerHTML = lcdNested(a.screen);
+      slot.innerHTML = model.nested(a.screen);
       navigator.vibrate?.(10);
       chip?.classList.replace('now', 'done');
       await sleep(step.actions.length > 3 ? 420 : 650);
@@ -121,7 +121,7 @@ function drawPlayer(main, model, action, index, values) {
     // Dernière touche laissée en évidence pour mémoire
     if (token === run && step.actions.length) {
       const lastA = step.actions.at(-1);
-      hl.innerHTML = highlightSvg(model, lastA.key, lastA.press).replace('hl-ring', 'hl-ring hl-static');
+      hl.innerHTML = highlightSvg(model, lastA.key, lastA.press, lastA.repeat).replace('hl-ring', 'hl-ring hl-static');
     }
   }
   if (myRun === run) play();
@@ -187,7 +187,11 @@ function drawParams(main, model, action) {
       const msg = $('[data-msg]', box);
       if (p.type === 'freq') {
         const f = analyse(values[p.id]);
-        msg.textContent = f.ok ? `✓ ${f.label} MHz — ${f.band}, à taper : ${f.typed.slice(0, 3).join('')}${f.typed.slice(3).join('')}${f.step !== '6.25K' ? ` (pas ${f.step})` : ''}` : `✗ ${f.error}`;
+        // Chiffres à taper : UV-5R = 6 chiffres arrondis ; DM-32 = tous les chiffres significatifs
+        const typed = model.id === 'uv5r'
+          ? `${f.typed.join('')}${f.step !== '6.25K' ? ` (pas ${f.step})` : ''}`
+          : (f.ok ? f.label.replace('.', '').replace(/0+$/, '').padEnd(4, '0') : '');
+        msg.textContent = f.ok ? `✓ ${f.label} MHz — ${f.band}, à taper : ${typed}` : `✗ ${f.error}`;
         msg.classList.toggle('bad', !f.ok);
         ok &&= f.ok;
       }

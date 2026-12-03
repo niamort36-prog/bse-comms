@@ -7,6 +7,7 @@
 // # long = verrou, * long = scan, * court = inversion, CALL = radio FM, MONI = lampe / monitor.
 import { scenario } from '../builder.js';
 import { analyse, offset, entryDisplay } from '../freq.js';
+import { radioSvg, lcdNested } from '../radio-svg.js';
 
 // ------------------------------------------------------------------ menus
 const MENUS = {
@@ -521,6 +522,9 @@ export const UV5R = {
   description: 'Bibande VHF/UHF, la radio la plus répandue en airsoft.',
   keys: KEYS,
   menus: MENUS,
+  figure: (screen) => radioSvg(UV5R, screen),
+  nested: (screen) => lcdNested(screen),
+  ratio: '300 / 523',
   actions: ACTIONS,
   avertissement: "En Europe, émettre sur les fréquences PMR446 sans licence n'est autorisé qu'avec un poste PMR446 homologué "
     + '(0,5 W, antenne fixe). L\'UV-5R n\'est pas homologué PMR446 : renseignez-vous sur la réglementation avant d\'émettre.',

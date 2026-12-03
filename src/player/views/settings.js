@@ -6,12 +6,13 @@ import { linkStatus, loraSupported, isIOS, refreshLink } from '../../lib/link.js
 import { setWakeLock, wakeLockSupported } from '../../lib/wakelock.js';
 import { leaveGame } from '../session.js';
 import { getStore } from '../store.js';
-import { getPrefs, setPref, orderedChannels } from '../prefs.js';
+import { getPrefs, setPref, orderedChannels, ttsOn, toggleTts } from '../prefs.js';
 import { SOUNDS, unlockAudio } from '../alerts.js';
 import { speak, speechSupported } from '../speech.js';
 
 const tabLabel = (c) => (c.type === 'squad' ? `Canal ${c.name}` : c.name);
-const ALERT_MODES = [['son', 'SON + VIBR.'], ['vibration', 'VIBRATION'], ['silence', 'SILENCIEUX']];
+const ALERT_ICON = { son: '🔔 Son', vibration: '📳 Vibr.', silence: '🔕 Muet' };
+const NEXT_ALERT = { son: 'vibration', vibration: 'silence', silence: 'son' };
 
 /** Rangée de boutons segmentés ; `options` = [[valeur, libellé, désactivé?]] */
 function seg(name, current, options, attr = 'set') {
@@ -53,31 +54,36 @@ export async function renderSettings(main, player, onLeft) {
     </section>
 
     <section class="set-group">
-      <h2>Canaux affichés</h2>
-      <p class="hint">Un canal masqué continue de recevoir ses messages (réaffichez-le pour les lire).</p>
-      ${chans.map((c, i) => `
-        <div class="set-row">
-          <span class="set-name">${esc(tabLabel(c))}</span>
-          <button class="btn-choice ${prefs.hidden.includes(c.id) ? '' : 'selected'}" data-vis="${c.id}">
-            ${prefs.hidden.includes(c.id) ? 'MASQUÉ' : 'AFFICHÉ'}</button>
-          <button class="btn-choice" data-move="${c.id}" data-dir="-1" ${i === 0 ? 'disabled' : ''}>▲</button>
-          <button class="btn-choice" data-move="${c.id}" data-dir="1" ${i === chans.length - 1 ? 'disabled' : ''}>▼</button>
-        </div>`).join('') || '<p class="hint">Canaux indisponibles hors ligne.</p>'}
-    </section>
-
-    <section class="set-group">
-      <h2>Alertes</h2>
-      <p class="hint">Les URGENCES sonnent et vibrent toujours.</p>
-      ${chans.map((c) => `
-        <div class="set-row">
-          <span class="set-name">${esc(tabLabel(c))}</span>
-          ${ALERT_MODES.map(([v, l]) => `<button class="btn-choice ${(prefs.alerts[`c:${c.id}`] ?? 'son') === v ? 'selected' : ''}"
-            data-alert="c:${c.id}" data-value="${v}">${l}</button>`).join('')}
-        </div>`).join('')}
-      <div class="set-row">
-        <span class="set-name"><strong>PING</strong> <small>(direct ou mon indicatif)</small></span>
-        ${ALERT_MODES.map(([v, l]) => `<button class="btn-choice ${prefs.ping === v ? 'selected' : ''}" data-ping="${v}">${l}</button>`).join('')}
+      <h2>Mes canaux</h2>
+      <p class="hint">Ordre des onglets (▲ ▼), affichage, notification et voix de chaque canal. Raccourci : maintenez un onglet dans l'écran Canaux.
+        Un canal masqué reçoit toujours ses messages. Les URGENCES sonnent et vibrent toujours.</p>
+      <div class="mc-list">${chans.map((c, i) => {
+        const key = `c:${c.id}`;
+        const hidden = prefs.hidden.includes(c.id);
+        const mode = prefs.alerts[key] ?? 'son';
+        return `
+        <div class="mc-row ${hidden ? 'off' : ''}">
+          <span class="mc-move">
+            <button class="btn-choice" data-move="${c.id}" data-dir="-1" ${i === 0 ? 'disabled' : ''} aria-label="Monter">▲</button>
+            <button class="btn-choice" data-move="${c.id}" data-dir="1" ${i === chans.length - 1 ? 'disabled' : ''} aria-label="Descendre">▼</button>
+          </span>
+          <span class="set-name">${i + 1}. ${esc(tabLabel(c))}</span>
+          <button class="btn-choice ${hidden ? '' : 'selected'}" data-vis="${c.id}">${hidden ? '🚫 Masqué' : '👁 Affiché'}</button>
+          <button class="btn-choice" data-alert="${key}" data-value="${NEXT_ALERT[mode]}">${ALERT_ICON[mode]}</button>
+          <button class="btn-choice ${ttsOn(key) ? 'selected' : ''}" data-ttsch="${key}">${ttsOn(key) ? '🔊 Voix' : '🔇 Voix'}</button>
+        </div>`;
+      }).join('') || '<p class="hint">Canaux indisponibles hors ligne.</p>'}
+        <div class="mc-row">
+          <span class="mc-move"></span>
+          <span class="set-name">✉ Directs et pings <small>(messages qui me visent)</small></span>
+          <button class="btn-choice" data-ping="${NEXT_ALERT[prefs.ping]}">${ALERT_ICON[prefs.ping]}</button>
+        </div>
       </div>
+      <h3 class="set-sub">Onglets visibles dans l'écran Canaux</h3>
+      ${seg('maxTabs', prefs.maxTabs, [[2, '2'], [3, '3'], [4, '4'], [0, 'Tous']], 'pref')}
+      <p class="hint">Les canaux au-delà de ce nombre sont regroupés dans l'onglet « ⋯ ».</p>
+      <h3 class="set-sub">Messages directs</h3>
+      ${seg('split', prefs.split, [[false, 'Onglet Directs seul'], [true, '⧉ À côté du canal']], 'pref')}
       <div class="row-btns">
         <button class="btn-choice" data-sound="message">♪ MESSAGE</button>
         <button class="btn-choice" data-sound="ping">♪ PING</button>
@@ -89,8 +95,7 @@ export async function renderSettings(main, player, onLeft) {
       <h2>Lecture vocale</h2>
       ${speechSupported ? `
         ${seg('tts', prefs.tts, [['off', 'Désactivée'], ['pings', 'Pings + urgences'], ['canaux', 'Canaux choisis'], ['tout', 'Tout']], 'pref')}
-        ${prefs.tts === 'canaux' ? `<div class="checks-big">${chans.map((c) => `
-          <label><input type="checkbox" data-ttsch="c:${c.id}" ${prefs.ttsChannels.includes(`c:${c.id}`) ? 'checked' : ''}>${esc(tabLabel(c))}</label>`).join('')}</div>` : ''}
+        <p class="hint">« Canaux choisis » = les canaux dont la voix est activée dans « Mes canaux » (ou par appui long sur l'onglet).</p>
         ${seg('ttsRate', prefs.ttsRate, [[0.8, 'Lente'], [1, 'Normale'], [1.2, 'Rapide'], [1.5, 'Très rapide']], 'pref')}
         <div class="row-btns"><button class="btn-choice" id="tts-test">▶ TESTER LA VOIX</button></div>
         <p class="hint">Une Web App ne parle pas écran éteint : activez « Écran toujours allumé ». Appui sur un message = le relire.</p>`
@@ -119,7 +124,7 @@ export async function renderSettings(main, player, onLeft) {
   $$('[data-pref]', main).forEach((b) => b.addEventListener('click', () => {
     navigator.vibrate?.(15);
     const raw = b.dataset.value;
-    setPref(b.dataset.pref, Number.isNaN(Number(raw)) ? raw : Number(raw));
+    setPref(b.dataset.pref, raw === 'true' ? true : raw === 'false' ? false : Number.isNaN(Number(raw)) ? raw : Number(raw));
     keep();
   }));
   $$('[data-vis]', main).forEach((b) => b.addEventListener('click', () => {
@@ -142,9 +147,10 @@ export async function renderSettings(main, player, onLeft) {
   }));
   $$('[data-ping]', main).forEach((b) => b.addEventListener('click', () => { setPref('ping', b.dataset.ping); keep(); }));
   $$('[data-sound]', main).forEach((b) => b.addEventListener('click', () => { unlockAudio(); SOUNDS[b.dataset.sound](); }));
-  $$('[data-ttsch]', main).forEach((el) => el.addEventListener('change', () => {
-    const list = getPrefs().ttsChannels.filter((k) => k !== el.dataset.ttsch);
-    setPref('ttsChannels', el.checked ? [...list, el.dataset.ttsch] : list);
+  $$('[data-ttsch]', main).forEach((el) => el.addEventListener('click', () => {
+    navigator.vibrate?.(15);
+    toggleTts(el.dataset.ttsch, chans.map((c) => `c:${c.id}`));
+    keep();
   }));
   $('#tts-test', main)?.addEventListener('click', () =>
     speak(`Alpha de ${player.callsign.replace('-', ' ')}. Sitrep. En mouvement vers Objectif. E.T.A. dix minutes.`));

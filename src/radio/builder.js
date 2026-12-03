@@ -22,11 +22,14 @@ export function scenario(model, init) {
       steps.push(current);
       return api;
     },
-    /** Appui sur une touche ; `mutate` modifie l'état de la radio. press : court | long | tourner */
-    key(key, mutate, press = 'court') {
+    /**
+     * Appui sur une touche ; `mutate` modifie l'état de la radio.
+     * press : court | long | tourner ; repeat : nombre d'appuis successifs (ex. ▼ × 5)
+     */
+    key(key, mutate, press = 'court', repeat = 1) {
       if (!current) api.step('');
       mutate?.(st);
-      current.actions.push({ key, press, screen: snap() });
+      current.actions.push({ key, press, repeat, screen: snap() });
       return api;
     },
     /** Modifie l'état sans appui (ex. décrire l'écran de départ). */

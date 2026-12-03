@@ -7,7 +7,7 @@ import { startCompose } from './composer.js';
 import arbo from '../../data/arbo.json';
 import { formatMessage, formatTime } from '../../lib/format.js';
 import { repliesFor, buildReply } from '../../engine/replies.js';
-import { orderedChannels, getPrefs, setPref } from '../prefs.js';
+import { orderedChannels, getPrefs, setPref, ttsOn, toggleTts } from '../prefs.js';
 import { speak, speechSupported } from '../speech.js';
 import { oralFor } from '../incoming.js';
 import { getSettings } from '../../lib/settings.js';
@@ -31,26 +31,6 @@ const NOTIF = {
   vibration: { icon: '📳', label: 'Vibration', next: 'silence' },
   silence: { icon: '🔕', label: 'Silencieux', next: 'son' },
 };
-
-/** Lecture vocale active pour ce canal ? */
-function ttsOn(key) {
-  const p = getPrefs();
-  return p.tts === 'tout' || (p.tts === 'canaux' && p.ttsChannels.includes(key));
-}
-
-/** Active / coupe la lecture vocale d'un canal (bouton permanent de la barre du canal). */
-function toggleTts(key, allKeys) {
-  const p = getPrefs();
-  if (ttsOn(key)) {
-    // « Tout » devient « canaux choisis » : tous sauf celui-ci
-    const list = p.tts === 'tout' ? allKeys.filter((k) => k !== key) : p.ttsChannels.filter((k) => k !== key);
-    setPref('ttsChannels', list);
-    setPref('tts', 'canaux');
-  } else {
-    setPref('ttsChannels', [...new Set([...p.ttsChannels, key])]);
-    if (p.tts !== 'tout') setPref('tts', 'canaux');
-  }
-}
 
 export async function renderCanaux(main, player) {
   const store = getStore(player);
@@ -94,31 +74,33 @@ export async function renderCanaux(main, player) {
     draw();
   });
 
-  $('#tabs', main).addEventListener('click', (e) => {
+  // Onglets : appui court = ouvrir ; appui LONG = menu de réglages du canal
+  let tabTimer = null;
+  let tabLong = false;
+  const tabs = $('#tabs', main);
+  tabs.addEventListener('pointerdown', (e) => {
     const tab = e.target.closest('[data-tab]')?.dataset.tab;
-    if (!tab) return;
+    tabLong = false;
+    if (!tab || tab === 'more') return;
+    tabTimer = setTimeout(() => {
+      tabLong = true;
+      navigator.vibrate?.(40);
+      openTabMenu(store, tab, draw);
+    }, 550);
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => tabs.addEventListener(ev, () => clearTimeout(tabTimer)));
+  tabs.addEventListener('contextmenu', (e) => e.preventDefault());
+  tabs.addEventListener('click', (e) => {
+    const tab = e.target.closest('[data-tab]')?.dataset.tab;
+    if (!tab || tabLong) return;
     navigator.vibrate?.(15);
+    if (tab === 'more') return openMoreMenu(store, (key) => { activeTab = key; activeDirect = null; draw(); });
     activeTab = tab;
     activeDirect = null;
     if (tab === 'directs') refreshPlayers(store).then(draw);
     draw();
   });
 
-  // Barre du canal : voix, notification, vue combinée
-  $('#chanbar', main).addEventListener('click', (e) => {
-    const act = e.target.closest('[data-bar]')?.dataset.bar;
-    if (!act) return;
-    navigator.vibrate?.(15);
-    const key = currentKey();
-    if (act === 'tts') toggleTts(key, orderedChannels(store.channels, { includeHidden: true }).map((c) => `c:${c.id}`));
-    if (act === 'notif') {
-      const p = getPrefs();
-      if (activeTab === 'directs') setPref('ping', NOTIF[p.ping]?.next ?? 'son');
-      else setPref('alerts', { ...p.alerts, [key]: NOTIF[p.alerts[key] ?? 'son'].next });
-    }
-    if (act === 'split') setPref('split', !getPrefs().split);
-    draw();
-  });
 
   // Gestes sur les messages (fil principal et panneau des directs)
   let pressTimer = null;
@@ -192,39 +174,134 @@ function badge(n) {
 
 function drawTabs(main, store) {
   const prefs = getPrefs();
+  const all = orderedChannels(store.channels);
+  // Nombre d'onglets limité (Réglages > Mes canaux) : les autres passent dans « ⋯ »
+  const max = prefs.maxTabs || all.length;
+  let shown = all.slice(0, max);
+  const rest = all.slice(max);
+  const activeInRest = rest.find((c) => `c:${c.id}` === activeTab);
+  if (activeInRest) shown = [...shown, activeInRest];
+  const others = rest.filter((c) => c !== activeInRest);
+  const restUnread = others.reduce((n, c) => n + store.unread(`c:${c.id}`), 0);
   $('#tabs', main).innerHTML = [
-    ...orderedChannels(store.channels).map((c) => {
+    ...shown.map((c) => {
       const key = `c:${c.id}`;
-      // Petits témoins sur l'onglet : voix active, notification non sonore
+      // Petits témoins : voix active, notification non sonore
       const marks = `${ttsOn(key) ? '<i>🔊</i>' : ''}${(prefs.alerts[key] ?? 'son') !== 'son' ? `<i>${NOTIF[prefs.alerts[key]].icon}</i>` : ''}`;
-      return `<button class="chan-tab ${key === activeTab ? 'active' : ''}" data-tab="${key}">
+      return `<button class="chan-tab ${key === activeTab ? 'active' : ''}" data-tab="${key}" title="Maintenir pour régler ce canal">
         ${esc(tabLabel(c))}${marks}${key === activeTab ? '' : badge(store.unread(key))}</button>`;
     }),
-    `<button class="chan-tab ${activeTab === 'directs' ? 'active' : ''}" data-tab="directs">
-      ✉ Directs${badge(store.unreadDirects())}</button>`,
+    others.length ? `<button class="chan-tab more" data-tab="more" title="Autres canaux">⋯ ${others.length}${badge(restUnread)}</button>` : '',
+    `<button class="chan-tab ${activeTab === 'directs' ? 'active' : ''}" data-tab="directs" title="Maintenir pour régler les directs">
+      ✉ Directs${prefs.ping !== 'son' ? `<i>${NOTIF[prefs.ping].icon}</i>` : ''}${badge(store.unreadDirects())}</button>`,
   ].join('');
 }
 
-/** Barre du canal courant : nom + boutons permanents voix / notification / vue combinée. */
+/** Barre affichée seulement dans une conversation directe (retour à la liste). */
 function drawBar(main, store) {
   const prefs = getPrefs();
   const isDirects = activeTab === 'directs';
-  const key = currentKey();
-  const title = isDirects
-    ? (activeDirect ? `✉ ${store.playersById[activeDirect]?.callsign ?? '?'}` : '✉ Messages directs')
-    : tabLabel(store.channelsById[activeTab.slice(2)]);
-  const mode = isDirects ? prefs.ping : (prefs.alerts[key] ?? 'son');
-  const n = NOTIF[mode] ?? NOTIF.son;
-  $('#chanbar', main).innerHTML = `
-    ${isDirects && activeDirect ? '<button class="bar-btn" data-direct-back>←</button>' : ''}
-    <span class="bar-title">${esc(title)}</span>
-    ${isDirects ? '' : `<button class="bar-btn ${ttsOn(key) ? 'on' : ''}" data-bar="tts" title="Lecture vocale de ce canal">
-      ${ttsOn(key) ? '🔊' : '🔇'}<span>Voix ${ttsOn(key) ? 'ON' : 'OFF'}</span></button>`}
-    <button class="bar-btn" data-bar="notif" title="Notification">${n.icon}<span>${isDirects ? 'Pings : ' : ''}${n.label}</span></button>
-    ${isDirects ? '' : `<button class="bar-btn ${prefs.split ? 'on' : ''}" data-bar="split" title="Afficher les directs à côté">⧉<span>+ Directs</span></button>`}`;
-  $('[data-direct-back]', main)?.addEventListener('click', () => { activeDirect = null; renderAgain(main, store); });
+  const bar = $('#chanbar', main);
+  if (isDirects && activeDirect) {
+    bar.hidden = false;
+    bar.innerHTML = `<button class="bar-btn" data-direct-back>←</button>
+      <span class="bar-title">✉ ${esc(store.playersById[activeDirect]?.callsign ?? '?')}</span>`;
+    $('[data-direct-back]', bar).addEventListener('click', () => { activeDirect = null; renderAgain(main, store); });
+  } else {
+    bar.hidden = true;
+    bar.innerHTML = '';
+  }
   // Vue combinée : panneau des directs à droite (uniquement sur un canal)
   $('#body', main).classList.toggle('split', Boolean(prefs.split) && !isDirects);
+}
+
+/** Fenêtre générique au-dessus de l'écran. */
+function sheet(html, onClick) {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = `<div class="compose-free tab-menu">${html}</div>`;
+  const close = () => overlay.remove();
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay || e.target.closest('[data-close]')) return close();
+    onClick(e, close);
+  });
+  document.body.append(overlay);
+  return close;
+}
+
+/** Appui long sur un onglet : réglages de ce canal (notification, voix, position, masquer). */
+function openTabMenu(store, key, redraw) {
+  const isDirects = key === 'directs';
+  const allKeys = orderedChannels(store.channels, { includeHidden: true }).map((c) => `c:${c.id}`);
+  const name = isDirects ? '✉ Directs' : tabLabel(store.channelsById[key.slice(2)]);
+  const render = () => {
+    const p = getPrefs();
+    const mode = isDirects ? p.ping : (p.alerts[key] ?? 'son');
+    return `
+      <div class="tm-head"><strong>${esc(name)}</strong><button class="btn-icon" data-close>✖</button></div>
+      <div class="tm-label">Notification${isDirects ? ' (messages qui vous visent)' : ''}</div>
+      <div class="seg">${Object.entries(NOTIF).map(([m, n]) => `
+        <button class="btn-choice ${m === mode ? 'selected' : ''}" data-notif="${m}">${n.icon} ${n.label}</button>`).join('')}</div>
+      ${isDirects ? '' : `
+        <div class="tm-label">Lecture vocale de ce canal</div>
+        <div class="seg">
+          <button class="btn-choice ${ttsOn(key) ? 'selected' : ''}" data-tts="on">🔊 Voix ON</button>
+          <button class="btn-choice ${ttsOn(key) ? '' : 'selected'}" data-tts="off">🔇 Voix OFF</button>
+        </div>
+        <div class="tm-label">Onglet</div>
+        <div class="seg">
+          <button class="btn-choice" data-move="-1">◀ Avant</button>
+          <button class="btn-choice" data-move="1">Après ▶</button>
+          <button class="btn-choice" data-hide>Masquer</button>
+        </div>`}
+      <div class="tm-label">Affichage</div>
+      <div class="seg"><button class="btn-choice ${p.split ? 'selected' : ''}" data-split>⧉ Directs à côté du canal : ${p.split ? 'OUI' : 'NON'}</button></div>
+      <a class="tm-all" href="#/reglages" data-close>⚙ Tous les réglages des canaux</a>`;
+  };
+  const close = sheet(render(), (e) => {
+    const t = e.target.closest('button');
+    if (!t) return;
+    navigator.vibrate?.(15);
+    const p = getPrefs();
+    if (t.dataset.notif) {
+      if (isDirects) setPref('ping', t.dataset.notif);
+      else setPref('alerts', { ...p.alerts, [key]: t.dataset.notif });
+    }
+    if (t.dataset.tts && (t.dataset.tts === 'on') !== ttsOn(key)) toggleTts(key, allKeys);
+    if (t.dataset.move) {
+      const ids = orderedChannels(store.channels, { includeHidden: true }).map((c) => c.id);
+      const i = ids.indexOf(key.slice(2));
+      const j = i + Number(t.dataset.move);
+      if (j >= 0 && j < ids.length) { [ids[i], ids[j]] = [ids[j], ids[i]]; setPref('order', ids); }
+    }
+    if (t.dataset.hide !== undefined) {
+      setPref('hidden', [...new Set([...p.hidden, key.slice(2)])]);
+      if (activeTab === key) activeTab = null;
+      close();
+      redraw();
+      return;
+    }
+    if (t.dataset.split !== undefined) setPref('split', !p.split);
+    $('.tab-menu', document).innerHTML = render();
+    redraw();
+  });
+}
+
+/** Onglet « ⋯ » : liste des canaux au-delà du nombre d'onglets choisi. */
+function openMoreMenu(store, onPick) {
+  const prefs = getPrefs();
+  const all = orderedChannels(store.channels);
+  const rest = all.slice(prefs.maxTabs || all.length);
+  sheet(`
+    <div class="tm-head"><strong>Autres canaux</strong><button class="btn-icon" data-close>✖</button></div>
+    <div class="choices">${rest.map((c) => `
+      <button class="btn-choice" data-pick="c:${c.id}">${esc(tabLabel(c))}${badge(store.unread(`c:${c.id}`))}</button>`).join('')}</div>`,
+  (e, close) => {
+    const k = e.target.closest('[data-pick]')?.dataset.pick;
+    if (!k) return;
+    close();
+    onPick(k);
+  });
 }
 
 function renderAgain(main, store) {

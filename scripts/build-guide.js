@@ -293,9 +293,10 @@ const html = `<!doctype html>
   <h2>3. L'écran Canaux</h2>
   <ul>
     <li>En haut : les <strong>onglets</strong> de vos canaux (Canal Faction, canal de votre escouade, canaux supplémentaires éventuels) et <strong>Directs</strong> (messages personnels avec des joueurs de votre faction). Une pastille rouge indique les non-lus.</li>
-    <li>Sous les onglets : la <strong>barre du canal</strong> avec trois boutons permanents :
-      <strong>🔊 Voix ON / 🔇 OFF</strong> (lecture vocale de ce canal), <strong>🔔 / 📳 / 🔕</strong> (notification : son + vibration, vibration seule, silencieux)
-      et <strong>⧉ + Directs</strong> (affiche vos messages directs à côté du canal). Les onglets rappellent ces réglages par de petites icônes.</li>
+    <li><strong>Appui long sur un onglet</strong> : réglages de ce canal — notification (🔔 son + vibration, 📳 vibration, 🔕 silencieux), lecture vocale 🔊 ON / 🔇 OFF,
+      position de l'onglet, masquer, et « ⧉ Directs à côté du canal ». Les onglets rappellent ces réglages par de petites icônes.
+      Tous les réglages des canaux sont aussi regroupés dans <strong>Réglages › Mes canaux</strong> (ordre, nombre d'onglets visibles, au-delà regroupés dans « ⋯ »).</li>
+    <li>Le bouton <strong>Canaux</strong> de la barre latérale ramène toujours à cet écran, d'où que vous soyez.</li>
     <li>Au centre : le <strong>fil</strong> des messages, du plus ancien au plus récent, sous forme de cartes.</li>
     <li>En bas à droite : le bouton jaune <strong>« ✎ Message… »</strong> ouvre le composeur, avec le canal affiché comme destinataire.</li>
   </ul>
@@ -395,9 +396,9 @@ const html = `<!doctype html>
     <tr><td><strong>Affichage</strong></td><td>Sombre (défaut) · Clair (plein soleil, fort contraste) · Nuit (rouge, faible luminosité).</td></tr>
     <tr><td><strong>Mode de transmission</strong></td><td>Réseau mobile 4G/5G (le téléphone choisit lui-même). LoRa (boîtier Meshtastic) : prochaine version, indisponible sur iPhone.</td></tr>
     <tr><td><strong>Code des messages</strong></td><td>Afficher ou masquer le code entre crochets.</td></tr>
-    <tr><td><strong>Canaux affichés</strong></td><td>Masquer un onglet (il continue de recevoir) et changer l'ordre des onglets (▲ ▼).</td></tr>
-    <tr><td><strong>Alertes</strong></td><td>Pour chaque canal : Son + vibration · Vibration · Silencieux (pastille seulement).<br>
-      <strong>Ping</strong> : message qui vous vise (direct, ou votre indicatif dans le texte), réglage séparé, prioritaire, son distinct. Les urgences sonnent toujours.</td></tr>
+    <tr><td><strong>Mes canaux</strong></td><td>Pour chaque canal : ordre (▲ ▼), affiché / masqué (il continue de recevoir), notification (🔔 / 📳 / 🔕) et voix 🔊.
+      Nombre d'onglets visibles (2, 3, 4 ou tous ; les autres dans « ⋯ »), directs à côté du canal.<br>
+      <strong>Directs et pings</strong> : message qui vous vise (direct, ou votre indicatif dans le texte), réglage séparé, prioritaire, son distinct. Les urgences sonnent toujours.</td></tr>
     <tr><td><strong>Lecture vocale</strong></td><td>Désactivée · Pings + urgences · Canaux choisis · Tout ; vitesse ; « Tester la voix ». Bouton <strong>■ STOP VOIX</strong> pendant la lecture. Le code n'est jamais lu.</td></tr>
     <tr><td><strong>Écran toujours allumé</strong></td><td>Empêche la mise en veille : indispensable pour recevoir alertes et voix.</td></tr>
     <tr><td><strong>Ma session</strong></td><td>Indicatif, faction, escouade, partie ; bouton <strong>Quitter la partie</strong> (il faudra rescanner le QR).</td></tr>

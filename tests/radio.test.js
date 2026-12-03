@@ -77,3 +77,49 @@ describe('UV-5R', () => {
     expect(last(steps).lines[0]).toMatchObject({ text: 'ALPHA', ch: '2' });
   });
 });
+
+import { DM32 } from '../src/radio/models/dm32.js';
+import { tftSvg } from '../src/radio/tft.js';
+
+describe('DM-32', () => {
+  const ids = new Set(DM32.keys.map((k) => k.id));
+  const lastScreen = (steps) => steps.at(-1).actions.at(-1)?.screen ?? steps.at(-1).before;
+
+  it('toutes les procédures sont cohérentes (touches, textes, écran)', () => {
+    for (const a of DM32.actions) {
+      const steps = a.steps();
+      expect(steps.length, a.id).toBeGreaterThan(0);
+      for (const s of steps) {
+        expect(s.texte, a.id).toBeTruthy();
+        for (const act of s.actions) {
+          expect(ids.has(act.key), `${a.id} : touche ${act.key}`).toBe(true);
+          expect(tftSvg(act.screen)).toContain('<svg');
+        }
+      }
+    }
+  });
+
+  it('Color Code : MENU > Settings > Channel Set > Color Code, valeur appliquée', () => {
+    const steps = DM32.actions.find((a) => a.id === 'cc').steps({ cc: '5' });
+    const fin = lastScreen(steps);
+    expect(fin.view).toBe('home');
+    expect(fin.a.cc).toBe(5);
+    const downs = steps.flatMap((s) => s.actions).filter((a) => a.key === '▼').map((a) => a.repeat);
+    expect(downs).toEqual([5, 1, 4, 5]); // Settings, Channel Set, Color Code, valeur 5
+  });
+
+  it('nouveau canal : nom saisi en multi-appui, relais détecté, ajouté à la zone', () => {
+    const steps = DM32.actions.find((a) => a.id === 'nouveau').steps({ name: 'RELAIS', rx: '438.500', tx: '431.100', zone: 'RELAIS' });
+    const texts = steps.map((s) => s.texte).join(' ');
+    expect(texts).toContain('décalage - 07.400 MHz');
+    const fin = lastScreen(steps);
+    expect(fin.a).toMatchObject({ name: 'RELAIS', zone: 'RELAIS', freq: '438.50000' });
+    // « R » = touche 7, 3 appuis
+    expect(steps.flatMap((s) => s.actions).find((a) => a.key === '7')).toMatchObject({ repeat: 3 });
+  });
+
+  it('appel de groupe par ID', () => {
+    const fin = lastScreen(DM32.actions.find((a) => a.id === 'appel').steps({ kind: 'Groupe', id: '2208' }));
+    expect(fin.popup).toBe('Group Call 2208');
+  });
+});

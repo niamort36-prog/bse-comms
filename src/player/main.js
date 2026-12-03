@@ -17,6 +17,7 @@ import { renderSettings } from './views/settings.js';
 import { renderDocu } from './views/home.js';
 import { renderRadio } from './views/radio.js';
 import { renderComposer } from './views/composer.js';
+import { stopBoussole } from './widgets/boussole.js';
 import { getStore } from './store.js';
 import { watchIncoming } from './incoming.js';
 import { onSpeaking, stopSpeaking } from './speech.js';
@@ -50,7 +51,11 @@ sidebar.addEventListener('click', (e) => {
   const nav = e.target.closest('[data-nav]')?.dataset.nav;
   if (nav) {
     navigator.vibrate?.(15); // retour haptique court
-    location.hash = `#/${nav}`;
+    // Ferme toute fenêtre ouverte (saisie libre, réponses rapides, menu d'un onglet)
+    document.querySelectorAll('.modal-overlay').forEach((m) => m.remove());
+    // Même écran (ex. Canaux pendant une conversation directe) : on ré-affiche quand même
+    if (location.hash === `#/${nav}`) route();
+    else location.hash = `#/${nav}`;
   }
 });
 
@@ -64,6 +69,7 @@ let checked = false; // vérification serveur de la session faite une fois par l
 
 async function route() {
   stopScan();
+  stopBoussole(); // quitte proprement l'étape boussole du composeur
   if (!supabaseConfigured) {
     main.innerHTML = '<h1 class="screen-title">Configuration manquante</h1>';
     return;

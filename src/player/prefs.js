@@ -11,6 +11,7 @@ const DEFAULTS = {
   ttsChannels: [],    // canaux lus en mode « canaux »
   ttsRate: 1,         // vitesse de lecture
   split: false,       // vue combinée : directs affichés à côté du canal
+  maxTabs: 0,         // nombre d'onglets de canaux visibles (0 = tous) ; les autres vont dans « ⋯ »
 };
 
 const key = () => `bse.prefs.${getPlayer()?.playerId ?? 'none'}`;
@@ -39,4 +40,24 @@ export function orderedChannels(channels, { includeHidden = false } = {}) {
   return [...channels]
     .filter((c) => includeHidden || !hidden.includes(c.id))
     .sort((a, b) => rank(a.id) - rank(b.id));
+}
+
+/** Lecture vocale active pour ce canal ? */
+export function ttsOn(key) {
+  const p = getPrefs();
+  return p.tts === 'tout' || (p.tts === 'canaux' && p.ttsChannels.includes(key));
+}
+
+/** Active / coupe la lecture vocale d'un canal (bouton permanent de la barre du canal). */
+export function toggleTts(key, allKeys) {
+  const p = getPrefs();
+  if (ttsOn(key)) {
+    // « Tout » devient « canaux choisis » : tous sauf celui-ci
+    const list = p.tts === 'tout' ? allKeys.filter((k) => k !== key) : p.ttsChannels.filter((k) => k !== key);
+    setPref('ttsChannels', list);
+    setPref('tts', 'canaux');
+  } else {
+    setPref('ttsChannels', [...new Set([...p.ttsChannels, key])]);
+    if (p.tts !== 'tout') setPref('tts', 'canaux');
+  }
 }

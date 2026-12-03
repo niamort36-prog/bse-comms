@@ -92,12 +92,12 @@ export function lcdNested(screen) {
 }
 
 /** Cadre de mise en évidence d'une touche (+ doigt et type d'appui). */
-export function highlightSvg(model, keyId, press) {
+export function highlightSvg(model, keyId, press, repeat = 1) {
   const k = model.keys.find((x) => x.id === keyId);
   if (!k) return '';
   const pad = 4;
   const cx = k.x + k.w / 2;
-  const label = press === 'long' ? 'APPUI LONG 2 s' : press === 'tourner' ? 'TOURNER ↻' : '';
+  const label = press === 'long' ? 'APPUI LONG 2 s' : press === 'tourner' ? 'TOURNER ↻' : repeat > 1 ? `× ${repeat}` : '';
   const anchor = cx > 200 ? 'end' : cx < 90 ? 'start' : 'middle';
   const tx = anchor === 'end' ? k.x + k.w + pad : anchor === 'start' ? k.x - pad : cx;
   return `<rect x="${k.x - pad}" y="${k.y - pad}" width="${k.w + pad * 2}" height="${k.h + pad * 2}" rx="8"
