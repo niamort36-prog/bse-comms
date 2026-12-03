@@ -21,13 +21,23 @@ export function renderRadio(main, view = { screen: 'modeles' }) {
   return drawPlayer(main, view.model, view.action, view.step ?? 0, view.values ?? {});
 }
 
+/** Vignette de la radio (écran d'accueil de sa première procédure). */
+function thumb(model) {
+  try {
+    return model.figure(model.actions[0].steps()[0].before);
+  } catch {
+    return '';
+  }
+}
+
 function drawModels(main) {
   main.innerHTML = `
     <h1 class="screen-title">Réglages radio</h1>
     <p class="hint">Choisissez votre modèle de radio.</p>
     <div class="choices">${RADIOS.map((r, i) => `
-      <button class="btn-choice radio-model" data-model="${i}">${i + 1}. ${esc(r.marque)} ${esc(r.nom)}
-        <small>${esc(r.description)}</small></button>`).join('')}
+      <button class="btn-choice radio-model" data-model="${i}">
+        <span class="rm-thumb" aria-hidden="true">${thumb(r)}</span>
+        <span class="rm-text">${i + 1}. ${esc(r.marque)} ${esc(r.nom)}<small>${esc(r.description)}</small></span></button>`).join('')}
       <button class="btn-choice" disabled>Autres modèles<small>bientôt</small></button>
     </div>
     <div class="actions"><a class="act act-back" href="#/docu" style="display:grid;place-items:center;text-decoration:none">← Docu</a></div>`;

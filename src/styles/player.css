@@ -592,3 +592,12 @@
 @media (max-height: 360px) {
   .chan-tab .badge-unread { top: 1px; right: 1px; min-width: 14px; height: 14px; padding: 0 3px; font-size: 10px; line-height: 14px; }
 }
+
+/* Choix du modèle de radio : vignette à gauche, hauteur fixe (le bouton ne grandit pas) */
+.radio-model { display: flex; align-items: center; gap: 10px; text-align: left; padding: 4px 10px; }
+.rm-thumb { flex: none; height: 64px; display: flex; align-items: center; }
+.rm-thumb svg { height: 64px; width: auto; display: block; }
+.rm-text { flex: 1; min-width: 0; }
+@media (max-height: 360px) {
+  .rm-thumb, .rm-thumb svg { height: 44px; }
+}
