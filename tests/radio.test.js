@@ -203,3 +203,38 @@ describe('PRC-152A', () => {
     expect(lastScreen(steps)).toMatchObject({ mode: 'canal', tone: '88.5', top: { ch: 4 } });
   });
 });
+
+import { PRC117 } from '../src/radio/models/prc117.js';
+
+describe('PRC-117G', () => {
+  const ids = new Set(PRC117.keys.map((k) => k.id));
+  it('toutes les procédures utilisent des touches du poste', () => {
+    for (const a of PRC117.actions) {
+      for (const s of a.steps()) {
+        expect(s.texte, a.id).toBeTruthy();
+        for (const act of s.actions) {
+          expect(ids.has(act.key), `${a.id} : touche ${act.key}`).toBe(true);
+          expect(PRC117.nested(act.screen)).toContain('<svg');
+        }
+      }
+    }
+    expect(PRC117.figure(PRC117.actions[0].steps()[0].before)).toContain('lcd-slot');
+  });
+
+  const keysOf = (steps) => steps.flatMap((s) => s.actions);
+  const last = (steps) => keysOf(steps).at(-1).screen;
+  it('fréquence directe : 8 chiffres puis ENT', () => {
+    const steps = PRC117.actions.find((a) => a.id === 'frequence').steps({ freq: '409.75000' });
+    expect(keysOf(steps).map((a) => a.key).join('')).toBe('40975000ENT');
+    expect(last(steps).freq).toBe('409.75000');
+  });
+  it('relais : R et T séparés, sous-tonalité 88.5 (► ×9)', () => {
+    const steps = PRC117.actions.find((a) => a.id === 'relais').steps({ rx: '438.75000', tx: '430.75000', tone: '88.5' });
+    expect(keysOf(steps).some((a) => a.key === '►' && a.repeat === 9)).toBe(true);
+    expect(last(steps).set).toMatchObject({ rx: '438.75000', tx: '430.75000', txt: '88.5' });
+  });
+  it('squelch via PGM (8 … 8)', () => {
+    const k = keysOf(PRC117.actions.find((a) => a.id === 'sql').steps({ sql: 'LEVEL2' }));
+    expect([k[0].key, k.at(-1).key]).toEqual(['8', '8']);
+  });
+});

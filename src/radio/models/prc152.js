@@ -30,7 +30,7 @@ const T = (x, y, t, { size = 18, anchor = 'start', weight = 700, cls = '' } = {}
 /** Ligne d'une voie : « 400.05000-UHF » (mode fréquence) ou « 400.05000-B/12 » (mode canal). */
 const voie = (s, b) => `${b.freq}-${s.mode === 'canal' ? `${s.zone}/${b.ch}` : b.band}`;
 
-function screenSvg(s) {
+export function screenSvg(s) {
   let body = '';
   if (!s.off) {
     // Ligne d'état
@@ -155,7 +155,7 @@ function figure(screen) {
 }
 
 // ------------------------------------------------------------------ état
-const init = () => ({
+export const init = () => ({
   off: false, mode: 'freq', main: 'top', zone: 'A', scr: 'PT', power: 'HIGH', key: 'USE', tone: '', gps: false, dw: true,
   top: { freq: '139.05000', band: 'VHF', ch: 1 },
   bot: { freq: '400.05000', band: 'UHF', ch: 12 },
@@ -164,7 +164,7 @@ const init = () => ({
 const canalInit = () => ({ ...init(), mode: 'canal' });
 const model = { screen: (s) => JSON.parse(JSON.stringify(s)) };
 
-function build(fn, initFn, p = {}) {
+export function build(fn, initFn, p = {}) {
   const sc = scenario(model, initFn());
   fn(sc, p);
   return sc.build();
