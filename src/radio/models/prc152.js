@@ -21,7 +21,7 @@ const POWERS = ['LOW', 'MID', 'HIGH'];
 // ------------------------------------------------------------------ écran LCD monochrome 4 lignes (240 × 100)
 const W = 240;
 const H = 100;
-const INK = '#1c2416';
+const INK = '#0e1d08';
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const MONO = "'Consolas', 'Courier New', monospace";
 const T = (x, y, t, { size = 18, anchor = 'start', weight = 700, cls = '' } = {}) =>
@@ -36,7 +36,7 @@ function screenSvg(s) {
     // Ligne d'état
     body += T(4, 13, `${s.gps ? 'G' : 'R'} BAT`, { size: 9 });
     body += `<rect x="36" y="5" width="22" height="8" fill="none" stroke="${INK}"/><rect x="38" y="7" width="15" height="4" fill="${INK}"/>`;
-    body += T(64, 13, `MOI ${s.tone ? 'TON' : '   '} -+----- ${s.scr}`, { size: 9 });
+    body += T(64, 13, `VULOS ${s.tone ? 'TON' : '   '} -+----- ${s.scr}`, { size: 9 });
     // Voie du haut (ligne 2) : saisie en cours ou fréquence
     const top = s.l2 ?? voie(s, s.top);
     body += T(4, 39, `${s.main === 'top' ? '▶' : ' '}${top}`, { size: 17 });
@@ -58,85 +58,98 @@ function screenSvg(s) {
     body += `<rect x="0" y="76" width="${W}" height="1" fill="${INK}" opacity=".4"/>`;
     body += T(4, 93, `TYPE ${s.dw ? 'DW' : '  '} TRF DATA ${s.tone ? 'CTC' : '   '} ${s.power} ${s.key}`, { size: 11 });
   }
-  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" class="lcd152"><rect width="${W}" height="${H}" rx="3" fill="${s.off ? '#7d846f' : '#b7c2a2'}"/>${body}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" class="lcd152"><rect width="${W}" height="${H}" rx="3" fill="${s.off ? '#46523a' : '#97e25a'}"/>${body}</svg>`;
 }
 
-// ------------------------------------------------------------------ dessin (d'après la vue de face du manuel, viewBox 0 0 300 780)
-const KX = [56, 108, 160, 212];
+// ------------------------------------------------------------------ dessin (d'après une photo de la radio, viewBox 0 0 300 780)
+const KX = [66, 110, 154, 198];
 const KY = [404, 450, 496, 542];
-const k = (id, label, letters, fn, c, r) => ({ id, label, letters, fn, x: KX[c], y: KY[r], w: 46, h: 38 });
+const k = (id, label, letters, fn, c, r) => ({ id, label, letters, fn, x: KX[c], y: KY[r], w: 38, h: 34 });
 export const KEYS = [
-  k('1', '1', 'ABC', 'CALL', 0, 0), k('2', '2', 'DEF', 'LT', 1, 0), k('3', '3', 'CHI', 'MODE', 2, 0), k('CLR', 'CLR', '', '', 3, 0),
+  k('1', '1', 'ABC', 'CALL', 0, 0), k('2', '2', 'DEF', 'LT', 1, 0), k('3', '3', 'GHI', 'MODE', 2, 0), k('CLR', 'CLR', '', '', 3, 0),
   k('4', '4', 'JKL', '', 0, 1), k('5', '5', 'MNO', 'ZERO', 1, 1), k('6', '6', 'PQR', '▲', 2, 1), k('ENT', 'ENT', '', '', 3, 1),
   k('7', '7', 'STU', 'OPT', 0, 2), k('8', '8', 'VWX', 'PGM', 1, 2), k('9', '9', 'YZ?', '▼', 2, 2),
-  { id: 'PRE+', label: '+', x: 212, y: 496, w: 46, h: 42, pre: 'top' },
-  { id: 'PRE-', label: '−', x: 212, y: 538, w: 46, h: 42, pre: 'bot' },
-  k('0', '0', '', '⟲', 0, 3), { id: '◄', label: '◄', x: KX[1], y: KY[3], w: 46, h: 38 }, { id: '►', label: '►', x: KX[2], y: KY[3], w: 46, h: 38 },
-  { id: 'PTT', label: 'PTT', x: 12, y: 170, w: 16, h: 110, side: true },
-  { id: 'A▲', label: '▲', x: 14, y: 296, w: 14, h: 34, side: true },
-  { id: 'B▼', label: '▼', x: 14, y: 338, w: 14, h: 34, side: true },
-  { id: 'VOL', label: 'VOL', x: 110, y: 8, w: 52, h: 56, knob: true },
-  { id: 'SEL', label: 'PT LD CT', x: 176, y: 26, w: 30, h: 36, sel: true },
+  { id: 'PRE+', label: '+', x: 198, y: 496, w: 38, h: 40, pre: 'top' },
+  { id: 'PRE-', label: '−', x: 198, y: 536, w: 38, h: 40, pre: 'bot' },
+  k('0', '0', '', '⟲', 0, 3), { id: '◄', label: '◄', x: KX[1], y: KY[3], w: 38, h: 34 }, { id: '►', label: '►', x: KX[2], y: KY[3], w: 38, h: 34 },
+  { id: 'PTT', label: 'PTT', x: 28, y: 170, w: 14, h: 100, side: true },
+  { id: 'A▲', label: '▲', x: 30, y: 286, w: 12, h: 32, side: true },
+  { id: 'B▼', label: '▼', x: 30, y: 324, w: 12, h: 32, side: true },
+  { id: 'VOL', label: 'VOL', x: 150, y: 26, w: 56, h: 58, knob: true },
+  { id: 'SEL', label: 'PT LD CT', x: 66, y: 22, w: 30, h: 26, sel: true },
 ];
-const LCD = { x: 62, y: 282, w: 176, h: 73 };
+const LCD = { x: 62, y: 274, w: 176, h: 73 };
+const GLOW = '#86f24c';
+const OLIVE = '#3f4b34';
 
 function keySvg(key) {
   if (key.knob) {
-    const ridges = Array.from({ length: 7 }, (_, i) =>
-      `<line x1="${key.x + 5 + i * 7}" y1="${key.y + 4}" x2="${key.x + 5 + i * 7}" y2="${key.y + 42}" stroke="#0d0d0d" stroke-width="2.4"/>`).join('');
-    return `<g data-key="VOL"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h - 10}" rx="8" fill="#2c2c2c" stroke="#111"/>${ridges}
-      <rect x="${key.x + 8}" y="${key.y + key.h - 12}" width="${key.w - 16}" height="14" fill="#222"/></g>`;
+    const ridges = Array.from({ length: 8 }, (_, i) =>
+      `<line x1="${key.x + 5 + i * 6.5}" y1="${key.y + 8}" x2="${key.x + 5 + i * 6.5}" y2="${key.y + 44}" stroke="#050505" stroke-width="2.6"/>`).join('');
+    return `<g data-key="VOL"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h - 8}" rx="12" fill="#1d1d1d" stroke="#000"/>${ridges}
+      <text x="${key.x + 9}" y="${key.y + 30}" class="rk-sub" style="fill:#ddd;font-size:8px" transform="rotate(-90 ${key.x + 9} ${key.y + 30})">OFF</text>
+      <text x="${key.x + 24}" y="${key.y + 28}" class="rk-sub" style="fill:#ddd;font-size:9px">1</text><text x="${key.x + 38}" y="${key.y + 30}" class="rk-sub" style="fill:#ddd;font-size:9px">2</text>
+      <rect x="${key.x + 10}" y="${key.y + key.h - 10}" width="${key.w - 20}" height="12" fill="#151515"/></g>`;
   }
   if (key.sel) {
-    return `<g data-key="SEL"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="6" fill="#262626" stroke="#111"/>
-      <rect x="${key.x + 12}" y="${key.y + 4}" width="6" height="18" rx="2" fill="#555"/>
-      <text x="${key.x + key.w / 2}" y="${key.y - 4}" text-anchor="middle" class="rk-sub">PT·LD·CT</text></g>`;
+    return `<g data-key="SEL"><path d="M${key.x} ${key.y + 6} h${key.w + 14} a5 5 0 0 1 0 12 h-${key.w + 14} z" fill="#1a1a1a" stroke="#000"/>
+      <text x="${key.x + 14}" y="${key.y - 3}" text-anchor="middle" class="rk-sub" style="fill:#aaa">PT·LD·CT</text></g>`;
   }
   if (key.side) {
-    return `<g data-key="${esc(key.id)}"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="4" fill="#1d1d1d" stroke="#000"/>
+    return `<g data-key="${esc(key.id)}"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="4" fill="#1d2219" stroke="#000"/>
       <text transform="translate(${key.x + key.w + 9} ${key.y + key.h / 2}) rotate(-90)" class="rk-side" text-anchor="middle">${esc(key.label)}</text></g>`;
   }
   if (key.pre) {
     const top = key.pre === 'top';
-    return `<g data-key="${esc(key.id)}"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="${top ? 10 : 10}" fill="#161616" stroke="#bdbdbd" stroke-width="1.6"/>
-      <text x="${key.x + key.w / 2}" y="${key.y + (top ? 18 : 30)}" text-anchor="middle" class="rk-p">${esc(key.label)}</text>
-      ${top ? `<text x="${key.x + key.w / 2}" y="${key.y + 38}" text-anchor="middle" class="rk-blue">PRE</text>` : ''}</g>`;
+    return `<g data-key="${esc(key.id)}"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" fill="transparent"/>
+      <text x="${key.x + key.w / 2}" y="${key.y + (top ? 20 : 30)}" text-anchor="middle" class="rk-p" style="fill:${GLOW}">${esc(key.label)}</text>
+      ${top ? `<text x="${key.x + key.w / 2}" y="${key.y + 40}" text-anchor="middle" class="rk-fn" style="fill:${GLOW};font-size:11px">PRE</text>` : ''}</g>`;
   }
   const word = key.label.length > 1;
-  return `<g data-key="${esc(key.id)}"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="12" fill="#161616" stroke="#bdbdbd" stroke-width="1.6"/>
-    <text x="${word ? key.x + key.w / 2 : key.x + 13}" y="${key.y + (word ? 24 : 22)}" text-anchor="middle" class="${word ? 'rk-blue' : 'rk-digit'}">${esc(key.label)}</text>
-    ${key.letters ? `<text x="${key.x + 33}" y="${key.y + 14}" text-anchor="middle" class="rk-fn" style="fill:#e6e6e6">${esc(key.letters)}</text>` : ''}
-    ${key.fn ? `<text x="${key.x + 33}" y="${key.y + 31}" text-anchor="middle" class="rk-fn" style="fill:#f2c14e">${esc(key.fn)}</text>` : ''}</g>`;
+  return `<g data-key="${esc(key.id)}"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="12" fill="#121410" stroke="${GLOW}" stroke-width="2" style="filter:drop-shadow(0 0 2px ${GLOW})"/>
+    <text x="${word ? key.x + key.w / 2 : key.x + 11}" y="${key.y + (word ? 23 : 21)}" text-anchor="middle" class="${word ? 'rk-blue' : 'rk-digit'}" style="fill:${GLOW}">${esc(key.label)}</text>
+    ${key.letters ? `<text x="${key.x + 26}" y="${key.y + 14}" text-anchor="middle" class="rk-fn" style="fill:${GLOW}">${esc(key.letters)}</text>` : ''}
+    ${key.fn ? `<text x="${key.x + 19}" y="${key.y + 29}" text-anchor="middle" class="rk-fn" style="fill:${GLOW}">${esc(key.fn)}</text>` : ''}</g>`;
 }
 
 function nested(screen) {
   return screenSvg(screen).replace('<svg ', `<svg x="${LCD.x}" y="${LCD.y}" width="${LCD.w}" height="${LCD.h}" `);
 }
 
+// Grille du haut-parleur : motif en escalier de pavés, certains à fentes (comme sur la photo)
+const GRILLE = [[3, 0, 'o'], [4, 0, 's'], [5, 0, 'o'], [2, 1, 's'], [3, 1, 's'], [4, 1, 's'], [5, 1, 'o'],
+  [1, 2, 'o'], [2, 2, 's'], [3, 2, 's'], [4, 2, 's'], [0, 3, 'p'], [1, 3, 'o'], [2, 3, 's'], [3, 3, 's'], [6, 3, 'p']];
+
 function figure(screen) {
-  // Grille du haut-parleur : pavés arrondis (vue de face du manuel)
-  let grille = '';
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) {
-    grille += `<rect x="${72 + c * 32}" y="${100 + r * 34}" width="26" height="26" rx="5" fill="#232323" stroke="#121212"/>`;
-  }
+  const grille = GRILLE.map(([c, r, t]) => {
+    const x = 58 + c * 30;
+    const y = 108 + r * 32;
+    const base = `<rect x="${x}" y="${y}" width="24" height="24" rx="5" fill="#36412c" stroke="#252d1e" stroke-width="1.5"/>`;
+    if (t === 's') return base + [6, 12, 18].map((d) => `<rect x="${x + 3}" y="${y + d - 2}" width="18" height="3.5" rx="1.5" fill="#131610"/>`).join('');
+    if (t === 'p') return `<rect x="${x + 2}" y="${y + 2}" width="20" height="20" rx="6" fill="#36412c" stroke="#252d1e"/><rect x="${x + 5}" y="${y + 9}" width="14" height="6" rx="3" fill="#c9c9bd"/>`;
+    return base;
+  }).join('');
+  const body = `M48 84 Q40 84 40 96 L40 372 Q40 392 54 402 L54 590 Q42 600 42 616 L258 616 Q258 600 246 590 L246 402 Q260 392 260 372 L260 96 Q260 84 252 84 Z`;
   return `<svg viewBox="0 0 300 780" xmlns="http://www.w3.org/2000/svg" class="radio-svg" aria-label="TCA AN/PRC-152A">
-    <!-- Dessus : connecteur audio, volume, sélecteur, antenne -->
-    <rect x="58" y="22" width="40" height="46" rx="6" fill="#2a2a2a" stroke="#111"/><circle cx="78" cy="30" r="13" fill="#1a1a1a" stroke="#444"/>
-    <rect x="216" y="0" width="32" height="70" rx="6" fill="#1a1a1a"/>
-    ${[6, 16, 26, 36, 46, 56].map((y) => `<rect x="214" y="${y}" width="36" height="4" fill="#2e2e2e"/>`).join('')}
-    <!-- Corps -->
-    <rect x="34" y="64" width="232" height="600" rx="26" fill="#2f312d" stroke="#1b1c1a" stroke-width="2"/>
-    <rect x="40" y="652" width="220" height="120" rx="18" fill="#2b2d29" stroke="#1b1c1a" stroke-width="2"/>
-    <rect x="32" y="380" width="236" height="10" fill="#262824"/>
+    <!-- Dessus : antenne, bouton volume, connecteur audio à capuchon -->
+    <rect x="218" y="0" width="30" height="86" rx="5" fill="#141414" stroke="#3a3a3a"/><rect x="214" y="70" width="38" height="16" rx="3" fill="#1c1c1c"/>
+    <rect x="98" y="44" width="40" height="42" rx="4" fill="#a7a7a0" stroke="#555"/>
+    <rect x="94" y="16" width="48" height="36" rx="8" fill="#1a1a1a" stroke="#000"/>
+    <!-- Corps et batterie -->
+    <path d="${body}" fill="${OLIVE}" stroke="#262e20" stroke-width="2"/>
+    <rect x="46" y="612" width="208" height="164" rx="10" fill="#414d36" stroke="#262e20" stroke-width="2"/>
+    <rect x="74" y="616" width="152" height="18" rx="3" fill="#353f2c"/><line x1="46" y1="666" x2="254" y2="666" stroke="#2f3828"/>
+    <text x="58" y="100" class="rk-model" style="fill:#d9d9d2;font-style:italic;font-size:15px">AN/PRC-152A</text>
     ${grille}
-    <text x="150" y="262" text-anchor="middle" class="rk-model" style="fill:#b5b5b0">AN/PRC-152A</text>
-    <!-- Écran -->
-    <rect x="${LCD.x - 8}" y="${LCD.y - 8}" width="${LCD.w + 16}" height="${LCD.h + 16}" rx="6" fill="#0e0e0e" stroke="#444" stroke-width="2"/>
+    <text x="150" y="258" text-anchor="middle" class="rk-sub" style="fill:#e4e4de;font-size:11px;letter-spacing:.04em">WIDEBAND NETWORKING</text>
+    <!-- Écran rétroéclairé -->
+    <rect x="${LCD.x - 10}" y="${LCD.y - 9}" width="${LCD.w + 20}" height="${LCD.h + 18}" rx="12" fill="#232a1d" stroke="#151912" stroke-width="2"/>
     <g id="lcd-slot">${nested(screen)}</g>
-    <!-- Clavier -->
-    <rect x="46" y="394" width="220" height="196" rx="16" fill="#1e1f1c"/>
+    <!-- Clavier rétroéclairé -->
+    <rect x="58" y="394" width="186" height="192" rx="14" fill="#1a1c18" stroke="#0f100e"/>
+    <rect x="198" y="496" width="38" height="80" rx="10" fill="#121410" stroke="${GLOW}" stroke-width="2" style="filter:drop-shadow(0 0 2px ${GLOW})"/>
     ${KEYS.map(keySvg).join('')}
-    <text x="150" y="720" text-anchor="middle" class="rk-brand">TCA</text>
+    <text x="150" y="606" text-anchor="middle" class="rk-brand" style="fill:#e4e4de;font-style:italic">TCA</text>
     <g id="rk-hl"></g>
   </svg>`;
 }
