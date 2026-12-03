@@ -3,6 +3,7 @@
 import { supabase } from '../lib/supabase.js';
 import { createSupabaseTransport } from '../transport/supabase.js';
 import { setPending } from '../lib/link.js';
+import { verifyPlayer, getPlayer } from './session.js';
 
 const READ_KEY = 'bse.read';
 
@@ -224,8 +225,12 @@ function createStore(player) {
     flush();
     // Présence : signal toutes les minutes tant que l'app est ouverte
     supabase.rpc('touch_player', { p_game: player.gameId });
-    setInterval(() => {
-      if (document.visibilityState === 'visible') supabase.rpc('touch_player', { p_game: player.gameId });
+    // Toutes les minutes : présence + changements faits par l'organisateur.
+    // Équipe / escouade modifiée ou expulsion : on recharge l'app (nouveaux canaux, ou fin de session).
+    setInterval(async () => {
+      if (document.visibilityState !== 'visible') return;
+      const state = await verifyPlayer(getPlayer() ?? player);
+      if (state === 'changed' || state === 'gone') location.reload();
     }, 60_000);
   })();
 

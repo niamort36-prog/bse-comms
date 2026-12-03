@@ -219,3 +219,9 @@ export async function saveLibraryEntry(gameId, entry, existing) {
 export async function deleteLibraryEntry(id) {
   check(await supabase.from('game_library').delete().eq('id', id));
 }
+
+// ---------------------------------------------------------------- Joueurs
+/** Modifie un joueur (équipe, escouade, expulsion). La RLS réserve cela à l'organisateur. */
+export async function updatePlayer(id, fields) {
+  check(await supabase.from('players').update(fields).eq('id', id));
+}
