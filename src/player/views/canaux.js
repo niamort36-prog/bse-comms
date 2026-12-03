@@ -7,7 +7,8 @@ import { startCompose } from './composer.js';
 import arbo from '../../data/arbo.json';
 import { formatMessage, formatTime } from '../../lib/format.js';
 import { repliesFor, buildReply } from '../../engine/replies.js';
-import { orderedChannels, getPrefs, setPref, ttsOn, toggleTts } from '../prefs.js';
+import { orderedChannels, getPrefs, setPref, ttsOn, toggleTts, alertConf, setAlertConf, alertMark } from '../prefs.js';
+import { RINGTONES, VIBRATIONS, preview } from '../alerts.js';
 import { speak, speechSupported } from '../speech.js';
 import { oralFor } from '../incoming.js';
 import { getSettings } from '../../lib/settings.js';
@@ -26,11 +27,6 @@ export function setActiveTab(key, directId = null) {
 const tabLabel = (c) => (c.type === 'squad' ? `Canal ${c.name}` : c.name);
 
 // Modes de notification (cycle au toucher)
-const NOTIF = {
-  son: { icon: '🔔', label: 'Son + vibr.', next: 'vibration' },
-  vibration: { icon: '📳', label: 'Vibration', next: 'silence' },
-  silence: { icon: '🔕', label: 'Silencieux', next: 'son' },
-};
 
 export async function renderCanaux(main, player) {
   const store = getStore(player);
@@ -189,13 +185,13 @@ function drawTabs(main, store) {
     ...shown.map((c) => {
       const key = `c:${c.id}`;
       // Petits témoins : voix active, notification non sonore
-      const marks = `${ttsOn(key) ? '<i>🔊</i>' : ''}${(prefs.alerts[key] ?? 'son') !== 'son' ? `<i>${NOTIF[prefs.alerts[key]].icon}</i>` : ''}`;
+      const marks = `${ttsOn(key) ? '<i>🔊</i>' : ''}${alertMark(key) ? `<i>${alertMark(key)}</i>` : ''}`;
       return `<button class="chan-tab ${key === activeTab ? 'active' : ''}" data-tab="${key}" title="Maintenir pour régler ce canal">
         ${esc(tabLabel(c))}${marks}${key === activeTab ? '' : badge(store.unread(key))}</button>`;
     }),
     others.length ? `<button class="chan-tab more" data-tab="more" title="Autres canaux">⋯ ${others.length}${badge(restUnread)}</button>` : '',
     `<button class="chan-tab ${activeTab === 'directs' ? 'active' : ''}" data-tab="directs" title="Maintenir pour régler les directs">
-      ✉ Directs${prefs.ping !== 'son' ? `<i>${NOTIF[prefs.ping].icon}</i>` : ''}${badge(store.unreadDirects())}</button>`,
+      ✉ Directs${alertMark('ping') ? `<i>${alertMark('ping')}</i>` : ''}${badge(store.unreadDirects())}</button>`,
   ].join('');
 }
 
@@ -242,12 +238,15 @@ function openTabMenu(store, key, redraw) {
   const name = isDirects ? '✉ Directs' : tabLabel(store.channelsById[key.slice(2)]);
   const render = () => {
     const p = getPrefs();
-    const mode = isDirects ? p.ping : (p.alerts[key] ?? 'son');
+    const conf = alertConf(isDirects ? 'ping' : key);
     return `
       <div class="tm-head"><strong>${esc(name)}</strong><button class="btn-icon" data-close>✖</button></div>
-      <div class="tm-label">Notification${isDirects ? ' (messages qui vous visent)' : ''}</div>
-      <div class="seg">${Object.entries(NOTIF).map(([m, n]) => `
-        <button class="btn-choice ${m === mode ? 'selected' : ''}" data-notif="${m}">${n.icon} ${n.label}</button>`).join('')}</div>
+      <div class="tm-label">🔔 Sonnerie${isDirects ? ' (messages qui vous visent)' : ''} · appui = écouter</div>
+      <div class="seg tm-grid">${Object.entries(RINGTONES).map(([id, r]) => `
+        <button class="btn-choice ${id === conf.son ? 'selected' : ''}" data-son="${id}">${r.label}</button>`).join('')}</div>
+      <div class="tm-label">📳 Vibration · appui = essayer</div>
+      <div class="seg tm-grid">${Object.entries(VIBRATIONS).map(([id, v]) => `
+        <button class="btn-choice ${id === conf.vib ? 'selected' : ''}" data-vib="${id}">${v.label}</button>`).join('')}</div>
       ${isDirects ? '' : `
         <div class="tm-label">Lecture vocale de ce canal</div>
         <div class="seg">
@@ -269,9 +268,10 @@ function openTabMenu(store, key, redraw) {
     if (!t) return;
     navigator.vibrate?.(15);
     const p = getPrefs();
-    if (t.dataset.notif) {
-      if (isDirects) setPref('ping', t.dataset.notif);
-      else setPref('alerts', { ...p.alerts, [key]: t.dataset.notif });
+    if (t.dataset.son || t.dataset.vib) {
+      const patch = t.dataset.son ? { son: t.dataset.son } : { vib: t.dataset.vib };
+      setAlertConf(isDirects ? 'ping' : key, patch);
+      preview(patch);
     }
     if (t.dataset.tts && (t.dataset.tts === 'on') !== ttsOn(key)) toggleTts(key, allKeys);
     if (t.dataset.move) {

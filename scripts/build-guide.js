@@ -296,7 +296,7 @@ const html = `<!doctype html>
   <h2>3. L'écran Canaux</h2>
   <ul>
     <li>En haut : les <strong>onglets</strong> de vos canaux (Canal Faction, canal de votre escouade, canaux supplémentaires éventuels) et <strong>Directs</strong> (messages personnels avec des joueurs de votre faction). Une pastille rouge indique les non-lus.</li>
-    <li><strong>Appui long sur un onglet</strong> : réglages de ce canal — notification (🔔 son + vibration, 📳 vibration, 🔕 silencieux), lecture vocale 🔊 ON / 🔇 OFF,
+    <li><strong>Appui long sur un onglet</strong> : réglages de ce canal — sonnerie (Bip, Double bip, Ping, Carillon, Radio, Morse R, Sonar, Grave, Trille ou Aucune) et vibration (Courte, Double, Longue, Triple, Morse R, Pulsation ou Aucune), chacune jouée à l'appui pour essai, lecture vocale 🔊 ON / 🔇 OFF,
       position de l'onglet, masquer, et « ⧉ Directs à côté du canal ». Les onglets rappellent ces réglages par de petites icônes.
       Tous les réglages des canaux sont aussi regroupés dans <strong>Réglages › Mes canaux</strong> (ordre, nombre d'onglets visibles, au-delà regroupés dans « ⋯ »).</li>
     <li>Le bouton <strong>Canaux</strong> de la barre latérale ramène toujours à cet écran, d'où que vous soyez.</li>
@@ -400,7 +400,7 @@ const html = `<!doctype html>
     <tr><td><strong>Affichage</strong></td><td>Sombre (défaut) · Clair (plein soleil, fort contraste) · Nuit (rouge, faible luminosité).</td></tr>
     <tr><td><strong>Mode de transmission</strong></td><td>Réseau mobile 4G/5G (le téléphone choisit lui-même). LoRa (boîtier Meshtastic) : prochaine version, indisponible sur iPhone.</td></tr>
     <tr><td><strong>Code des messages</strong></td><td>Afficher ou masquer le code entre crochets.</td></tr>
-    <tr><td><strong>Mes canaux</strong></td><td>Pour chaque canal : ordre (▲ ▼), affiché / masqué (il continue de recevoir), notification (🔔 / 📳 / 🔕) et voix 🔊.
+    <tr><td><strong>Mes canaux</strong></td><td>Pour chaque canal : ordre (▲ ▼), affiché / masqué (il continue de recevoir), sonnerie et vibration au choix (essai immédiat ; l'onglet affiche 📳 si vibration seule, 🔕 si muet) et voix 🔊.
       Nombre d'onglets visibles (2, 3, 4 ou tous ; les autres dans « ⋯ »), directs à côté du canal.<br>
       <strong>Directs et pings</strong> : message qui vous vise (direct, ou votre indicatif dans le texte), réglage séparé, prioritaire, son distinct. Les urgences sonnent toujours.</td></tr>
     <tr><td><strong>Lecture vocale</strong></td><td>Désactivée · Pings + urgences · Canaux choisis · Tout ; vitesse ; « Tester la voix ». Bouton <strong>■ STOP VOIX</strong> pendant la lecture. Le code n'est jamais lu.</td></tr>

@@ -559,6 +559,8 @@
 .tab-menu .seg .btn-choice { min-height: 48px; font-size: 17px; }
 .tm-all { color: var(--act-manual); font-size: 17px; text-decoration: none; margin-top: 4px; }
 .tab-menu .badge-unread { margin-left: 6px; }
+.tab-menu .tm-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+.tab-menu .tm-grid .btn-choice { min-height: 40px; font-size: 15px; }
 @media (max-height: 360px) { .tab-menu .seg .btn-choice { min-height: 36px; font-size: 14px; } .tm-head { font-size: 17px; } }
 
 /* Réglages > Mes canaux */
@@ -566,6 +568,7 @@
 .mc-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid rgb(255 255 255 / .12); padding-bottom: 6px; }
 .mc-row.off .set-name { opacity: .5; text-decoration: line-through; }
 .mc-row .set-name { flex: 1 1 140px; font-size: 19px; }
+.mc-sel { min-height: 44px; font: inherit; font-size: 16px; padding: 4px 6px; border-radius: 8px; background: var(--field); color: var(--field-text); border: 2px solid var(--border); max-width: 130px; }
 .mc-row .btn-choice { min-height: 46px; font-size: 16px; padding: 2px 10px; flex: 0 0 auto; }
 .mc-move { display: inline-flex; gap: 4px; flex: 0 0 auto; min-width: 92px; }
 .mc-move .btn-choice { min-width: 44px; }

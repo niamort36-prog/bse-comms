@@ -6,13 +6,19 @@ import { linkStatus, loraSupported, isIOS, refreshLink } from '../../lib/link.js
 import { setWakeLock, wakeLockSupported } from '../../lib/wakelock.js';
 import { leaveGame } from '../session.js';
 import { getStore } from '../store.js';
-import { getPrefs, setPref, orderedChannels, ttsOn, toggleTts } from '../prefs.js';
-import { SOUNDS, unlockAudio } from '../alerts.js';
+import { getPrefs, setPref, orderedChannels, ttsOn, toggleTts, alertConf, setAlertConf } from '../prefs.js';
+import { SOUNDS, unlockAudio, RINGTONES, VIBRATIONS, preview } from '../alerts.js';
 import { speak, speechSupported } from '../speech.js';
 
 const tabLabel = (c) => (c.type === 'squad' ? `Canal ${c.name}` : c.name);
-const ALERT_ICON = { son: '🔔 Son', vibration: '📳 Vibr.', silence: '🔕 Muet' };
-const NEXT_ALERT = { son: 'vibration', vibration: 'silence', silence: 'son' };
+/** Deux listes : sonnerie et vibration d'une conversation (ou 'ping'). */
+const alertSelects = (key) => {
+  const c = alertConf(key);
+  const opts = (list, cur) => Object.entries(list).map(([id, x]) =>
+    `<option value="${id}" ${id === cur ? 'selected' : ''}>${x.label}</option>`).join('');
+  return `<select class="mc-sel" data-alert="${key}" data-kind="son" aria-label="Sonnerie">${opts(RINGTONES, c.son)}</select>
+    <select class="mc-sel" data-alert="${key}" data-kind="vib" aria-label="Vibration">${opts(VIBRATIONS, c.vib)}</select>`;
+};
 
 /** Rangée de boutons segmentés ; `options` = [[valeur, libellé, désactivé?]] */
 function seg(name, current, options, attr = 'set') {
@@ -60,7 +66,6 @@ export async function renderSettings(main, player, onLeft) {
       <div class="mc-list">${chans.map((c, i) => {
         const key = `c:${c.id}`;
         const hidden = prefs.hidden.includes(c.id);
-        const mode = prefs.alerts[key] ?? 'son';
         return `
         <div class="mc-row ${hidden ? 'off' : ''}">
           <span class="mc-move">
@@ -69,14 +74,14 @@ export async function renderSettings(main, player, onLeft) {
           </span>
           <span class="set-name">${i + 1}. ${esc(tabLabel(c))}</span>
           <button class="btn-choice ${hidden ? '' : 'selected'}" data-vis="${c.id}">${hidden ? '🚫 Masqué' : '👁 Affiché'}</button>
-          <button class="btn-choice" data-alert="${key}" data-value="${NEXT_ALERT[mode]}">${ALERT_ICON[mode]}</button>
+          ${alertSelects(key)}
           <button class="btn-choice ${ttsOn(key) ? 'selected' : ''}" data-ttsch="${key}">${ttsOn(key) ? '🔊 Voix' : '🔇 Voix'}</button>
         </div>`;
       }).join('') || '<p class="hint">Canaux indisponibles hors ligne.</p>'}
         <div class="mc-row">
           <span class="mc-move"></span>
           <span class="set-name">✉ Directs et pings <small>(messages qui me visent)</small></span>
-          <button class="btn-choice" data-ping="${NEXT_ALERT[prefs.ping]}">${ALERT_ICON[prefs.ping]}</button>
+          ${alertSelects('ping')}
         </div>
       </div>
       <h3 class="set-sub">Onglets visibles dans l'écran Canaux</h3>
@@ -141,11 +146,12 @@ export async function renderSettings(main, player, onLeft) {
     setPref('order', ids);
     keep();
   }));
-  $$('[data-alert]', main).forEach((b) => b.addEventListener('click', () => {
-    setPref('alerts', { ...getPrefs().alerts, [b.dataset.alert]: b.dataset.value });
-    keep();
+  // Sonnerie / vibration : enregistrées et jouées aussitôt pour essai
+  $$('[data-alert]', main).forEach((sel) => sel.addEventListener('change', () => {
+    const patch = { [sel.dataset.kind]: sel.value };
+    setAlertConf(sel.dataset.alert, patch);
+    preview(patch);
   }));
-  $$('[data-ping]', main).forEach((b) => b.addEventListener('click', () => { setPref('ping', b.dataset.ping); keep(); }));
   $$('[data-sound]', main).forEach((b) => b.addEventListener('click', () => { unlockAudio(); SOUNDS[b.dataset.sound](); }));
   $$('[data-ttsch]', main).forEach((el) => el.addEventListener('click', () => {
     navigator.vibrate?.(15);

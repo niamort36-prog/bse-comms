@@ -5,8 +5,8 @@ import { getPlayer } from './session.js';
 const DEFAULTS = {
   order: [],          // ids de canaux dans l'ordre choisi ('directs' inclus)
   hidden: [],         // ids de canaux masqués (ils reçoivent quand même)
-  alerts: {},         // clé de conversation → 'son' | 'vibration' | 'silence'
-  ping: 'son',        // alerte des pings (prioritaire sur le canal)
+  alerts: {},         // clé de conversation → { son, vib } (sonnerie et vibration, cf. alerts.js)
+  ping: { son: 'ping', vib: 'double' }, // directs et pings (prioritaire sur le canal)
   tts: 'off',         // off | pings | canaux | tout
   ttsChannels: [],    // canaux lus en mode « canaux »
   ttsRate: 1,         // vitesse de lecture
@@ -28,6 +28,38 @@ export function setPref(name, value) {
   const p = getPrefs();
   p[name] = value;
   localStorage.setItem(key(), JSON.stringify(p));
+}
+
+const DEFAULT_ALERT = { son: 'bip', vib: 'courte' };
+// Anciens réglages (un seul mode par canal) → sonnerie + vibration
+const LEGACY = {
+  son: (d) => d,
+  vibration: (d) => ({ son: 'aucun', vib: d.vib }),
+  silence: () => ({ son: 'aucun', vib: 'aucune' }),
+};
+
+/** Sonnerie et vibration d'une conversation ('c:<canal>') ou des directs / pings ('ping'). */
+export function alertConf(key) {
+  const p = getPrefs();
+  const def = key === 'ping' ? DEFAULTS.ping : DEFAULT_ALERT;
+  const v = key === 'ping' ? p.ping : p.alerts[key];
+  if (typeof v === 'string') return (LEGACY[v] ?? LEGACY.son)(def);
+  return { ...def, ...(v ?? {}) };
+}
+
+/** Modifie la sonnerie et/ou la vibration d'une conversation (ou 'ping'). */
+export function setAlertConf(key, patch) {
+  const conf = { ...alertConf(key), ...patch };
+  if (key === 'ping') setPref('ping', conf);
+  else setPref('alerts', { ...getPrefs().alerts, [key]: conf });
+  return conf;
+}
+
+/** Petit témoin d'onglet : 🔕 muet, 📳 vibration seule, rien sinon. */
+export function alertMark(key) {
+  const { son, vib } = alertConf(key);
+  if (son === 'aucun') return vib === 'aucune' ? '🔕' : '📳';
+  return '';
 }
 
 /** Trie et filtre les canaux selon les préférences (onglets). */
