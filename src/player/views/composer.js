@@ -47,7 +47,7 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
 
   // Raccourci Urgence : catégorie 5, diffusée à TOUTE la partie (toutes factions + ORGA)
   if (opts.urgence) {
-    const cat = engine.step([]).choices.find((c) => c.code === 5);
+    const cat = arbo.categories.find((c) => c.urgence);
     segs.push(engine.choice(engine.step([]), cat));
     target = { all: true };
   }
@@ -108,7 +108,7 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
   function manual(step) {
     if (step.etape === 'CATEGORIE') {
       // À l'étape 1, la saisie libre = catégorie 9 CUSTOM + texte
-      const custom = step.choices.find((c) => c.code === 9);
+      const custom = arbo.categories.find((c) => c.libre);
       freeTextModal('MESSAGE LIBRE', (text) => {
         segs.push(engine.choice(step, custom));
         push(engine.free(engine.step(segs), text));

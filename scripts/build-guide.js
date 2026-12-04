@@ -260,7 +260,7 @@ const html = `<!doctype html>
   <div class="flow"><span>DESTINATAIRE</span><b>→</b><span>CATÉGORIE</span><b>→</b><span>SUJET</span><b>→</b><span>INFORMATION</span><b>→</b><span>PRÉCISIONS (0 à n)</span><b>→</b><span>VALIDATION</span></div>
   <ul>
     <li><strong>Destinataire</strong> : le canal affiché est pré-sélectionné ; modifiable sur l'écran de validation.</li>
-    <li><strong>Catégorie</strong> : 1 SITREP (je suis) · 2 RENS (je vois) · 3 ORDRE (fais ceci) · 4 REQUÊTE (je demande) · 5 URGENCE (sécurité réelle) · 9 CUSTOM (texte libre).</li>
+    <li><strong>Catégorie</strong> : 1 SITREP (je suis) · 2 RENS (je vois) · 3 ORDRE (fais ceci) · 4 REQUÊTE (je demande). Message entièrement libre : bouton <strong>Saisie</strong> à cette étape. Urgence réelle : triangle rouge <strong>Urgence</strong> uniquement.</li>
     <li><strong>Sujet</strong> et <strong>Information</strong> : ce dont vous parlez.</li>
     <li><strong>Précisions</strong> : lieu, délai, nombre, direction, distance… Chacune peut être ignorée.</li>
   </ul>
@@ -492,7 +492,7 @@ const html = `<!doctype html>
     <dt>Puis-je écrire à l'autre faction ?</dt>
     <dd>Non, jamais : chaque faction est cloisonnée par le serveur. Seules les URGENCES sont visibles par l'organisation.</dd>
     <dt>Le mot que je cherche n'existe pas.</dt>
-    <dd>Touchez <strong>Saisie manuelle</strong> : vous tapez le mot pour cette étape. Pour un message entièrement libre, catégorie <strong>9. CUSTOM</strong>.</dd>
+    <dd>Touchez <strong>Saisie manuelle</strong> : vous tapez le mot pour cette étape. Pour un message entièrement libre, touchez <strong>Saisie</strong> dès l'étape Catégorie.</dd>
     <dt>Dois-je remplir toutes les étapes ?</dt>
     <dd>Non. <strong>Ignorer</strong> passe une étape, <strong>✓ Valider</strong> termine tout de suite. Un message court et juste vaut mieux qu'un message complet et tardif.</dd>
     <dt>La boussole tourne n'importe comment.</dt>

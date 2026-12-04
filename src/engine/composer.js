@@ -87,7 +87,9 @@ export function createEngine(arbo, ctx = {}) {
     // 1. Catégorie
     let seg = visit({
       etape: 'CATEGORIE', titre: 'CATÉGORIE', type: 'choix', canSkip: false, canFree: false,
-      choices: arbo.categories.map((c) => ({ code: c.code, bouton: c.bouton, texte: c.texte, aide: c.aide })),
+      // URGENCE (bouton triangle rouge) et CUSTOM (bouton Saisie) ne sont pas proposés à l'étape 1
+      choices: arbo.categories.filter((c) => !c.urgence && !c.libre)
+        .map((c) => ({ code: c.code, bouton: c.bouton, texte: c.texte, aide: c.aide })),
     });
     if (!seg) return steps;
     const cat = arbo.categories.find((c) => String(c.code) === seg.code);

@@ -27,7 +27,9 @@ function compose(...actions) {
     else if (typeof a === 'object' && 'heure' in a) segs.push(engine.heure(step, ...a.heure));
     else if (typeof a === 'object' && 'libre' in a) segs.push(engine.free(step, a.libre));
     else {
-      const choice = step.choices.find((c) => c.bouton === a);
+      // URGENCE / CUSTOM : hors de l'étape 1 (bouton Urgence, bouton Saisie)
+      const choice = step.choices.find((c) => c.bouton === a)
+        ?? (step.etape === 'CATEGORIE' ? arbo.categories.find((c) => c.bouton === a) : null);
       if (!choice) throw new Error(`Bouton « ${a} » absent de l'étape ${step.titre} : ${step.choices.map((c) => c.bouton)}`);
       segs.push(engine.choice(step, choice));
     }
@@ -57,6 +59,10 @@ describe('arbo.json (arborescence v1.0, fichier Excel)', () => {
     const { errors } = validateArbo(bad);
     expect(errors.some((e) => e.includes('9 choix'))).toBe(true);
     expect(errors.some((e) => e.includes('INEXISTANTE'))).toBe(true);
+  });
+
+  it('étape 1 : les 4 catégories seulement (URGENCE = bouton Urgence, CUSTOM = bouton Saisie)', () => {
+    expect(engine.step([]).choices.map((c) => c.bouton)).toEqual(['SITREP', 'RENS', 'ORDRE', 'REQUÊTE']);
   });
 
   it('les 4 catégories du fichier, puis URGENCE et CUSTOM', () => {
