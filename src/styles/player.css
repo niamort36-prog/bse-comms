@@ -677,17 +677,25 @@
 .pt-side .btn-choice { min-height: 48px; font-size: 17px; padding: 4px 8px; }
 .pt-label { font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); font-size: 14px; margin-top: 4px; }
 .pt-side { min-width: 0; }
-.pt-select {
-  width: 100%; max-width: 100%; box-sizing: border-box; min-width: 0;
-  font-size: 16px; padding: 8px; background: #111; color: #fff; border: 1px solid #555; border-radius: 6px;
-  text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
+/* Menus déroulants maison : le texte passe à la ligne, jamais coupé */
+.pt-dd { position: relative; width: 100%; min-width: 0; flex-shrink: 0; }
+.pt-dd-btn, .pt-dd-opt {
+  display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; text-align: left;
+  font: inherit; font-size: 17px; line-height: 1.25; color: #fff; white-space: normal; overflow-wrap: anywhere;
 }
-.pt-radios { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.pt-radios .btn-choice {
-  min-height: 52px; font-size: 15px; line-height: 1.15; padding: 4px 6px;
-  white-space: normal; overflow-wrap: anywhere; letter-spacing: .02em;
+.pt-dd-btn { min-height: 48px; padding: 8px 10px; background: #111; border: 1px solid #555; border-radius: 6px; cursor: pointer; }
+.pt-dd.open .pt-dd-btn { border-color: var(--gold); }
+.pt-dd-val { flex: 1; min-width: 0; }
+.pt-dd-caret { flex-shrink: 0; color: var(--gold); font-size: 18px; }
+.pt-dd-list {
+  position: absolute; z-index: 1000; left: 0; right: 0; top: calc(100% + 4px);
+  max-height: 50vh; overflow-y: auto; background: #161616; border: 1px solid var(--gold); border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .6);
 }
-.pt-radios .btn-choice small { font-size: 11px; opacity: .75; }
+.pt-dd-list[hidden] { display: none; }
+.pt-dd-opt { min-height: 46px; padding: 8px 10px; background: none; border: 0; border-bottom: 1px solid #2a2a2a; cursor: pointer; }
+.pt-dd-opt.selected { color: var(--gold-light, #f2c230); font-weight: 700; }
+.pt-dd-opt:active { background: #2a2a2a; }
 .pt-antinfo { font-size: 13px; margin: 0; }
 .pt-check { display: flex; align-items: center; gap: 8px; font-size: 16px; }
 .pt-check input { width: 24px; height: 24px; accent-color: var(--act-ok); }

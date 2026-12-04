@@ -10,6 +10,42 @@ const BANDES = [['VHF 145', 145], ['UHF 446', 446]];
 let state = { radio: 'uv5r', niveau: null, mhz: 446, antenne: 'origine', contrepoids: false };
 const dbi = (v) => `${v > 0 ? '+' : ''}${String(v).replace('.', ',')} dBi`;
 
+/**
+ * Menu déroulant maison : le libellé choisi et les options passent à la ligne au lieu d'être coupés
+ * (le <select> natif tronque les noms longs sur téléphone).
+ */
+function dropdownHtml(id, items) {
+  return `<div class="pt-dd" id="${id}">
+    <button type="button" class="pt-dd-btn" aria-haspopup="listbox" aria-expanded="false"><span class="pt-dd-val"></span><span class="pt-dd-caret">▾</span></button>
+    <div class="pt-dd-list" role="listbox" hidden>${items.map((it) => `<button type="button" role="option" class="pt-dd-opt" data-v="${esc(it.value)}">${esc(it.label)}</button>`).join('')}</div>
+  </div>`;
+}
+
+function bindDropdown(root, onPick) {
+  const btn = $('.pt-dd-btn', root);
+  const list = $('.pt-dd-list', root);
+  const open = (on) => { list.hidden = !on; btn.setAttribute('aria-expanded', String(on)); root.classList.toggle('open', on); };
+  btn.addEventListener('click', () => {
+    const on = list.hidden;
+    $$('.pt-dd.open').forEach((d) => d !== root && $('.pt-dd-btn', d).click()); // un seul ouvert
+    open(on);
+    if (on) $('.pt-dd-opt.selected', list)?.scrollIntoView({ block: 'nearest' });
+  });
+  list.addEventListener('click', (e) => {
+    const o = e.target.closest('.pt-dd-opt');
+    if (!o) return;
+    navigator.vibrate?.(10);
+    open(false);
+    onPick(o.dataset.v);
+  });
+  return {
+    set(v) {
+      $$('.pt-dd-opt', list).forEach((o) => o.classList.toggle('selected', o.dataset.v === v));
+      $('.pt-dd-val', root).textContent = $(`.pt-dd-opt[data-v="${v}"]`, list)?.textContent ?? '';
+    },
+  };
+}
+
 export function renderPortee(main) {
   const radios = RADIOS.filter((r) => SPECS[r.id]);
   main.innerHTML = `
@@ -20,10 +56,9 @@ export function renderPortee(main) {
         <button class="btn-choice pt-gps" id="pt-gps">📍 ME LOCALISER</button>
         <p class="hint" id="pt-pos">…ou touchez la carte pour placer l'émetteur.</p>
         <div class="pt-label">Radio</div>
-        <div class="pt-radios" id="pt-radio">${radios.map((r) => `<button class="btn-choice" data-radio="${r.id}">
-          <small>${esc(r.marque)}</small>${esc(r.nom)}</button>`).join('')}</div>
+        ${dropdownHtml('pt-radio', radios.map((r) => ({ value: r.id, label: `${r.marque} ${r.nom}` })))}
         <div class="pt-label">Antenne (sur les deux postes)</div>
-        <select class="pt-select" id="pt-ant">${ANTENNES.map((a) => `<option value="${a.id}">${esc(a.nom)}</option>`).join('')}</select>
+        ${dropdownHtml('pt-ant', ANTENNES.map((a) => ({ value: a.id, label: a.nom })))}
         <p class="hint pt-antinfo" id="pt-antinfo"></p>
         <label class="pt-check"><input type="checkbox" id="pt-cp"> Contrepoids (« tiger tail »)</label>
         <div class="pt-label">Puissance</div>
@@ -55,8 +90,8 @@ export function renderPortee(main) {
   let busy = false;
   const msg = $('#pt-msg', main);
   const go = $('#pt-go', main);
-  const antSel = $('#pt-ant', main);
-  antSel.value = state.antenne;
+  const radioDd = bindDropdown($('#pt-radio', main), (v) => { state.radio = v; drawPower(); });
+  const antDd = bindDropdown($('#pt-ant', main), (v) => { state.antenne = v; drawPower(); });
   $('#pt-cp', main).checked = state.contrepoids;
 
   const place = (lat, lon, zoom) => {
@@ -86,16 +121,12 @@ export function renderPortee(main) {
     $('#pt-pw', main).innerHTML = nv.map((n) => `<button class="btn-choice ${n === state.niveau ? 'selected' : ''}" data-pw="${n}">
       ${n}<small>${String(watts(state.radio, n, state.mhz)).replace('.', ',')} W</small></button>`).join('');
     $$('[data-mhz]', main).forEach((b) => b.classList.toggle('selected', Number(b.dataset.mhz) === state.mhz));
-    $$('[data-radio]', main).forEach((b) => b.classList.toggle('selected', b.dataset.radio === state.radio));
+    radioDd.set(state.radio);
+    antDd.set(state.antenne);
     const a = antenne(state.radio, state.antenne);
     $('#pt-antinfo', main).textContent = `Gain réel estimé : VHF ${dbi(a.vhf)} · UHF ${dbi(a.uhf)} · ${a.cm} cm`
       + (a.annonce ? ` (annoncé ${a.annonce})` : '');
   };
-  $('#pt-radio', main).addEventListener('click', (e) => {
-    const b = e.target.closest('[data-radio]');
-    if (b) { state.radio = b.dataset.radio; drawPower(); }
-  });
-  antSel.addEventListener('change', () => { state.antenne = antSel.value; drawPower(); });
   $('#pt-cp', main).addEventListener('change', (e) => { state.contrepoids = e.target.checked; });
   $('#pt-pw', main).addEventListener('click', (e) => {
     const b = e.target.closest('[data-pw]');
