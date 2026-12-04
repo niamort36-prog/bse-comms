@@ -7,13 +7,13 @@ const at = (r, a, d) => r.loss[a * r.n + Math.round(d / r.pas) - 1];
 describe('portée théorique', () => {
   it('chaque radio du Docu a ses caractéristiques', () => {
     for (const r of RADIOS) expect(SPECS[r.id], r.id).toBeTruthy();
-    expect(watts('hd1', 'High', 446)).toBe(8);
-    expect(watts('hd1', 'High', 145)).toBe(10);
+    expect(watts('uv5r', 'High', 446)).toBe(3);
+    expect(watts('uv5r', 'High', 145)).toBe(4.3);
   });
 
-  it('terrain plat : sol plan à 2 rayons, portée de quelques km pour 4 W', () => {
+  it('terrain plat : sol plan à 2 rayons, portée de quelques km pour 3 W', () => {
     const r = computeLoss({ elev: () => 100, mhz: 446, rayon: 10000, az: 4 });
-    const [fiable, limite] = budget(4, 446, -121);
+    const [fiable, limite] = budget(3, 446, -118);
     expect(at(r, 0, 1000)).toBeLessThan(fiable);
     expect(at(r, 0, 10000)).toBeGreaterThan(limite);
     expect(at(r, 0, 2000) - at(r, 0, 1000)).toBeCloseTo(12.5, 0); // 40 log 2 + un peu de courbure terrestre
@@ -31,7 +31,22 @@ describe('portée théorique', () => {
     const r1 = computeLoss({ elev: () => 0, clutter: () => 1, mhz: 446, rayon: 3000, az: 4 });
     const delta = at(r1, 0, 3000) - at(r0, 0, 3000);
     expect(delta).toBeGreaterThan(20);
-    expect(delta).toBeLessThanOrEqual(25.01);
+    expect(delta).toBeLessThanOrEqual(32.01);
+  });
+
+  it('UV-5R High en UHF sur le gilet : ~2-4 km en terrain plat dégagé, < 1,2 km en forêt', () => {
+    const portee = (clutter) => {
+      const r = computeLoss({ elev: () => 0, clutter, mhz: 446, rayon: 6000, az: 1 });
+      const [, limite] = budget(watts('uv5r', 'High', 446), 446, SPECS.uv5r.sens);
+      let j = 0;
+      while (j < r.n && r.loss[j] <= limite) j++;
+      return j * r.pas;
+    };
+    expect(portee(() => 0)).toBeGreaterThan(1500);
+    expect(portee(() => 0)).toBeLessThan(4000);
+    expect(portee(() => 1)).toBeGreaterThan(300);
+    expect(portee(() => 1)).toBeLessThan(1200);
+    expect(portee(() => 2)).toBeLessThan(1200);
   });
 
   it('J(ν) : 6 dB en rasant, 0 bien dégagé', () => {

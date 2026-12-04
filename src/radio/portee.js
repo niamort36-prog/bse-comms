@@ -5,33 +5,47 @@
 //   - diffraction par le relief : méthode de Bullington (arête équivalente, J(ν) UIT-R P.526),
 //     courbure terrestre k = 4/3 ;
 //   - végétation / ville traversées : affaiblissement exponentiel saturant (inspiré UIT-R P.833).
-// Bilan : P émise + gains − pertes (corps, câble) − affaiblissement ≥ sensibilité (+ marge).
-// Les deux postes sont supposés identiques, tenus à 1,65 m.
+// Bilan : P émise + gains d'antenne − pertes du corps − affaiblissement ≥ sensibilité utile (+ marge).
+// Cas airsoft : deux postes identiques portés sur le gilet, antenne d'origine, antenne à 1,65 m.
 
-/** Caractéristiques indicatives des radios du Docu (constructeur / mesures courantes). */
+/**
+ * Caractéristiques des radios du Docu, par bande : puissance RÉELLE en W (mesures publiées quand elles
+ * existent, sinon annonce constructeur réduite d'environ 1/3, les annonces chinoises étant optimistes)
+ * et sensibilité UTILE en dBm (voix compréhensible ≈ 20 dB SINAD, environ 6 dB au-dessus des 12 dB SINAD
+ * des fiches techniques).
+ */
 export const SPECS = {
-  uv5r: { puissances: { High: 4, Low: 1 }, sens: -121 },
-  dm32: { puissances: { High: 5, Middle: 2.5, Low: 1 }, sens: -120 },
-  ar152: { puissances: { High: 10, Middle: 5, Low: 1 }, sens: -121 },
-  prc152: { puissances: { HIGH: 5, MID: 2, LOW: 0.5 }, sens: -120 },
-  prc117: { puissances: { HIGH: 20, LOW: 5 }, sens: -120 },
-  hd1: { puissances: { High: 10, Middle: 5, Low: 1 }, uhf: { High: 8, Middle: 4, Low: 1 }, sens: -120 },
+  // ARRL / VA6LM : 4,3 / 1,6 W en VHF, 3,0 / 1,0 W en UHF ; 0,14 µV à 12 dB SINAD
+  uv5r: { vhf: { High: 4.3, Low: 1.6 }, uhf: { High: 3, Low: 1 }, sens: -118 },
+  // Annoncé 10 / 4 / 1 W ; mesuré (miklor) ≈ 7,6 / 4,7 / 3,1 W VHF, 7,1 / 4,5 / 3,0 W UHF
+  dm32: { vhf: { High: 7.6, Middle: 4.7, Low: 3.1 }, uhf: { High: 7.1, Middle: 4.5, Low: 3 }, sens: -117 },
+  // Annoncé 10-15 W ; mesuré 6 à 7 W en haute, 5 W moyenne (spartanat), 1 W basse
+  ar152: { vhf: { High: 6.5, Middle: 5, Low: 1 }, uhf: { High: 6.5, Middle: 5, Low: 1 }, sens: -117 },
+  // Annoncé 10 (« 15 ») / 5 / 1 W, aucune mesure publiée : ≈ 2/3 de l'annonce
+  prc152: { vhf: { HIGH: 6.5, MID: 3.5, LOW: 1 }, uhf: { HIGH: 6.5, MID: 3.5, LOW: 1 }, sens: -117 },
+  // Annoncé 5-20 W, aucune mesure publiée : ≈ 2/3 de l'annonce
+  prc117: { vhf: { HIGH: 13, LOW: 3.5 }, uhf: { HIGH: 13, LOW: 3.5 }, sens: -117 },
+  // Annoncé 10 / 5 / 1 W VHF, 8 / 4 / 1 W UHF ; mesuré ≈ 8,2 / 3,5 / 1 W ; −116 dBm à 20 dB SINAD
+  hd1: { vhf: { High: 8.2, Middle: 3.5, Low: 1 }, uhf: { High: 8, Middle: 3.5, Low: 1 }, sens: -116 },
 };
 
-/** Puissance (W) d'un niveau selon la fréquence (certaines radios émettent moins en UHF). */
+/** Puissance réelle (W) d'un niveau sur la bande utilisée. */
 export function watts(id, niveau, mhz) {
-  const s = SPECS[id];
-  return (mhz >= 300 && s.uhf?.[niveau]) || s.puissances[niveau];
+  return SPECS[id][mhz >= 300 ? 'uhf' : 'vhf'][niveau];
 }
 
-export const HAUTEUR = 1.65; // m, antenne tenue à hauteur d'épaule / de tête
+/** Niveaux de puissance d'une radio. */
+export const niveaux = (id) => Object.keys(SPECS[id].vhf);
+
+export const HAUTEUR = 1.65; // m, hauteur d'antenne moyenne
 const R_TERRE = 6371000;
 const K = 4 / 3;
-const PERTES = 6; // dB : corps de l'opérateur + antenne « boudin » (≈ 3 dB de chaque côté)
 export const MARGE = 10; // dB au-dessus de la sensibilité = liaison fiable
 
-/** Gain d'antenne d'origine (dBi) : antenne courte, moins efficace en VHF. */
-const gainAntenne = (mhz) => (mhz < 300 ? -3 : 0);
+/** Antenne courte d'origine (dBi) : très médiocre en VHF (λ/4 raccourci), un peu moins en UHF. */
+const gainAntenne = (mhz) => (mhz < 300 ? -8 : -4);
+/** Radio sur le gilet : le corps absorbe et masque l'antenne (dB, de chaque côté). */
+const perteCorps = (mhz) => (mhz < 300 ? 5 : 6);
 
 /** Affaiblissement de diffraction d'une arête J(ν) (UIT-R P.526), dB. */
 export function knifeEdge(v) {
@@ -42,15 +56,16 @@ export function knifeEdge(v) {
 /** Végétation / bâti traversés (m) → dB, saturant à Am (l'onde passe au-dessus). */
 function clutterLoss(mForet, mVille, mhz) {
   const uhf = mhz >= 300;
-  const foret = (uhf ? 25 : 18) * (1 - Math.exp((-(uhf ? 0.2 : 0.08) * mForet) / (uhf ? 25 : 18)));
-  const ville = (uhf ? 30 : 22) * (1 - Math.exp((-(uhf ? 0.12 : 0.06) * mVille) / (uhf ? 30 : 22)));
+  // Antennes à hauteur d'homme, sous la canopée / entre les murs : plafonds élevés
+  const foret = (uhf ? 32 : 24) * (1 - Math.exp((-(uhf ? 0.12 : 0.06) * mForet) / (uhf ? 32 : 24)));
+  const ville = (uhf ? 35 : 28) * (1 - Math.exp((-(uhf ? 0.15 : 0.1) * mVille) / (uhf ? 35 : 28)));
   return foret + ville;
 }
 
 /** Affaiblissement maximal admissible (dB) : [fiable, limite]. */
 export function budget(w, mhz, sens) {
   const pDbm = 10 * Math.log10(w * 1000);
-  const max = pDbm + 2 * gainAntenne(mhz) - PERTES - sens;
+  const max = pDbm + 2 * (gainAntenne(mhz) - perteCorps(mhz)) - sens;
   return [max - MARGE, max];
 }
 

@@ -4,7 +4,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { $, $$, esc } from '../../lib/dom.js';
 import { RADIOS } from '../../radio/models/index.js';
-import { SPECS, watts, budget, computeLoss, loadElevation, loadClutter, projector, HAUTEUR } from '../../radio/portee.js';
+import { SPECS, niveaux, watts, budget, computeLoss, loadElevation, loadClutter, projector, HAUTEUR } from '../../radio/portee.js';
 
 const BANDES = [['VHF 145', 145], ['UHF 446', 446]];
 let state = { radio: 'uv5r', niveau: null, mhz: 446 };
@@ -27,8 +27,8 @@ export function renderPortee(main) {
         <button class="btn-choice pt-go" id="pt-go" disabled>CALCULER LA PORTÉE</button>
         <p class="hint" id="pt-msg"></p>
         <div class="pt-legend"><span class="pt-ok"></span>Liaison fiable <span class="pt-lim"></span>Limite</div>
-        <p class="hint pt-note">Théorique : postes identiques tenus à ${String(HAUTEUR).replace('.', ',')} m, relief ~30 m,
-          forêts et villes OpenStreetMap. Bâtiments, météo, antenne et corps changent beaucoup la réalité.</p>
+        <p class="hint pt-note">Théorique : postes identiques portés sur le gilet (antenne d’origine, ${String(HAUTEUR).replace('.', ',')} m), puissances réelles mesurées,
+          relief ~30 m, forêts et villes OpenStreetMap. Une antenne longue ou un poste en hauteur porte bien plus loin.</p>
         <a class="act act-back pt-back" href="#/docu">← Docu</a>
       </div>
     </div>`;
@@ -74,9 +74,9 @@ export function renderPortee(main) {
   });
 
   const drawPower = () => {
-    const niveaux = Object.keys(SPECS[state.radio].puissances);
-    if (!niveaux.includes(state.niveau)) state.niveau = niveaux[0];
-    $('#pt-pw', main).innerHTML = niveaux.map((n) => `<button class="btn-choice ${n === state.niveau ? 'selected' : ''}" data-pw="${n}">
+    const nv = niveaux(state.radio);
+    if (!nv.includes(state.niveau)) state.niveau = nv[0];
+    $('#pt-pw', main).innerHTML = nv.map((n) => `<button class="btn-choice ${n === state.niveau ? 'selected' : ''}" data-pw="${n}">
       ${n}<small>${String(watts(state.radio, n, state.mhz)).replace('.', ',')} W</small></button>`).join('');
     $$('[data-mhz]', main).forEach((b) => b.classList.toggle('selected', Number(b.dataset.mhz) === state.mhz));
   };
