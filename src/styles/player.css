@@ -601,3 +601,18 @@
 @media (max-height: 360px) {
   .rm-thumb, .rm-thumb svg { height: 44px; }
 }
+
+/* ================= Portrait téléphone : corrections d'affichage ================= */
+.guide-link { flex-shrink: 0; text-align: center; }
+@media (orientation: portrait) and (max-width: 700px) {
+  /* Barre du bas : toujours complète (pas de mode réduit), sans bouton « « » */
+  .sidebar .side-toggle { display: none; }
+  .app.side-mini .sidebar { flex-basis: auto; padding: 6px 4px; justify-content: space-around; }
+  .app.side-mini .sidebar img.logo, .app.side-mini .sidebar button[data-nav]:not(.urgence) { display: flex; }
+  .app.side-mini .sidebar button span { display: inline; }
+  .app.side-mini .sidebar button { width: 60px; min-height: 56px; }
+  .app.side-mini .link-indicator { font-size: 12px; }
+  /* Bouton Message : dans le flux au-dessus du fil, il ne masque plus les messages */
+  .btn-message.win-write { position: static; align-self: flex-end; flex: none; margin: 6px 8px 0; }
+  .main { padding: 10px; }
+}

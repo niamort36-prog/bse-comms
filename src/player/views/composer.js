@@ -182,8 +182,8 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
         + `<button class="act act-manual" data-act="link" ${target && !target.all ? '' : 'disabled'}><span class="ico">🔗</span><span class="lbl">+ Lié</span></button>`
         + `<button class="act act-ok act-send" data-act="send" ${target ? '' : 'disabled'}>ENVOYER ✓</button>`;
     } else {
-      abar.innerHTML = btn('act-manual', 'manual', '9. Saisie', '⌨', mode === 'step' && !sub && (step?.canFree || step?.etape === 'CATEGORIE'))
-        + btn('act-skip', 'skip', '0. Ignorer', '⏭', mode === 'step' && step?.canSkip && !sub)
+      abar.innerHTML = btn('act-manual', 'manual', 'Saisie', '⌨', mode === 'step' && !sub && (step?.canFree || step?.etape === 'CATEGORIE'))
+        + btn('act-skip', 'skip', 'Ignorer', '⏭', mode === 'step' && step?.canSkip && !sub)
         + btn('act-back', 'back', 'Retour', '←', segs.length > 0 || sub || mode !== 'step')
         + btn('act-cancel', 'cancel', 'Annuler', '✖', true)
         + btn('act-ok', 'ok', 'Valider', '✓', mode === 'step' && Boolean(hasInfo));

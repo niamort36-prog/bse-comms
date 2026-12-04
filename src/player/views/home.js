@@ -11,8 +11,8 @@ export function renderDocu(main) {
     <div style="font-size:20px;line-height:1.5">
       <p><strong>CANAUX</strong> : lire les messages de vos canaux ; bouton jaune « Message… » pour écrire sur le canal affiché.</p>
       <p><strong>COMPOSER</strong> : touchez les gros boutons étape par étape (6 à 8 touches).
-        <span style="color:var(--act-manual)">9 = saisie libre</span> ·
-        0 = ignorer l'étape ·
+        <span style="color:var(--act-manual)">Saisie = texte libre</span> ·
+        Ignorer = passer l'étape ·
         <span style="color:var(--act-back)">Retour</span> ·
         <span style="color:var(--act-cancel)">Annuler</span> ·
         <span style="color:var(--act-ok)">Valider</span>.</p>
