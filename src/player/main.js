@@ -101,9 +101,12 @@ async function route() {
     return highlight(null, renderJoin(main, params.get('code').toUpperCase(), onJoined));
   }
   // Docu (guide PDF, réglages radio) : accessible sans avoir rejoint de partie
-  if (!player && (name === 'docu' || name === 'radio')) {
-    return highlight('docu', name === 'docu' ? renderDocu(main) : renderRadio(main));
-  }
+  const docuViews = {
+    docu: () => renderDocu(main),
+    radio: () => renderRadio(main),
+    portee: () => import('./views/portee.js').then((m) => m.renderPortee(main)), // carte chargée à la demande
+  };
+  if (!player && docuViews[name]) return highlight('docu', docuViews[name]());
   if (!player) {
     return highlight(null, renderScan(main));
   }
@@ -130,13 +133,12 @@ async function route() {
   const views = {
     canaux: () => renderCanaux(main, player),
     reglages: () => renderSettings(main, player, onLeft),
-    docu: () => renderDocu(main),
-    radio: () => renderRadio(main),
+    ...docuViews,
     composer: () => renderComposer(main, player),
     urgence: () => renderComposer(main, player, { urgence: true }),
   };
   const view = views[name] ? name : 'canaux';
-  highlight(view === 'composer' ? 'canaux' : view === 'radio' ? 'docu' : view, views[view]());
+  highlight(view === 'composer' ? 'canaux' : ['radio', 'portee'].includes(view) ? 'docu' : view, views[view]());
 }
 
 function highlight(active) {
