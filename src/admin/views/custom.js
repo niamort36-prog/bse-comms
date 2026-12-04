@@ -1,4 +1,4 @@
-// Onglet « Custom » : vocabulaire spécifique à la partie (lieux, objectifs, VIP, objets).
+// Onglet « Custom » : vocabulaire spécifique à la partie (POI, unités, VIP, objets).
 // Ces entrées s'injectent dans l'arborescence des joueurs, avant les choix génériques.
 import { $, $$, esc, attempt, modal, formData } from '../../lib/dom.js';
 import { LIBRARY_TYPES, LIBRARY_BRANCHES, libraryCode } from '../../lib/library.js';
@@ -11,7 +11,9 @@ export function renderCustom(root, data, reload) {
 
   root.innerHTML = `
     <div class="row">
-      <p class="hint" style="flex:1">Noms propres à la partie, proposés en premier dans le composeur des joueurs.
+      <p class="hint" style="flex:1">Noms propres à la partie, proposés dans le composeur des joueurs :
+        les <strong>POI</strong> (lieux, objectifs) dans les écrans « Liste POI », les <strong>unités</strong> dans les écrans « Liste UNIT »
+        (sans unité Custom, les joueurs voient les escouades de leur faction).
         Au-delà de 8 boutons, le joueur dispose d'un bouton « Suite ».</p>
       <button class="btn btn-ok" id="add-entry">+ Nouvelle entrée</button>
     </div>

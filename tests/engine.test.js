@@ -147,6 +147,21 @@ describe('règles du moteur', () => {
     expect(r).toMatchObject({ category: 5, code: '5-1-GC4', text: 'BLESSÉ RÉEL, C4.', done: true });
   });
 
+  it('listes UNIT et POI : vocabulaire Custom de l’ORGA (escouades si aucune unité Custom)', () => {
+    const lib = [...library, { type: 'unite', num: 1, label: 'SECTION ROUGE', text: 'Section Rouge', grid: null, branches: null }];
+    const e2 = createEngine(arbo, { library: lib, squads });
+    const segs = [];
+    for (const b of ['REQUÊTE', 'COMBAT / APPUI', 'HALTE AU FEU']) {
+      const st = e2.step(segs);
+      segs.push(e2.choice(st, (st.choices.find((c) => c.bouton === b) ?? arbo.categories.find((c) => c.bouton === b))));
+    }
+    const st = e2.step(segs);
+    expect(st.choices.map((c) => c.bouton)).toEqual(['SECTION ROUGE']);
+    segs.push(e2.choice(st, st.choices[0]));
+    expect(e2.render(segs)).toMatchObject({ code: '4-4-3-U01', text: "Je demande à l'unité Section Rouge de cesser le feu." });
+    expect(engine.step(compose('ORDRE', 'OBJECTIF', 'AVANCER / PROGRESSER', 'POI OP')).choices.map((c) => c.bouton)).toEqual(['BOOZE BAR']);
+  });
+
   it('MARSHAL : catégorie 7 cachée, sans priorité urgente', () => {
     const urg = arbo.categories.find((c) => c.urgence);
     expect(urg.choix.filter((c) => c.marshal).map((c) => c.code)).toEqual([5, 6]);

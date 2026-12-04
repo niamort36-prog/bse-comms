@@ -56,7 +56,8 @@ export function createEngine(arbo, ctx = {}) {
   /** Choix dynamiques : vocabulaire Custom de la partie ou escouades. */
   function dynamicChoices(name, prefix) {
     if (!name) return [];
-    if (name === 'UNITE') {
+    // UNITÉ : unités Custom créées par l'ORGA ; à défaut, les escouades de la faction
+    if (name === 'UNITE' && !library.some((e) => (e.branches ?? LIBRARY_TYPES[e.type]?.branches ?? []).includes('UNITE'))) {
       return squads.map((s, i) => ({ code: `U${i + 1}`, bouton: s.name.toUpperCase(), texte: s.name, dynamique: true }));
     }
     return library
