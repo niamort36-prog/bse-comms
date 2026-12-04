@@ -320,7 +320,7 @@ function renderAgain(main, store) {
   drawBar(main, store);
 }
 
-const CAT_CLASS = { 1: 'sitrep', 2: 'rens', 3: 'ordre', 4: 'requete', 5: 'urgence', 6: 'reponse', 9: 'custom' };
+const CAT_CLASS = { 1: 'sitrep', 2: 'rens', 3: 'ordre', 4: 'requete', 5: 'urgence', 6: 'reponse', 7: 'marshal', 9: 'custom' };
 
 /** Une carte de message. `withDest` : afficher le destinataire (vue mélangée des directs). */
 function card(m, store, { withDest = true } = {}) {

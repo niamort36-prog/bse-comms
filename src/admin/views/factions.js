@@ -2,7 +2,7 @@
 import { $, $$, esc, attempt, modal, formData } from '../../lib/dom.js';
 import * as api from '../api.js';
 
-const TYPE_LABELS = { faction: 'Toute la faction', squad: 'Escouade', extra: 'Supplémentaire', orga: 'ORGA' };
+const TYPE_LABELS = { faction: 'Toute la faction', squad: 'Escouade', extra: 'Supplémentaire', orga: 'ORGA', marshal: 'MARSHAL (toutes factions)' };
 
 export function renderFactions(root, data, reload) {
   const { game, factions, squads, channels, members, players } = data;
@@ -11,7 +11,8 @@ export function renderFactions(root, data, reload) {
   root.innerHTML = `
     <div class="row">
       <p class="hint" style="flex:1">Canal <strong>${esc(orga?.name || 'ORGA')}</strong> global (organisateurs + marshals) :
-        reçoit en copie toutes les URGENCES.</p>
+        reçoit en copie toutes les URGENCES. Canal <strong>MARSHAL</strong> commun à toutes les factions :
+        « Besoin d'un marshal » et « Problème matériel HRP », sans alerte rouge.</p>
       <button class="btn btn-ok" id="add-faction">+ Nouvelle faction</button>
     </div>
     ${factions.length ? '' : '<p class="hint">Aucune faction. Commencez par en créer une.</p>'}

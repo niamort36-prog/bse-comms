@@ -1988,6 +1988,34 @@
     {
      "code": 5,
      "bouton": "BESOIN D'UN MARSHAL",
+     "texte": "Besoin d'un marshal",
+     "marshal": true
+    },
+    {
+     "code": 6,
+     "bouton": "PROBLÈME MATÉRIEL HRP",
+     "texte": "Problème matériel HRP",
+     "marshal": true
+    }
+   ],
+   "suite": [
+    {
+     "liste": "LIEU",
+     "prefixe": "",
+     "jonction": ", "
+    }
+   ]
+  },
+  {
+   "code": 7,
+   "bouton": "MARSHAL",
+   "texte": "MARSHAL",
+   "aide": "HRP — canal Marshal, sans alerte",
+   "cache": true,
+   "choix": [
+    {
+     "code": 5,
+     "bouton": "BESOIN D'UN MARSHAL",
      "texte": "Besoin d'un marshal"
     },
     {
@@ -2023,7 +2051,8 @@
      2,
      5,
      6,
-     9
+     9,
+     7
     ],
     "choix": [
      {

@@ -53,6 +53,19 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
   }
   if (!target) mode = 'dest';
 
+  // Urgence « Besoin d'un marshal » / « Problème matériel HRP » : catégorie 7 MARSHAL,
+  // envoyée dans le canal MARSHAL commun à toutes les factions, sans alerte rouge.
+  const marshalCat = arbo.categories.find((c) => c.code === 7);
+  const marshalChannel = store.channels.find((c) => c.type === 'marshal');
+  const isMarshal = () => segs[0]?.code === '7';
+  function toMarshal(choice) {
+    const cat0 = engine.step([]);
+    segs.length = 0;
+    segs.push(engine.choice(cat0, marshalCat));
+    target = { channelId: marshalChannel.id };
+    push(engine.choice(engine.step(segs), marshalCat.choix.find((c) => c.code === choice.code)));
+  }
+
   const targetLabel = () => {
     if (!target) return '—';
     if (target.all) return 'TOUS';
@@ -94,6 +107,12 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
       if (!engine.step(segs)) segs.pop(); // message complet : on revient sur la dernière étape
     } else if (target?.all && segs.length <= 1) return exit(); // urgence : pas d'autre catégorie
     else segs.pop();
+    // Retour depuis un choix MARSHAL : on revient à l'écran URGENCE
+    if (opts.urgence && isMarshal() && segs.length <= 1) {
+      segs.length = 0;
+      segs.push(engine.choice(engine.step([]), arbo.categories.find((c) => c.urgence)));
+      target = { all: true };
+    }
     page = 0;
     draw();
   }
@@ -219,6 +238,7 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
     $$('[data-i]', body).forEach((b) => b.addEventListener('click', () => {
       const c = all[Number(b.dataset.i)];
       if (c.grille) { tap(); sub = 'grid'; draw(); return; }
+      if (c.marshal && marshalCat && marshalChannel) { toMarshal(c); return; }
       push(engine.choice(step, c));
     }));
     $('[data-next]', body)?.addEventListener('click', () => { tap(); page = (page + 1) % pages; draw(); });
@@ -272,7 +292,9 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
     body.innerHTML = `
       <div class="validation">
         <div class="kv">Destinataire : <strong>${esc(targetLabel())}</strong>
-          ${target?.all ? '<span class="muted">(toutes les factions + ORGA)</span>' : '<button class="btn-mini" data-dest>Modifier</button>'}</div>
+          ${target?.all ? '<span class="muted">(toutes les factions + ORGA)</span>'
+            : isMarshal() ? '<span class="muted">(canal commun à toutes les factions, sans alerte)</span>'
+            : '<button class="btn-mini" data-dest>Modifier</button>'}</div>
         <div class="kv">Émetteur : <strong>${esc(player.callsign)}${esc(squad)}</strong> · ${formatTime(new Date().toISOString())}
           · Code <strong>[${esc(r.code)}]</strong></div>
         ${cat?.certitude ? `

@@ -660,3 +660,4 @@
 .dial[data-dial="h"] .dial-pt.on circle, .dial[data-dial="m"] .dial-pt.on circle { r: 9px; }
 .dial[data-dial="h"] .dial-pt.on .dial-lab, .dial[data-dial="m"] .dial-pt.on .dial-lab { fill: var(--gold-light, var(--text)); }
 .dial[data-dial="h"] .dial-val, .dial[data-dial="m"] .dial-val { font-size: 38px; }
+.cat-marshal { background: #d97818; color: #fff; }

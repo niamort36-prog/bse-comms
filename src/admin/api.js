@@ -35,7 +35,10 @@ export async function getGame(id) {
 /** Crée une partie avec son canal ORGA et son QR ORGA. */
 export async function createGame(fields) {
   const game = check(await supabase.from('games').insert(fields).select().single());
-  check(await supabase.from('channels').insert({ game_id: game.id, type: 'orga', name: 'ORGA' }));
+  check(await supabase.from('channels').insert([
+    { game_id: game.id, type: 'orga', name: 'ORGA' },
+    { game_id: game.id, type: 'marshal', name: 'MARSHAL' }, // commun à toutes les factions
+  ]));
   check(await supabase.from('join_codes').insert({ game_id: game.id, faction_id: null }));
   return game;
 }
@@ -71,7 +74,7 @@ export async function duplicateGame(id) {
     squadMap[s.id] = ns.id;
   }
   const channelMap = {};
-  for (const c of src.channels.filter((c) => c.type !== 'orga')) {
+  for (const c of src.channels.filter((c) => c.type !== 'orga' && c.type !== 'marshal')) {
     const nc = check(await supabase.from('channels').insert({
       game_id: game.id, type: c.type, name: c.name, sort: c.sort,
       faction_id: factionMap[c.faction_id], squad_id: c.squad_id ? squadMap[c.squad_id] : null,

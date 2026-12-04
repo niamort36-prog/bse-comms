@@ -88,7 +88,7 @@ export function createEngine(arbo, ctx = {}) {
     let seg = visit({
       etape: 'CATEGORIE', titre: 'CATÉGORIE', type: 'choix', canSkip: false, canFree: false,
       // URGENCE (bouton triangle rouge) et CUSTOM (bouton Saisie) ne sont pas proposés à l'étape 1
-      choices: arbo.categories.filter((c) => !c.urgence && !c.libre)
+      choices: arbo.categories.filter((c) => !c.urgence && !c.libre && !c.cache)
         .map((c) => ({ code: c.code, bouton: c.bouton, texte: c.texte, aide: c.aide })),
     });
     if (!seg) return steps;

@@ -12,7 +12,7 @@ const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
-const CATEGORIES: Record<number, string> = { 1: 'SITREP', 2: 'RENS', 3: 'ORDRE', 4: 'REQUÊTE', 5: 'URGENCE', 6: 'RÉPONSE', 9: 'CUSTOM' };
+const CATEGORIES: Record<number, string> = { 1: 'SITREP', 2: 'RENS', 3: 'ORDRE', 4: 'REQUÊTE', 5: 'URGENCE', 6: 'RÉPONSE', 7: 'MARSHAL', 9: 'CUSTOM' };
 // Mêmes motifs que l'app (src/player/alerts.js)
 const VIBRATIONS: Record<string, number[] | null> = {
   courte: [120], double: [120, 80, 120], longue: [500], triple: [80, 60, 80, 60, 80],

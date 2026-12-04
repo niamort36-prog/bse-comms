@@ -66,7 +66,7 @@ describe('arbo.json (arborescence v1.0, fichier Excel)', () => {
   });
 
   it('les 4 catégories du fichier, puis URGENCE et CUSTOM', () => {
-    expect(arbo.categories.map((c) => c.bouton)).toEqual(['SITREP', 'RENS', 'ORDRE', 'REQUÊTE', 'URGENCE', 'CUSTOM']);
+    expect(arbo.categories.map((c) => c.bouton)).toEqual(['SITREP', 'RENS', 'ORDRE', 'REQUÊTE', 'URGENCE', 'MARSHAL', 'CUSTOM']);
     expect(arbo.categories[0].sujets.map((s) => s.bouton)).toEqual(['POSITION / DETECTION', 'ACTION', 'MISSION', 'CAPACITÉ']);
   });
 });
@@ -145,6 +145,14 @@ describe('règles du moteur', () => {
   it('URGENCE : choix direct puis lieu', () => {
     const r = engine.render(compose('URGENCE', 'BLESSÉ RÉEL', { grille: 'C4' }));
     expect(r).toMatchObject({ category: 5, code: '5-1-GC4', text: 'BLESSÉ RÉEL, C4.', done: true });
+  });
+
+  it('MARSHAL : catégorie 7 cachée, sans priorité urgente', () => {
+    const urg = arbo.categories.find((c) => c.urgence);
+    expect(urg.choix.filter((c) => c.marshal).map((c) => c.code)).toEqual([5, 6]);
+    expect(engine.step([]).choices.some((c) => c.code === 7)).toBe(false);
+    const r = engine.render(compose('MARSHAL', "BESOIN D'UN MARSHAL", { grille: 'B2' }));
+    expect(r).toMatchObject({ category: 7, code: '7-5-GB2', text: "Besoin d'un marshal, B2.", done: true });
   });
 
   it('grille ajoutée sur l\'écran de validation si aucune localisation', () => {
