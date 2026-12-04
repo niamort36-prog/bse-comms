@@ -14,12 +14,12 @@ const pick = (segs, bouton) => {
 describe('lecture vocale', () => {
   it('format radio de la spec (§5 ter), code jamais lu', () => {
     let segs = [];
-    for (const b of ['SITREP', 'MOUVEMENT', 'EN MOUVEMENT', 'OBJECTIF', '10 MN', 'OPÉRATIONNELLE 100 %']) segs = pick(segs, b);
+    for (const b of ['SITREP', 'POSITION / DETECTION', 'EN POSITION', 'QG / BASE']) segs = pick(segs, b);
     const text = engine.render(segs, {}, { oral: true }).text;
-    expect(text).toBe('En mouvement vers Objectif, E.T.A. 10 minutes, unité opérationnelle cent pour cent.');
+    expect(text).toBe('Mon unité est statique au QG / à la base.');
     const phrase = oralMessage({ dest: 'ALPHA', from: 'ZULU-2', category: 'SITREP', text });
-    expect(phrase).toBe('Alpha de Zulu 2. Sitrep. En mouvement vers Objectif. E.T.A. 10 minutes. unité opérationnelle cent pour cent.');
-    expect(phrase).not.toContain('1-2-1');
+    expect(phrase).toBe('Alpha de Zulu 2. Sitrep. Mon unité est statique au QG / à la base.');
+    expect(phrase).not.toContain('1-1-1');
   });
 
   it('abréviations développées sans les champs « oral »', () => {

@@ -12,9 +12,13 @@
 import { LIBRARY_TYPES, libraryCode } from '../lib/library.js';
 
 export const MAX_CHOICES = 8;
-export const MAX_TOUCHES = 8;
+export const MAX_TOUCHES = 10; // arborescence v1.0 : RENS complet = 9 touches
 
 const CARDINAUX = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+/** 12 points cardinaux de l'écran DIRECTION (30° chacun, sens horaire depuis le nord). */
+export const CARDINAUX_12 = ['N', 'NNE', 'ENE', 'E', 'ESE', 'SSE', 'S', 'SSO', 'OSO', 'O', 'ONO', 'NNO'];
+const CARD_ORAL = { N: 'nord', S: 'sud', E: 'est', O: 'ouest' };
+const cardOral = (c) => [...c].map((l) => CARD_ORAL[l]).join(' ');
 
 /** Point cardinal (8 directions, en français) d'un azimut en degrés. */
 export function cardinal(deg) {
@@ -184,6 +188,19 @@ export function createEngine(arbo, ctx = {}) {
       return { etape: step.etape, code: `D${m}`, valeur: m, label: `${m} ${u}`.toUpperCase(), texte: `${m} ${u}`,
         oral: `${m} ${u === 'm' ? 'mètres' : u}` };
     },
+    /** Écran DIRECTION : secteur horaire (1 à 12 H) ou point cardinal (12 points). */
+    direction(step, v) {
+      if (typeof v === 'number') {
+        return { etape: step.etape, code: `H${String(v).padStart(2, '0')}`, valeur: v, label: `${v}H`, texte: `${v}H`, oral: `${v} heures` };
+      }
+      return { etape: step.etape, code: `C${v}`, valeur: v, label: v, texte: v, oral: cardOral(v) };
+    },
+    /** Écran HEURE : heure et minutes. */
+    heure(step, h, m) {
+      const t = `${String(h).padStart(2, '0')}h${String(m).padStart(2, '0')}`;
+      return { etape: step.etape, code: `T${t.replace('h', '')}`, valeur: h * 60 + m, label: t, texte: t,
+        oral: `${h} heures${m ? ` ${m}` : ''}` };
+    },
     grid(step, letter, digit) {
       const ref = `${letter}${digit}`.toUpperCase();
       return { etape: step.etape, code: `G${ref}`, label: ref, texte: ref };
@@ -196,7 +213,7 @@ export function createEngine(arbo, ctx = {}) {
 
     /** Nombre de touches (une référence de grille = 2 touches). */
     touches(segments) {
-      return segments.reduce((n, s) => n + (s.code.startsWith('G') ? 2 : 1), 0);
+      return segments.reduce((n, s) => n + (/^G[A-Z]/.test(s.code) ? 2 : 1), 0);
     },
 
     /**
@@ -218,6 +235,17 @@ export function createEngine(arbo, ctx = {}) {
       if (!segs.length) return { category: null, categoryText: '', code: '', text: '', breadcrumb: [], done };
 
       const cat = arbo.categories.find((c) => String(c.code) === segs[0].code);
+      // Arborescence v1.0 : la phrase complète du choix le plus profond, « X » remplacé par les valeurs saisies
+      let phrase = null;
+      const values = [];
+      for (const step of path.slice(1)) {
+        const seg = step.seg;
+        if (seg.code === '0' || step.etape === 'SUJET' || step.etape === 'TEXTE') continue;
+        const c = isNumericCode(seg.code) ? step.choices?.find((x) => String(x.code) === seg.code) : null;
+        if (c?.phrase) { phrase = c.phrase; continue; }
+        if (c && !step.liste) continue;
+        values.push({ texte: say(step, seg), prefixe: (opts.oral && step.liste?.oral_prefixe) || step.liste?.prefixe });
+      }
       let body = '';
       let infoText = '';
       let infoPlural = '';
@@ -244,6 +272,14 @@ export function createEngine(arbo, ctx = {}) {
         body = body ? body + (def.jonction ?? ', ') + piece : piece;
       }
 
+      if (phrase) {
+        body = phrase;
+        for (const v of values) {
+          if (/\bX\b/.test(body)) body = body.replace(/\bX\b/, v.texte);
+          else body += `, ${v.prefixe ? `${v.prefixe} ` : ''}${v.texte}`;
+        }
+        body = body.replace(/\bX\b/g, '?');
+      }
       const codeSegs = segs.map((s) => s.code);
       if (extras.grid && !engine.hasLocation(segs)) {
         body = body ? `${body}, ${extras.grid}` : extras.grid;

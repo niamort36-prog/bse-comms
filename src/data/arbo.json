@@ -1,455 +1,2112 @@
 {
-  "version": "0.1",
-  "listes": {
-    "VOLUME": {
-      "titre": "VOLUME", "type": "molette",
-      "min": 1, "max": 50, "pas": 1, "defaut": 1, "raccourcis": [1, 2, 5, 10], "unite": "pax", "inconnu": true,
-      "gabarit": "{info} ({n} pax)", "gabarit_inconnu": "{info} (nombre inconnu)"
+ "version": "1.0",
+ "listes": {
+  "LIEU": {
+   "titre": "LIEU",
+   "prefixe": "vers",
+   "jonction": " ",
+   "dynamique": "LIEU",
+   "choix": [
+    {
+     "code": 1,
+     "bouton": "OBJECTIF",
+     "texte": "Objectif"
     },
-    "QUANTITE": {
-      "titre": "QUANTITÉ", "type": "molette",
-      "min": 1, "max": 100, "pas": 1, "defaut": 1, "raccourcis": [1, 5, 10, 20], "unite": "", "inconnu": true,
-      "prefixe": "quantité", "jonction": ", "
+    {
+     "code": 2,
+     "bouton": "POSITION ACTUELLE",
+     "texte": "position actuelle"
     },
-    "ACTIVITE": {
-      "titre": "ACTIVITÉ", "prefixe": "", "jonction": " ",
-      "choix": [
-        { "code": 1, "bouton": "EN DÉPLACEMENT", "texte": "en déplacement" },
-        { "code": 2, "bouton": "EN POSITION / STATIQUE", "texte": "en position" },
-        { "code": 3, "bouton": "FAIT FEU", "texte": "faisant feu" },
-        { "code": 4, "bouton": "S'INSTALLE", "texte": "en train de s'installer" },
-        { "code": 5, "bouton": "EN REPLI", "texte": "en repli" },
-        { "code": 6, "bouton": "EN PATROUILLE", "texte": "en patrouille" },
-        { "code": 7, "bouton": "INCONNUE", "texte": "activité inconnue" }
-      ]
+    {
+     "code": 3,
+     "bouton": "BASE / FOB",
+     "texte": "la base"
     },
-    "AZIMUT": {
-      "titre": "AZIMUT", "type": "boussole", "prefixe": "azimut", "jonction": ", ", "oral_prefixe": "azimut"
+    {
+     "code": 4,
+     "bouton": "POINT DE RALLIEMENT",
+     "texte": "le point de ralliement"
     },
-    "DISTANCE": {
-      "titre": "DISTANCE", "type": "jauge", "min": 0, "max": 1000, "defaut": 50, "unite": "m", "prefixe": "à", "jonction": ", ",
-      "choix": [
-        { "code": 1, "bouton": "< 25 M", "texte": "moins de 25 m", "oral": "moins de 25 mètres" },
-        { "code": 2, "bouton": "25-50 M", "texte": "25-50 m", "oral": "25 à 50 mètres" },
-        { "code": 3, "bouton": "50-100 M", "texte": "50-100 m", "oral": "50 à 100 mètres" },
-        { "code": 4, "bouton": "100-200 M", "texte": "100-200 m", "oral": "100 à 200 mètres" },
-        { "code": 5, "bouton": "200-500 M", "texte": "200-500 m", "oral": "200 à 500 mètres" },
-        { "code": 6, "bouton": "> 500 M", "texte": "plus de 500 m", "oral": "plus de 500 mètres" }
-      ]
-    },
-    "ETA": {
-      "titre": "DÉLAI", "prefixe": "ETA", "jonction": ", ", "oral_prefixe": "E.T.A.",
-      "choix": [
-        { "code": 1, "bouton": "IMMÉDIAT", "texte": "immédiat" },
-        { "code": 2, "bouton": "2 MN", "texte": "2 mn", "oral": "2 minutes" },
-        { "code": 3, "bouton": "5 MN", "texte": "5 mn", "oral": "5 minutes" },
-        { "code": 4, "bouton": "10 MN", "texte": "10 mn", "oral": "10 minutes" },
-        { "code": 5, "bouton": "15 MN", "texte": "15 mn", "oral": "15 minutes" },
-        { "code": 6, "bouton": "30 MN", "texte": "30 mn", "oral": "30 minutes" },
-        { "code": 7, "bouton": "DÈS QUE POSSIBLE", "texte": "dès que possible" },
-        { "code": 8, "bouton": "SUR ORDRE", "texte": "sur ordre" }
-      ]
-    },
-    "ETAT": {
-      "titre": "ÉTAT", "prefixe": "", "jonction": ", ",
-      "choix": [
-        { "code": 1, "bouton": "OPÉRATIONNELLE 100 %", "texte": "unité opérationnelle 100 %", "oral": "unité opérationnelle cent pour cent" },
-        { "code": 2, "bouton": "75 %", "texte": "unité opérationnelle 75 %", "oral": "unité opérationnelle soixante-quinze pour cent" },
-        { "code": 3, "bouton": "50 %", "texte": "unité opérationnelle 50 %", "oral": "unité opérationnelle cinquante pour cent" },
-        { "code": 4, "bouton": "25 %", "texte": "unité opérationnelle 25 %", "oral": "unité opérationnelle vingt-cinq pour cent" },
-        { "code": 5, "bouton": "HORS DE COMBAT", "texte": "unité hors de combat" }
-      ]
-    },
-    "LIEU": {
-      "titre": "LIEU", "prefixe": "vers", "jonction": " ", "dynamique": "LIEU",
-      "choix": [
-        { "code": 1, "bouton": "OBJECTIF", "texte": "Objectif" },
-        { "code": 2, "bouton": "POSITION ACTUELLE", "texte": "position actuelle" },
-        { "code": 3, "bouton": "BASE / FOB", "texte": "la base" },
-        { "code": 4, "bouton": "POINT DE RALLIEMENT", "texte": "le point de ralliement" },
-        { "code": 5, "bouton": "GRILLE", "grille": true }
-      ]
-    },
-    "VIP": { "titre": "VIP", "prefixe": "", "jonction": " ", "dynamique": "VIP", "choix": [] },
-    "OBJET": { "titre": "OBJET", "prefixe": "", "jonction": " ", "dynamique": "OBJET", "choix": [] },
-    "UNITE": { "titre": "UNITÉ", "prefixe": "", "jonction": " ", "dynamique": "UNITE", "choix": [] },
-    "MODALITE": {
-      "titre": "MODALITÉ", "prefixe": "", "jonction": ", ",
-      "choix": [
-        { "code": 1, "bouton": "DISCRÉTION", "texte": "en discrétion" },
-        { "code": 2, "bouton": "AU PLUS VITE", "texte": "au plus vite" },
-        { "code": 3, "bouton": "EN APPUI MUTUEL", "texte": "en appui mutuel" },
-        { "code": 4, "bouton": "PAR L'ITINÉRAIRE…", "texte": "par l'itinéraire", "remplace": true,
-          "suite": [{ "liste": "LIEU", "prefixe": "", "jonction": " " }] },
-        { "code": 5, "bouton": "SUR MON SIGNAL", "texte": "sur mon signal" }
-      ]
-    },
-    "PROCHAIN_CR": {
-      "titre": "PROCHAIN CR", "prefixe": "prochaine communication", "jonction": ", ",
-      "choix": [
-        { "code": 1, "bouton": "IMMÉDIATEMENT", "texte": "immédiatement" },
-        { "code": 2, "bouton": "AU CONTACT ADVERSE", "texte": "au contact adverse" },
-        { "code": 3, "bouton": "À L'OBJECTIF", "texte": "à l'objectif" },
-        { "code": 4, "bouton": "DANS 5 MN", "texte": "dans 5 mn", "oral": "dans 5 minutes" },
-        { "code": 5, "bouton": "DANS 15 MN", "texte": "dans 15 mn", "oral": "dans 15 minutes" },
-        { "code": 6, "bouton": "APRÈS EXÉCUTION", "texte": "après exécution" },
-        { "code": 7, "bouton": "SUR DEMANDE", "texte": "sur demande" }
-      ]
-    },
-    "ECHEANCE": {
-      "titre": "ÉCHÉANCE", "prefixe": "échéance", "jonction": ", ",
-      "choix": [
-        { "code": 1, "bouton": "IMMÉDIAT", "texte": "immédiate" },
-        { "code": 2, "bouton": "DÈS QUE POSSIBLE", "texte": "dès que possible" },
-        { "code": 3, "bouton": "DANS 15 MN", "texte": "dans 15 mn", "oral": "dans 15 minutes" },
-        { "code": 4, "bouton": "POUR LA SUITE", "texte": "pour la suite" }
-      ]
+    {
+     "code": 5,
+     "bouton": "GRILLE",
+     "grille": true
     }
+   ]
   },
-
-  "categories": [
+  "GRILLE": {
+   "titre": "GRILLE",
+   "type": "grille",
+   "prefixe": "en"
+  },
+  "POI": {
+   "titre": "POINT D'INTÉRÊT",
+   "dynamique": "LIEU",
+   "prefixe": "",
+   "choix": []
+  },
+  "UNITE_X": {
+   "titre": "UNITÉ",
+   "dynamique": "UNITE",
+   "prefixe": "unité",
+   "choix": []
+  },
+  "NOMBRE": {
+   "titre": "NOMBRE",
+   "type": "molette",
+   "min": 0,
+   "max": 50,
+   "pas": 1,
+   "defaut": 1,
+   "raccourcis": [
+    1,
+    2,
+    3,
+    5,
+    10
+   ],
+   "unite": "",
+   "prefixe": "nombre :"
+  },
+  "POURCENTAGE": {
+   "titre": "POURCENTAGE",
+   "type": "molette",
+   "min": 0,
+   "max": 100,
+   "pas": 5,
+   "defaut": 50,
+   "raccourcis": [
+    10,
+    25,
+    50,
+    75,
+    90
+   ],
+   "unite": "%",
+   "prefixe": "à"
+  },
+  "DISTANCE_M": {
+   "titre": "DISTANCE",
+   "type": "jauge",
+   "min": 0,
+   "max": 500,
+   "defaut": 50,
+   "unite": "m",
+   "prefixe": "à"
+  },
+  "DIRECTION": {
+   "titre": "DIRECTION",
+   "type": "direction",
+   "prefixe": "direction",
+   "oral_prefixe": "direction"
+  },
+  "DUREE": {
+   "titre": "DURÉE",
+   "type": "molette",
+   "min": 0,
+   "max": 120,
+   "pas": 5,
+   "defaut": 10,
+   "raccourcis": [
+    5,
+    10,
+    15,
+    30,
+    60
+   ],
+   "unite": "mn",
+   "prefixe": "dans"
+  },
+  "HEURE": {
+   "titre": "HEURE",
+   "type": "heure",
+   "prefixe": "à"
+  },
+  "OPT_111": {
+   "titre": "EN POSITION",
+   "prefixe": "",
+   "jonction": ", ",
+   "choix": [
     {
-      "code": 1, "bouton": "SITREP", "texte": "SITREP", "aide": "Je suis / je peux",
-      "sujets": [
-        {
-          "code": 1, "bouton": "CONTACT",
-          "choix": [
-            { "code": 1, "bouton": "RAS", "texte": "Contact RAS", "suite": [] },
-            { "code": 2, "bouton": "FORCES HOSTILES", "texte": "Contact forces hostiles" },
-            { "code": 3, "bouton": "FORCES ALLIÉES", "texte": "Contact forces alliées" },
-            { "code": 4, "bouton": "AUTRES / CIVILS", "texte": "Contact autres / civils" }
-          ],
-          "suite": ["VOLUME", "AZIMUT", "DISTANCE"]
-        },
-        {
-          "code": 2, "bouton": "MOUVEMENT",
-          "choix": [
-            { "code": 1, "bouton": "EN MOUVEMENT", "texte": "En mouvement" },
-            { "code": 2, "bouton": "EN POSITION", "texte": "En position",
-              "suite": [{ "liste": "LIEU", "prefixe": "à" }, "ETAT"] },
-            { "code": 3, "bouton": "EN REPLI", "texte": "En repli" },
-            { "code": 4, "bouton": "EN ATTENTE", "texte": "En attente",
-              "suite": [{ "liste": "LIEU", "prefixe": "à" }, "ETAT"] },
-            { "code": 5, "bouton": "À L'ASSAUT", "texte": "À l'assaut" },
-            { "code": 6, "bouton": "EN DÉFENSE", "texte": "En défense",
-              "suite": [{ "liste": "LIEU", "prefixe": "à" }, "ETAT"] }
-          ],
-          "suite": ["LIEU", "ETA", "ETAT"]
-        },
-        {
-          "code": 3, "bouton": "STATUT",
-          "choix": [
-            { "code": 1, "bouton": "OPÉRATIONNEL", "texte": "Opérationnel" },
-            { "code": 2, "bouton": "CAPACITÉ RÉDUITE", "texte": "Capacité réduite" },
-            { "code": 3, "bouton": "INCAPABLE DE POURSUIVRE", "texte": "Incapable de poursuivre" },
-            { "code": 4, "bouton": "DISPONIBLE POUR MISSION", "texte": "Disponible pour mission" },
-            { "code": 5, "bouton": "BLESSÉS", "texte": "Blessés (jeu)" },
-            { "code": 6, "bouton": "PERSONNEL MANQUANT", "texte": "Personnel manquant" },
-            { "code": 7, "bouton": "CHANGEMENT DE CHEF", "texte": "Changement de chef" }
-          ],
-          "suite": ["ETAT"]
-        },
-        {
-          "code": 4, "bouton": "MISSION",
-          "choix": [
-            { "code": 1, "bouton": "PRÊT", "texte": "Prêt pour la mission" },
-            { "code": 2, "bouton": "COMMENCÉE", "texte": "Mission commencée" },
-            { "code": 3, "bouton": "EN COURS", "texte": "Mission en cours" },
-            { "code": 4, "bouton": "ACCOMPLIE", "texte": "Mission accomplie" },
-            { "code": 5, "bouton": "PARTIELLEMENT ACCOMPLIE", "texte": "Mission partiellement accomplie" },
-            { "code": 6, "bouton": "BLOQUÉE", "texte": "Mission bloquée" },
-            { "code": 7, "bouton": "ÉCHEC", "texte": "Échec de la mission" }
-          ],
-          "suite": [{ "liste": "LIEU", "prefixe": "à" }, "ETA"]
-        },
-        {
-          "code": 5, "bouton": "LIAISON",
-          "choix": [
-            { "code": 1, "bouton": "LIAISON PERDUE", "texte": "Liaison perdue" },
-            { "code": 2, "bouton": "LIAISON RÉTABLIE", "texte": "Liaison rétablie" },
-            { "code": 3, "bouton": "COMMS DÉGRADÉES", "texte": "Comms dégradées" },
-            { "code": 4, "bouton": "RADIO HS", "texte": "Radio HS" },
-            { "code": 5, "bouton": "MUNITIONS FAIBLES", "texte": "Munitions faibles" },
-            { "code": 6, "bouton": "MATÉRIEL INDISPONIBLE", "texte": "Matériel indisponible" }
-          ],
-          "suite": [{ "liste": "UNITE", "prefixe": "avec" }]
-        }
-      ]
+     "code": 1,
+     "bouton": "POSITION ACTUELLE",
+     "texte": "position actuelle",
+     "suite": [],
+     "phrase": "Mon unité est statique sur ma position actuelle"
     },
     {
-      "code": 2, "bouton": "RENS", "texte": "RENS", "aide": "Je vois / j'entends", "certitude": true,
-      "sujets": [
-        {
-          "code": 1, "bouton": "PERSONNES / UNITÉ",
-          "choix": [
-            { "code": 1, "bouton": "ADVERSAIRE", "texte": "adversaire", "pluriel": "adversaires" },
-            { "code": 2, "bouton": "AMI", "texte": "ami", "pluriel": "amis" },
-            { "code": 3, "bouton": "CIVIL", "texte": "civil", "pluriel": "civils" },
-            { "code": 4, "bouton": "NON IDENTIFIÉ", "texte": "individu non identifié", "pluriel": "individus non identifiés" }
-          ],
-          "suite": [
-            { "liste": "VOLUME", "gabarit": "{n} {info}", "gabarit_inconnu": "{info} en nombre inconnu" },
-            "ACTIVITE",
-            { "liste": "LIEU", "prefixe": "", "jonction": ", " },
-            "AZIMUT"
-          ]
-        },
-        {
-          "code": 2, "bouton": "VÉHICULE / MATÉRIEL", "dynamique": "OBJET",
-          "choix": [
-            { "code": 1, "bouton": "VÉHICULE", "texte": "Véhicule" },
-            { "code": 2, "bouton": "ARME COLLECTIVE", "texte": "Arme collective" },
-            { "code": 3, "bouton": "DRONE / AÉRONEF", "texte": "Drone / aéronef" },
-            { "code": 4, "bouton": "MATÉRIEL ABANDONNÉ", "texte": "Matériel abandonné" }
-          ],
-          "suite": ["ACTIVITE", { "liste": "LIEU", "prefixe": "", "jonction": ", " }, "AZIMUT"]
-        },
-        {
-          "code": 3, "bouton": "POSITION / INSTALLATION",
-          "choix": [
-            { "code": 1, "bouton": "POSITION OCCUPÉE", "texte": "Position occupée" },
-            { "code": 2, "bouton": "POSTE D'OBSERVATION", "texte": "Poste d'observation" },
-            { "code": 3, "bouton": "POINT DE CONTRÔLE", "texte": "Point de contrôle" },
-            { "code": 4, "bouton": "DÉPÔT", "texte": "Dépôt" },
-            { "code": 5, "bouton": "INSTALLATION NON IDENTIFIÉE", "texte": "Installation non identifiée" }
-          ],
-          "suite": ["VOLUME", { "liste": "LIEU", "prefixe": "", "jonction": ", " }]
-        },
-        {
-          "code": 4, "bouton": "TERRAIN / ACCÈS",
-          "choix": [
-            { "code": 1, "bouton": "ITINÉRAIRE", "texte": "Itinéraire" },
-            { "code": 2, "bouton": "OBSTACLE", "texte": "Obstacle" },
-            { "code": 3, "bouton": "PASSAGE", "texte": "Passage" },
-            { "code": 4, "bouton": "BÂTIMENT", "texte": "Bâtiment" },
-            { "code": 5, "bouton": "COUVERT / ABRI", "texte": "Couvert / abri" }
-          ],
-          "suite": [{ "liste": "LIEU", "prefixe": "", "jonction": ", " }]
-        },
-        {
-          "code": 5, "bouton": "BRUIT / INDICE",
-          "choix": [
-            { "code": 1, "bouton": "VOIX", "texte": "Voix" },
-            { "code": 2, "bouton": "DÉPLACEMENT", "texte": "Bruit de déplacement" },
-            { "code": 3, "bouton": "MOTEUR", "texte": "Bruit de moteur" },
-            { "code": 4, "bouton": "TIRS", "texte": "Tirs" },
-            { "code": 5, "bouton": "EXPLOSION", "texte": "Explosion" },
-            { "code": 6, "bouton": "LUMIÈRE", "texte": "Lumière" },
-            { "code": 7, "bouton": "TRACES", "texte": "Traces" }
-          ],
-          "suite": ["AZIMUT", "DISTANCE"]
-        },
-        {
-          "code": 6, "bouton": "VIP / PERSONNAGE", "dynamique": "VIP",
-          "choix": [],
-          "suite": ["ACTIVITE", { "liste": "LIEU", "prefixe": "", "jonction": ", " }, "AZIMUT"]
-        }
-      ]
+     "code": 2,
+     "bouton": "GRILLE",
+     "texte": "grille",
+     "suite": [
+      "GRILLE"
+     ],
+     "phrase": "Mon unité est statique sur la position X"
     },
     {
-      "code": 3, "bouton": "ORDRE", "texte": "ORDRE", "aide": "Fais ceci / fais-le comme ça",
-      "sujets": [
-        {
-          "code": 1, "bouton": "DÉPLACEMENT",
-          "choix": [
-            { "code": 1, "bouton": "REJOINDRE", "texte": "Rejoindre",
-              "suite": [{ "liste": "LIEU", "prefixe": "" }, "MODALITE", "ETA", "PROCHAIN_CR"] },
-            { "code": 2, "bouton": "AVANCER", "texte": "Avancer" },
-            { "code": 3, "bouton": "ACCÉLÉRER", "texte": "Accélérer mouvement" },
-            { "code": 4, "bouton": "RALENTIR", "texte": "Ralentir mouvement" },
-            { "code": 5, "bouton": "S'ARRÊTER", "texte": "S'arrêter" },
-            { "code": 6, "bouton": "REPRENDRE", "texte": "Reprendre mouvement" },
-            { "code": 7, "bouton": "CHANGER D'ITINÉRAIRE", "texte": "Changer d'itinéraire" },
-            { "code": 8, "bouton": "SE REPLIER", "texte": "Se replier" }
-          ],
-          "suite": ["LIEU", "MODALITE", "ETA", "PROCHAIN_CR"]
-        },
-        {
-          "code": 2, "bouton": "OBSERVATION",
-          "choix": [
-            { "code": 1, "bouton": "OBSERVER", "texte": "Observer" },
-            { "code": 2, "bouton": "SURVEILLER", "texte": "Surveiller" },
-            { "code": 3, "bouton": "RECONNAÎTRE", "texte": "Reconnaître" },
-            { "code": 4, "bouton": "ÉCLAIRER", "texte": "Éclairer" }
-          ],
-          "suite": [{ "liste": "LIEU", "prefixe": "" }, "PROCHAIN_CR"]
-        },
-        {
-          "code": 3, "bouton": "POSITION / CONTRÔLE",
-          "choix": [
-            { "code": 1, "bouton": "OCCUPER", "texte": "Occuper" },
-            { "code": 2, "bouton": "TENIR", "texte": "Tenir" },
-            { "code": 3, "bouton": "DÉFENDRE", "texte": "Défendre" },
-            { "code": 4, "bouton": "CONTRÔLER", "texte": "Contrôler" },
-            { "code": 5, "bouton": "INTERDIRE", "texte": "Interdire" }
-          ],
-          "suite": [{ "liste": "LIEU", "prefixe": "" }, "ETA"]
-        },
-        {
-          "code": 4, "bouton": "COMBAT / APPUI",
-          "choix": [
-            { "code": 1, "bouton": "S'EMPARER DE", "texte": "S'emparer de" },
-            { "code": 2, "bouton": "APPUYER", "texte": "Appuyer" },
-            { "code": 3, "bouton": "COUVRIR", "texte": "Couvrir" },
-            { "code": 4, "bouton": "FIXER", "texte": "Fixer" },
-            { "code": 5, "bouton": "ROMPRE LE CONTACT", "texte": "Rompre le contact" },
-            { "code": 6, "bouton": "CESSER LE FEU", "texte": "Cesser le feu" }
-          ],
-          "suite": [{ "liste": "LIEU", "prefixe": "" }, "MODALITE"]
-        },
-        {
-          "code": 5, "bouton": "COORDINATION",
-          "choix": [
-            { "code": 1, "bouton": "ATTENDRE", "texte": "Attendre" },
-            { "code": 2, "bouton": "SE REGROUPER", "texte": "Se regrouper avec" },
-            { "code": 3, "bouton": "RELEVER UNE UNITÉ", "texte": "Relever" },
-            { "code": 4, "bouton": "SE TENIR EN RÉSERVE", "texte": "Se tenir en réserve" },
-            { "code": 5, "bouton": "SE SYNCHRONISER", "texte": "Se synchroniser avec" }
-          ],
-          "suite": ["UNITE", { "liste": "LIEU", "prefixe": "à", "jonction": ", " }, "ETA"]
-        },
-        {
-          "code": 6, "bouton": "VIP",
-          "choix": [
-            { "code": 1, "bouton": "ESCORTER", "texte": "Escorter" },
-            { "code": 2, "bouton": "PROTÉGER", "texte": "Protéger" },
-            { "code": 3, "bouton": "CAPTURER", "texte": "Capturer" },
-            { "code": 4, "bouton": "NEUTRALISER", "texte": "Neutraliser" },
-            { "code": 5, "bouton": "RECHERCHER", "texte": "Rechercher" },
-            { "code": 6, "bouton": "REMETTRE À…", "texte": "Remettre" }
-          ],
-          "suite": ["VIP", { "liste": "LIEU", "prefixe": "vers", "jonction": ", " }, "ETA"]
-        },
-        {
-          "code": 7, "bouton": "CONSIGNES",
-          "choix": [
-            { "code": 1, "bouton": "MODIFIER L'ORDRE", "texte": "Ordre modifié" },
-            { "code": 2, "bouton": "ANNULER L'ORDRE", "texte": "Ordre annulé" },
-            { "code": 3, "bouton": "DEMANDER UN CR", "texte": "Rendre compte" }
-          ],
-          "suite": ["PROCHAIN_CR"]
-        }
-      ]
+     "code": 3,
+     "bouton": "POI OP",
+     "texte": "poi op",
+     "suite": [
+      "POI"
+     ],
+     "phrase": "Mon unité est statique sur la position X"
     },
     {
-      "code": 4, "bouton": "REQUÊTE", "texte": "REQUÊTE", "aide": "Je demande",
-      "sujets": [
-        {
-          "code": 1, "bouton": "INFORMATION",
-          "choix": [
-            { "code": 1, "bouton": "POSITION AMIE", "texte": "Demande position amie", "suite": ["UNITE"] },
-            { "code": 2, "bouton": "SITUATION D'UNE UNITÉ", "texte": "Demande situation de", "suite": ["UNITE"] },
-            { "code": 3, "bouton": "ADVERSAIRE", "texte": "Demande renseignement adversaire" },
-            { "code": 4, "bouton": "TERRAIN / ITINÉRAIRE", "texte": "Demande renseignement terrain" },
-            { "code": 5, "bouton": "CONFIRMATION D'OBSERVATION", "texte": "Demande confirmation d'observation" }
-          ],
-          "suite": [{ "liste": "LIEU", "prefixe": "secteur", "jonction": ", " }]
-        },
-        {
-          "code": 2, "bouton": "ORDRE / AUTORISATION",
-          "choix": [
-            { "code": 1, "bouton": "NOUVELLE MISSION", "texte": "Demande nouvelle mission" },
-            { "code": 2, "bouton": "PRÉCISION", "texte": "Demande de précision" },
-            { "code": 3, "bouton": "AUTORISATION D'ACTION", "texte": "Demande autorisation d'action" },
-            { "code": 4, "bouton": "CHANGEMENT DE POSITION", "texte": "Demande changement de position" },
-            { "code": 5, "bouton": "REPLI", "texte": "Demande autorisation de repli" },
-            { "code": 6, "bouton": "DÉLAI SUPPLÉMENTAIRE", "texte": "Demande délai supplémentaire" }
-          ],
-          "suite": ["ECHEANCE"]
-        },
-        {
-          "code": 3, "bouton": "RENFORT / RELÈVE",
-          "choix": [
-            { "code": 1, "bouton": "PERSONNEL", "texte": "Demande renfort en personnel" },
-            { "code": 2, "bouton": "ÉLÉMENT DE RÉSERVE", "texte": "Demande élément de réserve" },
-            { "code": 3, "bouton": "RELÈVE", "texte": "Demande relève" }
-          ],
-          "suite": ["VOLUME", { "liste": "LIEU", "prefixe": "à", "jonction": ", " }, "ECHEANCE"]
-        },
-        {
-          "code": 4, "bouton": "APPUI",
-          "choix": [
-            { "code": 1, "bouton": "UNITÉ VOISINE", "texte": "Demande appui d'une unité voisine" },
-            { "code": 2, "bouton": "FEU", "texte": "Demande appui feu" },
-            { "code": 3, "bouton": "OBSERVATION / DRONE", "texte": "Demande appui observation" },
-            { "code": 4, "bouton": "PROTECTION / ESCORTE", "texte": "Demande protection / escorte" },
-            { "code": 5, "bouton": "GÉNIE", "texte": "Demande appui génie" }
-          ],
-          "suite": [{ "liste": "LIEU", "prefixe": "sur", "jonction": ", " }, "ECHEANCE"]
-        },
-        {
-          "code": 5, "bouton": "RESSOURCES", "dynamique": "OBJET", "prefixe_dynamique": "Demande",
-          "choix": [
-            { "code": 1, "bouton": "MUNITIONS", "texte": "Demande munitions" },
-            { "code": 2, "bouton": "EAU", "texte": "Demande eau" },
-            { "code": 3, "bouton": "VIVRES", "texte": "Demande vivres" },
-            { "code": 4, "bouton": "ÉNERGIE", "texte": "Demande énergie / batteries" },
-            { "code": 5, "bouton": "MATÉRIEL", "texte": "Demande matériel" }
-          ],
-          "suite": [{ "liste": "LIEU", "prefixe": "à", "jonction": ", " }, "ECHEANCE"]
-        },
-        {
-          "code": 6, "bouton": "ASSISTANCE",
-          "choix": [
-            { "code": 1, "bouton": "MÉDICAL (JEU)", "texte": "Demande assistance médicale (jeu)" },
-            { "code": 2, "bouton": "ÉVACUATION", "texte": "Demande évacuation" },
-            { "code": 3, "bouton": "TRANSPORT", "texte": "Demande transport" },
-            { "code": 4, "bouton": "DÉPANNAGE", "texte": "Demande dépannage" },
-            { "code": 5, "bouton": "TRANSMISSIONS", "texte": "Demande assistance transmissions" },
-            { "code": 6, "bouton": "RECHERCHE DE PERSONNEL", "texte": "Demande recherche de personnel" }
-          ],
-          "suite": [{ "liste": "LIEU", "prefixe": "à", "jonction": ", " }, "ECHEANCE"]
-        }
-      ]
+     "code": 4,
+     "bouton": "QG / BASE",
+     "texte": "qg / base",
+     "suite": [],
+     "phrase": "Mon unité est statique au QG / à la base"
     },
     {
-      "code": 5, "bouton": "URGENCE", "texte": "URGENCE", "aide": "HRP — sécurité réelle", "urgence": true,
-      "choix": [
-        { "code": 1, "bouton": "BLESSÉ RÉEL", "texte": "BLESSÉ RÉEL" },
-        { "code": 2, "bouton": "ARRÊT DE JEU / CESSEZ-LE-FEU HRP", "texte": "ARRÊT DE JEU — cessez-le-feu HRP" },
-        { "code": 3, "bouton": "DANGER RÉEL", "texte": "DANGER RÉEL (feu, chute, malaise)" },
-        { "code": 4, "bouton": "JOUEUR PERDU / ISOLÉ", "texte": "Joueur perdu / isolé" },
-        { "code": 5, "bouton": "BESOIN D'UN MARSHAL", "texte": "Besoin d'un marshal" },
-        { "code": 6, "bouton": "PROBLÈME MATÉRIEL HRP", "texte": "Problème matériel HRP" }
-      ],
-      "suite": [{ "liste": "LIEU", "prefixe": "", "jonction": ", " }]
-    },
-    {
-      "code": 9, "bouton": "CUSTOM", "texte": "CUSTOM", "aide": "Message libre", "libre": true
+     "code": 5,
+     "bouton": "DERNIER POINT DE RALLIEMENT",
+     "texte": "dernier point de ralliement",
+     "suite": [],
+     "phrase": "Mon unité est statique sur le dernier point de ralliement"
     }
-  ],
-
-  "reponses": {
-    "titre": "RÉPONSE RAPIDE", "categorie": 6, "texte": "RÉPONSE",
-    "jeux": {
-      "situation": {
-        "pour": [1, 2, 5, 6, 9],
-        "choix": [
-          { "code": 1, "bouton": "REÇU", "texte": "Reçu" },
-          { "code": 2, "bouton": "PRÉCISEZ", "texte": "Précisez" },
-          { "code": 3, "bouton": "CONFIRMEZ", "texte": "Confirmez" }
-        ]
-      },
-      "ordre": {
-        "pour": [3],
-        "choix": [
-          { "code": 1, "bouton": "COMPRIS, J'EXÉCUTE", "texte": "Compris, j'exécute" },
-          { "code": 2, "bouton": "IMPOSSIBLE", "texte": "Impossible" },
-          { "code": 3, "bouton": "PRÉCISEZ", "texte": "Précisez" },
-          { "code": 4, "bouton": "EN COURS", "texte": "En cours" },
-          { "code": 5, "bouton": "TERMINÉ", "texte": "Terminé" }
-        ]
-      },
-      "requete": {
-        "pour": [4],
-        "choix": [
-          { "code": 1, "bouton": "PRISE EN COMPTE", "texte": "Prise en compte" },
-          { "code": 2, "bouton": "ACCORDÉE", "texte": "Accordée" },
-          { "code": 3, "bouton": "PARTIELLEMENT ACCORDÉE", "texte": "Partiellement accordée" },
-          { "code": 4, "bouton": "REFUSÉE", "texte": "Refusée" },
-          { "code": 5, "bouton": "PRÉCISEZ", "texte": "Précisez" }
-        ]
-      }
+   ]
+  },
+  "OPT_112": {
+   "titre": "EN APPROCHE",
+   "prefixe": "",
+   "jonction": ", ",
+   "choix": [
+    {
+     "code": 1,
+     "bouton": "POSITION ACTUELLE",
+     "texte": "position actuelle",
+     "suite": [],
+     "phrase": "Mon unité est en approche sur ma position actuelle"
+    },
+    {
+     "code": 2,
+     "bouton": "GRILLE",
+     "texte": "grille",
+     "suite": [
+      "GRILLE"
+     ],
+     "phrase": "Mon unité est en approche sur la position X"
+    },
+    {
+     "code": 3,
+     "bouton": "POI OP",
+     "texte": "poi op",
+     "suite": [
+      "POI"
+     ],
+     "phrase": "Mon unité est en approche sur la position X"
+    },
+    {
+     "code": 4,
+     "bouton": "QG / BASE",
+     "texte": "qg / base",
+     "suite": [],
+     "phrase": "Mon unité est en approche au QG / à la base"
+    },
+    {
+     "code": 5,
+     "bouton": "DERNIER POINT DE RALLIEMENT",
+     "texte": "dernier point de ralliement",
+     "suite": [],
+     "phrase": "Mon unité est en approche sur le dernier point de ralliement"
     }
+   ]
+  },
+  "OPT_113": {
+   "titre": "POSITION INACCESSIBLE",
+   "prefixe": "",
+   "jonction": ", ",
+   "choix": [
+    {
+     "code": 1,
+     "bouton": "POSITION ACTUELLE",
+     "texte": "position actuelle",
+     "suite": [],
+     "phrase": "Mon unité ne peut pas accéder à ma position actuelle"
+    },
+    {
+     "code": 2,
+     "bouton": "GRILLE",
+     "texte": "grille",
+     "suite": [
+      "GRILLE"
+     ],
+     "phrase": "Mon unité ne peut pas accéder à la position X"
+    },
+    {
+     "code": 3,
+     "bouton": "POI OP",
+     "texte": "poi op",
+     "suite": [
+      "POI"
+     ],
+     "phrase": "Mon unité ne peut pas accéder à la position X"
+    },
+    {
+     "code": 4,
+     "bouton": "QG / BASE",
+     "texte": "qg / base",
+     "suite": [],
+     "phrase": "Mon unité ne peut pas accéder au QG / à la base"
+    },
+    {
+     "code": 5,
+     "bouton": "DERNIER POINT DE RALLIEMENT",
+     "texte": "dernier point de ralliement",
+     "suite": [],
+     "phrase": "Mon unité ne peut pas accéder au dernier point de ralliement"
+    }
+   ]
+  },
+  "OPT_1442": {
+   "titre": "SPÉCIALISTE HORS DE COMBAT",
+   "prefixe": "",
+   "jonction": ", ",
+   "choix": [
+    {
+     "code": 1,
+     "bouton": "RADIO",
+     "texte": "radio",
+     "suite": [],
+     "phrase": "Mon spécialiste radio est hors de combat"
+    },
+    {
+     "code": 2,
+     "bouton": "MEDIC",
+     "texte": "medic",
+     "suite": [],
+     "phrase": "Mon spécialiste medic est hors de combat"
+    },
+    {
+     "code": 3,
+     "bouton": "AUTRE",
+     "texte": "autre",
+     "suite": [],
+     "phrase": "Mon spécialiste est hors de combat"
+    }
+   ]
+  },
+  "OPT_144": {
+   "titre": "PROBLÈME EFFECTIF",
+   "prefixe": "",
+   "jonction": ", ",
+   "choix": [
+    {
+     "code": 1,
+     "bouton": "CHEF HORS DE COMBAT",
+     "texte": "chef hors de combat",
+     "suite": [],
+     "phrase": "Mon chef d'unité est hors de combat"
+    },
+    {
+     "code": 2,
+     "bouton": "SPÉCIALISTE HORS DE COMBAT",
+     "texte": "spécialiste hors de combat",
+     "suite": [
+      "OPT_1442"
+     ],
+     "phrase": "Mon spécialiste est hors de combat"
+    },
+    {
+     "code": 3,
+     "bouton": "MEMBRES HORS DE COMBAT",
+     "texte": "membres hors de combat",
+     "suite": [
+      "NOMBRE"
+     ],
+     "phrase": "Mon unité compte X membres hors de combat"
+    }
+   ]
+  },
+  "OPT_145": {
+   "titre": "PROBLÈME MATÉRIEL",
+   "prefixe": "",
+   "jonction": ", ",
+   "choix": [
+    {
+     "code": 1,
+     "bouton": "REPLIQUE HORS DE COMBAT",
+     "texte": "replique hors de combat",
+     "suite": [
+      "NOMBRE"
+     ],
+     "phrase": "Mon unité compte X répliques hors de combat"
+    },
+    {
+     "code": 2,
+     "bouton": "EQUIPEMENT HORS DE COMBAT",
+     "texte": "equipement hors de combat",
+     "suite": [
+      "NOMBRE"
+     ],
+     "phrase": "Mon unité compte X équipements hors de combat"
+    },
+    {
+     "code": 3,
+     "bouton": "AUTRE",
+     "texte": "autre",
+     "suite": [
+      "NOMBRE"
+     ],
+     "phrase": "Mon unité compte X matériel hors de combat"
+    }
+   ]
+  },
+  "OPT_146": {
+   "titre": "PROBLÈME LIAISON RADIO",
+   "prefixe": "",
+   "jonction": ", ",
+   "choix": [
+    {
+     "code": 1,
+     "bouton": "RECEPTION (Rx) DEFAILLANTE",
+     "texte": "reception (rx) defaillante",
+     "suite": [],
+     "phrase": "Mon unité ne reçoit plus de communications radios"
+    },
+    {
+     "code": 2,
+     "bouton": "EMISSION (Tx) DEFAILLANTE",
+     "texte": "emission (tx) defaillante",
+     "suite": [],
+     "phrase": "Mon unité n'émet plus de communications radios"
+    },
+    {
+     "code": 3,
+     "bouton": "Rx + Tx DEFAILLANTES",
+     "texte": "rx + tx defaillantes",
+     "suite": [],
+     "phrase": "Mon unité ne reçoit ni n'émet plus de communications radios"
+    }
+   ]
+  },
+  "OPT_211": {
+   "titre": "HOSTILE",
+   "prefixe": "",
+   "jonction": ", ",
+   "choix": [
+    {
+     "code": 1,
+     "bouton": "EN MOUVEMENT",
+     "texte": "en mouvement",
+     "suite": [
+      "NOMBRE",
+      "GRILLE",
+      "DIRECTION",
+      "DISTANCE_M"
+     ],
+     "phrase": "Je détecte une unité hostile en mouvement"
+    },
+    {
+     "code": 2,
+     "bouton": "STATIQUE",
+     "texte": "statique",
+     "suite": [
+      "NOMBRE",
+      "GRILLE",
+      "DISTANCE_M"
+     ],
+     "phrase": "Je détecte une unité hostile statique"
+    }
+   ]
+  },
+  "OPT_212": {
+   "titre": "ALLIÉ",
+   "prefixe": "",
+   "jonction": ", ",
+   "choix": [
+    {
+     "code": 1,
+     "bouton": "EN MOUVEMENT",
+     "texte": "en mouvement",
+     "suite": [
+      "NOMBRE",
+      "GRILLE",
+      "DIRECTION",
+      "DISTANCE_M"
+     ],
+     "phrase": "Je détecte une unité alliée en mouvement"
+    },
+    {
+     "code": 2,
+     "bouton": "STATIQUE",
+     "texte": "statique",
+     "suite": [
+      "NOMBRE",
+      "GRILLE",
+      "DISTANCE_M"
+     ],
+     "phrase": "Je détecte une unité alliée statique"
+    }
+   ]
+  },
+  "OPT_213": {
+   "titre": "NEUTRE",
+   "prefixe": "",
+   "jonction": ", ",
+   "choix": [
+    {
+     "code": 1,
+     "bouton": "EN MOUVEMENT",
+     "texte": "en mouvement",
+     "suite": [
+      "NOMBRE",
+      "GRILLE",
+      "DIRECTION",
+      "DISTANCE_M"
+     ],
+     "phrase": "Je détecte une unité neutre en mouvement"
+    },
+    {
+     "code": 2,
+     "bouton": "STATIQUE",
+     "texte": "statique",
+     "suite": [
+      "NOMBRE",
+      "GRILLE",
+      "DISTANCE_M"
+     ],
+     "phrase": "Je détecte une unité neutre statique"
+    }
+   ]
+  },
+  "OPT_214": {
+   "titre": "NON IDENTIFIÉ",
+   "prefixe": "",
+   "jonction": ", ",
+   "choix": [
+    {
+     "code": 1,
+     "bouton": "EN MOUVEMENT",
+     "texte": "en mouvement",
+     "suite": [
+      "NOMBRE",
+      "GRILLE",
+      "DIRECTION",
+      "DISTANCE_M"
+     ],
+     "phrase": "Je détecte une unité non-identifiée en mouvement"
+    },
+    {
+     "code": 2,
+     "bouton": "STATIQUE",
+     "texte": "statique",
+     "suite": [
+      "NOMBRE",
+      "GRILLE",
+      "DISTANCE_M"
+     ],
+     "phrase": "Je détecte une unité non-identifiée statique"
+    }
+   ]
+  },
+  "OPT_311": {
+   "titre": "AVANCER / PROGRESSER",
+   "prefixe": "",
+   "jonction": ", ",
+   "choix": [
+    {
+     "code": 1,
+     "bouton": "POSITION ACTUELLE",
+     "texte": "position actuelle",
+     "suite": [],
+     "phrase": "Votre unité doit avancer / progresser vers sa position actuelle"
+    },
+    {
+     "code": 2,
+     "bouton": "GRILLE",
+     "texte": "grille",
+     "suite": [
+      "GRILLE"
+     ],
+     "phrase": "Votre unité doit avancer / progresser vers la position X"
+    },
+    {
+     "code": 3,
+     "bouton": "POI OP",
+     "texte": "poi op",
+     "suite": [
+      "POI"
+     ],
+     "phrase": "Votre unité doit avancer / progresser vers la position X"
+    },
+    {
+     "code": 4,
+     "bouton": "QG / BASE",
+     "texte": "qg / base",
+     "suite": [],
+     "phrase": "Votre unité doit avancer / progresser vers le QG / la base"
+    },
+    {
+     "code": 5,
+     "bouton": "DERNIER POINT DE RALLIEMENT",
+     "texte": "dernier point de ralliement",
+     "suite": [],
+     "phrase": "Votre unité doit avancer / progresser vers le dernier point de ralliement"
+    }
+   ]
+  },
+  "OPT_312": {
+   "titre": "ATTAQUER / CAPTURER",
+   "prefixe": "",
+   "jonction": ", ",
+   "choix": [
+    {
+     "code": 1,
+     "bouton": "POSITION ACTUELLE",
+     "texte": "position actuelle",
+     "suite": [],
+     "phrase": "Votre unité doit attaquer / capturer sa position actuelle"
+    },
+    {
+     "code": 2,
+     "bouton": "GRILLE",
+     "texte": "grille",
+     "suite": [
+      "GRILLE"
+     ],
+     "phrase": "Votre unité doit attaquer / capturer la position X"
+    },
+    {
+     "code": 3,
+     "bouton": "POI OP",
+     "texte": "poi op",
+     "suite": [
+      "POI"
+     ],
+     "phrase": "Votre unité doit attaquer / capturer la position X"
+    },
+    {
+     "code": 4,
+     "bouton": "QG / BASE",
+     "texte": "qg / base",
+     "suite": [],
+     "phrase": "Votre unité doit attaquer / capturer le QG / la base"
+    },
+    {
+     "code": 5,
+     "bouton": "DERNIER POINT DE RALLIEMENT",
+     "texte": "dernier point de ralliement",
+     "suite": [],
+     "phrase": "Votre unité doit attaquer / capturer le dernier point de ralliement"
+    }
+   ]
+  },
+  "OPT_313": {
+   "titre": "DÉFENDRE / TENIR",
+   "prefixe": "",
+   "jonction": ", ",
+   "choix": [
+    {
+     "code": 1,
+     "bouton": "POSITION ACTUELLE",
+     "texte": "position actuelle",
+     "suite": [],
+     "phrase": "Votre unité doit défendre / tenir sa position actuelle"
+    },
+    {
+     "code": 2,
+     "bouton": "GRILLE",
+     "texte": "grille",
+     "suite": [
+      "GRILLE"
+     ],
+     "phrase": "Votre unité doit défendre / tenir la position X"
+    },
+    {
+     "code": 3,
+     "bouton": "POI OP",
+     "texte": "poi op",
+     "suite": [
+      "POI"
+     ],
+     "phrase": "Votre unité doit défendre / tenir la position X"
+    },
+    {
+     "code": 4,
+     "bouton": "QG / BASE",
+     "texte": "qg / base",
+     "suite": [],
+     "phrase": "Votre unité doit défendre / tenir le QG / la base"
+    },
+    {
+     "code": 5,
+     "bouton": "DERNIER POINT DE RALLIEMENT",
+     "texte": "dernier point de ralliement",
+     "suite": [],
+     "phrase": "Votre unité doit défendre / tenir le dernier point de ralliement"
+    }
+   ]
+  },
+  "OPT_314": {
+   "titre": "SE REPLIER / ÉVACUER",
+   "prefixe": "",
+   "jonction": ", ",
+   "choix": [
+    {
+     "code": 1,
+     "bouton": "POSITION ACTUELLE",
+     "texte": "position actuelle",
+     "suite": [],
+     "phrase": "Votre unité doit se replier / évacuer vers sa position actuelle"
+    },
+    {
+     "code": 2,
+     "bouton": "GRILLE",
+     "texte": "grille",
+     "suite": [
+      "GRILLE"
+     ],
+     "phrase": "Votre unité doit se replier / évacuer vers la position X"
+    },
+    {
+     "code": 3,
+     "bouton": "POI OP",
+     "texte": "poi op",
+     "suite": [
+      "POI"
+     ],
+     "phrase": "Votre unité doit se replier / évacuer vers la position X"
+    },
+    {
+     "code": 4,
+     "bouton": "QG / BASE",
+     "texte": "qg / base",
+     "suite": [],
+     "phrase": "Votre unité doit se replier / évacuer vers le QG / la base"
+    },
+    {
+     "code": 5,
+     "bouton": "DERNIER POINT DE RALLIEMENT",
+     "texte": "dernier point de ralliement",
+     "suite": [],
+     "phrase": "Votre unité doit se replier / évacuer vers le dernier point de ralliement"
+    }
+   ]
+  },
+  "OPT_315": {
+   "titre": "TRANSPORTER / ESCORTER",
+   "prefixe": "",
+   "jonction": ", ",
+   "choix": [
+    {
+     "code": 1,
+     "bouton": "POSITION ACTUELLE",
+     "texte": "position actuelle",
+     "suite": [
+      "UNITE_X"
+     ],
+     "phrase": "Votre unité doit transporter / escorter vers sa position actuelle"
+    },
+    {
+     "code": 2,
+     "bouton": "GRILLE",
+     "texte": "grille",
+     "suite": [
+      "GRILLE",
+      "UNITE_X"
+     ],
+     "phrase": "Votre unité doit transporter / escorter vers la position X"
+    },
+    {
+     "code": 3,
+     "bouton": "POI OP",
+     "texte": "poi op",
+     "suite": [
+      "POI",
+      "UNITE_X"
+     ],
+     "phrase": "Votre unité doit transporter / escorter vers la position X"
+    },
+    {
+     "code": 4,
+     "bouton": "QG / BASE",
+     "texte": "qg / base",
+     "suite": [
+      "UNITE_X"
+     ],
+     "phrase": "Votre unité doit transporter / escorter vers le QG / la base"
+    },
+    {
+     "code": 5,
+     "bouton": "DERNIER POINT DE RALLIEMENT",
+     "texte": "dernier point de ralliement",
+     "suite": [
+      "UNITE_X"
+     ],
+     "phrase": "Votre unité doit transporter / escorter vers le dernier point de ralliement"
+    }
+   ]
+  },
+  "OPT_316": {
+   "titre": "RECHERCHER",
+   "prefixe": "",
+   "jonction": ", ",
+   "choix": [
+    {
+     "code": 1,
+     "bouton": "POSITION ACTUELLE",
+     "texte": "position actuelle",
+     "suite": [
+      "UNITE_X"
+     ],
+     "phrase": "Votre unité doit rechercher autour de sa position actuelle"
+    },
+    {
+     "code": 2,
+     "bouton": "GRILLE",
+     "texte": "grille",
+     "suite": [
+      "GRILLE",
+      "UNITE_X"
+     ],
+     "phrase": "Votre unité doit rechercher autour de la position X"
+    },
+    {
+     "code": 3,
+     "bouton": "POI OP",
+     "texte": "poi op",
+     "suite": [
+      "POI",
+      "UNITE_X"
+     ],
+     "phrase": "Votre unité doit rechercher autour de la position X"
+    },
+    {
+     "code": 4,
+     "bouton": "QG / BASE",
+     "texte": "qg / base",
+     "suite": [
+      "UNITE_X"
+     ],
+     "phrase": "Votre unité doit rechercher autour du QG / la base"
+    },
+    {
+     "code": 5,
+     "bouton": "DERNIER POINT DE RALLIEMENT",
+     "texte": "dernier point de ralliement",
+     "suite": [
+      "UNITE_X"
+     ],
+     "phrase": "Votre unité doit rechercher autour du dernier point de ralliement"
+    }
+   ]
+  },
+  "OPT_323": {
+   "titre": "FLANQUER",
+   "prefixe": "",
+   "jonction": ", ",
+   "choix": [
+    {
+     "code": 1,
+     "bouton": "GAUCHE",
+     "texte": "gauche",
+     "suite": [],
+     "phrase": "Votre unité doit flanquer par la gauche"
+    },
+    {
+     "code": 2,
+     "bouton": "DROITE",
+     "texte": "droite",
+     "suite": [],
+     "phrase": "Votre unité doit flanquer par la droite"
+    }
+   ]
+  },
+  "OPT_341": {
+   "titre": "PASSER A L’ACTION",
+   "prefixe": "",
+   "jonction": ", ",
+   "choix": [
+    {
+     "code": 1,
+     "bouton": "IMMEDIATEMENT",
+     "texte": "immediatement",
+     "suite": [],
+     "phrase": "Votre unité doit passer à l'action immédiatement"
+    },
+    {
+     "code": 2,
+     "bouton": "DÉS QUE POSSIBLE",
+     "texte": "dés que possible",
+     "suite": [],
+     "phrase": "Votre unité doit passer à l'action dès que possible"
+    },
+    {
+     "code": 3,
+     "bouton": "DANS LE DÉLAI",
+     "texte": "dans le délai",
+     "suite": [
+      "DUREE"
+     ],
+     "phrase": "Votre unité doit passer à l'action dans X"
+    },
+    {
+     "code": 4,
+     "bouton": "A UNE HEURE PRÉCISE",
+     "texte": "a une heure précise",
+     "suite": [
+      "HEURE"
+     ],
+     "phrase": "Votre unité doit passer à l'action à X"
+    }
+   ]
+  },
+  "OPT_433": {
+   "titre": "FLANQUER",
+   "prefixe": "",
+   "jonction": ", ",
+   "choix": [
+    {
+     "code": 1,
+     "bouton": "GAUCHE",
+     "texte": "gauche",
+     "suite": [
+      "UNITE_X"
+     ],
+     "phrase": "Je demande à l'unité X de flanquer à gauche"
+    },
+    {
+     "code": 2,
+     "bouton": "DROITE",
+     "texte": "droite",
+     "suite": [
+      "UNITE_X"
+     ],
+     "phrase": "Je demande à l'unité X de flanquer à droite"
+    }
+   ]
+  },
+  "OPT_453": {
+   "titre": "SPÉCIALISTE",
+   "prefixe": "",
+   "jonction": ", ",
+   "choix": [
+    {
+     "code": 1,
+     "bouton": "RADIO",
+     "texte": "radio",
+     "suite": [
+      "GRILLE"
+     ],
+     "phrase": "Je demande un spécialiste radio"
+    },
+    {
+     "code": 2,
+     "bouton": "MEDIC",
+     "texte": "medic",
+     "suite": [
+      "GRILLE"
+     ],
+     "phrase": "Je demande un spécialiste medic"
+    },
+    {
+     "code": 3,
+     "bouton": "AUTRE",
+     "texte": "autre",
+     "suite": [
+      "GRILLE"
+     ],
+     "phrase": "Je demande un spécialiste"
+    }
+   ]
   }
+ },
+ "categories": [
+  {
+   "code": 1,
+   "bouton": "SITREP",
+   "texte": "SITREP",
+   "aide": "Je suis / je peux",
+   "sujets": [
+    {
+     "code": 1,
+     "bouton": "POSITION / DETECTION",
+     "choix": [
+      {
+       "code": 1,
+       "bouton": "EN POSITION",
+       "texte": "en position",
+       "suite": [
+        "OPT_111"
+       ],
+       "phrase": "Mon unité est statique"
+      },
+      {
+       "code": 2,
+       "bouton": "EN APPROCHE",
+       "texte": "en approche",
+       "suite": [
+        "OPT_112"
+       ],
+       "phrase": "Mon unité est en approche"
+      },
+      {
+       "code": 3,
+       "bouton": "POSITION INACCESSIBLE",
+       "texte": "position inaccessible",
+       "suite": [
+        "OPT_113"
+       ],
+       "phrase": "Mon unité ne peut pas accéder"
+      },
+      {
+       "code": 4,
+       "bouton": "NON DÉTECTÉ",
+       "texte": "non détecté",
+       "suite": [],
+       "phrase": "Mon unité n'est pas détectée"
+      },
+      {
+       "code": 5,
+       "bouton": "DÉTECTÉ",
+       "texte": "détecté",
+       "suite": [],
+       "phrase": "Mon unité est détectée"
+      },
+      {
+       "code": 6,
+       "bouton": "DÉTECTION INCERTAINE",
+       "texte": "détection incertaine",
+       "suite": [],
+       "phrase": "Mon unité ne sait pas si elle est détectée"
+      }
+     ],
+     "suite": []
+    },
+    {
+     "code": 2,
+     "bouton": "ACTION",
+     "choix": [
+      {
+       "code": 1,
+       "bouton": "AU CONTACT",
+       "texte": "au contact",
+       "suite": [],
+       "phrase": "Mon unité est au contact"
+      },
+      {
+       "code": 2,
+       "bouton": "EN DÉPLACEMENT",
+       "texte": "en déplacement",
+       "suite": [],
+       "phrase": "Mon unité est en déplacement"
+      },
+      {
+       "code": 3,
+       "bouton": "EN ATTAQUE",
+       "texte": "en attaque",
+       "suite": [],
+       "phrase": "Mon unité est en attaque"
+      },
+      {
+       "code": 4,
+       "bouton": "EN DÉFENSE",
+       "texte": "en défense",
+       "suite": [],
+       "phrase": "Mon unité est en défense"
+      },
+      {
+       "code": 5,
+       "bouton": "EN REPLI",
+       "texte": "en repli",
+       "suite": [],
+       "phrase": "Mon unité est en repli"
+      },
+      {
+       "code": 6,
+       "bouton": "EN ATTENTE / OBSERVATION",
+       "texte": "en attente / observation",
+       "suite": [],
+       "phrase": "Mon unité est en attente ou en observation"
+      }
+     ],
+     "suite": []
+    },
+    {
+     "code": 3,
+     "bouton": "MISSION",
+     "choix": [
+      {
+       "code": 1,
+       "bouton": "DISPONIBLE",
+       "texte": "disponible",
+       "suite": [],
+       "phrase": "Mon unité est disponible pour une mission"
+      },
+      {
+       "code": 2,
+       "bouton": "EN COURS",
+       "texte": "en cours",
+       "suite": [],
+       "phrase": "La mission de mon unité est en cours"
+      },
+      {
+       "code": 3,
+       "bouton": "ACCOMPLIE",
+       "texte": "accomplie",
+       "suite": [],
+       "phrase": "La mission de mon unité est accomplie"
+      },
+      {
+       "code": 4,
+       "bouton": "PARTIELLEMENT ACCOMPLIE",
+       "texte": "partiellement accomplie",
+       "suite": [],
+       "phrase": "La mission de mon unité est partiellement accomplie"
+      },
+      {
+       "code": 5,
+       "bouton": "BLOQUÉE",
+       "texte": "bloquée",
+       "suite": [],
+       "phrase": "La mission de mon unité est bloquée"
+      },
+      {
+       "code": 6,
+       "bouton": "ÉCHEC",
+       "texte": "échec",
+       "suite": [],
+       "phrase": "La mission de mon unité est en échec"
+      }
+     ],
+     "suite": []
+    },
+    {
+     "code": 4,
+     "bouton": "CAPACITÉ",
+     "choix": [
+      {
+       "code": 1,
+       "bouton": "OPÉRATIONNEL",
+       "texte": "opérationnel",
+       "suite": [],
+       "phrase": "Mon unité est complètement opérationnelle"
+      },
+      {
+       "code": 2,
+       "bouton": "RÉDUITE",
+       "texte": "réduite",
+       "suite": [
+        "POURCENTAGE"
+       ],
+       "phrase": "Mon unité est partiellement opérationnelle à X"
+      },
+      {
+       "code": 3,
+       "bouton": "NULLE",
+       "texte": "nulle",
+       "suite": [],
+       "phrase": "Mon unité n'est pas opérationnelle"
+      },
+      {
+       "code": 4,
+       "bouton": "PROBLÈME EFFECTIF",
+       "texte": "problème effectif",
+       "suite": [
+        "OPT_144"
+       ],
+       "phrase": "Mon unité a des membres hors de combat"
+      },
+      {
+       "code": 5,
+       "bouton": "PROBLÈME MATÉRIEL",
+       "texte": "problème matériel",
+       "suite": [
+        "OPT_145"
+       ],
+       "phrase": "Mon unité a du matériel hors de combat"
+      },
+      {
+       "code": 6,
+       "bouton": "PROBLÈME LIAISON RADIO",
+       "texte": "problème liaison radio",
+       "suite": [
+        "OPT_146"
+       ],
+       "phrase": "Mon unité a un problème de liaison radio"
+      }
+     ],
+     "suite": []
+    }
+   ]
+  },
+  {
+   "code": 2,
+   "bouton": "RENS",
+   "texte": "RENS",
+   "aide": "Je vois / j'entends",
+   "certitude": true,
+   "sujets": [
+    {
+     "code": 1,
+     "bouton": "UNITÉS",
+     "choix": [
+      {
+       "code": 1,
+       "bouton": "HOSTILE",
+       "texte": "hostile",
+       "suite": [
+        "OPT_211"
+       ],
+       "phrase": "Je détecte une unité hostile"
+      },
+      {
+       "code": 2,
+       "bouton": "ALLIÉ",
+       "texte": "allié",
+       "suite": [
+        "OPT_212"
+       ],
+       "phrase": "Je détecte une unité alliée"
+      },
+      {
+       "code": 3,
+       "bouton": "NEUTRE",
+       "texte": "neutre",
+       "suite": [
+        "OPT_213"
+       ],
+       "phrase": "Je détecte une unité neutre"
+      },
+      {
+       "code": 4,
+       "bouton": "NON IDENTIFIÉ",
+       "texte": "non identifié",
+       "suite": [
+        "OPT_214"
+       ],
+       "phrase": "Je détecte une unité non-identifiée"
+      }
+     ],
+     "suite": []
+    },
+    {
+     "code": 2,
+     "bouton": "VÉHICULE / MATÉRIEL",
+     "choix": [
+      {
+       "code": 1,
+       "bouton": "VÉHICULE",
+       "texte": "véhicule",
+       "suite": [
+        "NOMBRE",
+        "GRILLE",
+        "DIRECTION",
+        "DISTANCE_M"
+       ],
+       "phrase": "Je détecte un véhicule"
+      },
+      {
+       "code": 2,
+       "bouton": "DRONE",
+       "texte": "drone",
+       "suite": [
+        "NOMBRE",
+        "GRILLE",
+        "DIRECTION",
+        "DISTANCE_M"
+       ],
+       "phrase": "Je détecte un drone"
+      },
+      {
+       "code": 3,
+       "bouton": "MITRAILLEUSE",
+       "texte": "mitrailleuse",
+       "suite": [
+        "NOMBRE",
+        "GRILLE",
+        "DISTANCE_M"
+       ],
+       "phrase": "Je détecte une mitrailleuse"
+      },
+      {
+       "code": 4,
+       "bouton": "MORTIER",
+       "texte": "mortier",
+       "suite": [
+        "NOMBRE",
+        "GRILLE",
+        "DISTANCE_M"
+       ],
+       "phrase": "Je détecte un mortier"
+      },
+      {
+       "code": 5,
+       "bouton": "MINE / PIÈGE / EOD",
+       "texte": "mine / piège / eod",
+       "suite": [
+        "NOMBRE",
+        "GRILLE",
+        "DISTANCE_M"
+       ],
+       "phrase": "Je détecte une mine/piège/EOD"
+      },
+      {
+       "code": 6,
+       "bouton": "AUTRE MATÉRIEL",
+       "texte": "autre matériel",
+       "suite": [
+        "NOMBRE",
+        "GRILLE",
+        "DISTANCE_M"
+       ],
+       "phrase": "Je détecte un matériel"
+      }
+     ],
+     "suite": []
+    },
+    {
+     "code": 3,
+     "bouton": "TERRAIN / INSTALLATION",
+     "choix": [
+      {
+       "code": 1,
+       "bouton": "QG / BASE",
+       "texte": "qg / base",
+       "suite": [
+        "GRILLE",
+        "DIRECTION",
+        "DISTANCE_M"
+       ],
+       "phrase": "Je détecte un QG / une base"
+      },
+      {
+       "code": 2,
+       "bouton": "POINT APPUI / DÉFENSE",
+       "texte": "point appui / défense",
+       "suite": [
+        "GRILLE",
+        "DIRECTION",
+        "DISTANCE_M"
+       ],
+       "phrase": "Je détecte un point d'appui ou de défense"
+      },
+      {
+       "code": 3,
+       "bouton": "POINT LOGISTIQUE",
+       "texte": "point logistique",
+       "suite": [
+        "GRILLE",
+        "DIRECTION",
+        "DISTANCE_M"
+       ],
+       "phrase": "Je détecte un point logistique"
+      },
+      {
+       "code": 4,
+       "bouton": "POINT OBSERVATION",
+       "texte": "point observation",
+       "suite": [
+        "GRILLE",
+        "DIRECTION",
+        "DISTANCE_M"
+       ],
+       "phrase": "Je détecte un point d'observation"
+      },
+      {
+       "code": 5,
+       "bouton": "ACCÈS / PASSAGE",
+       "texte": "accès / passage",
+       "suite": [
+        "GRILLE",
+        "DIRECTION",
+        "DISTANCE_M"
+       ],
+       "phrase": "Je détecte un accès / un passage"
+      },
+      {
+       "code": 6,
+       "bouton": "OBSTACLE",
+       "texte": "obstacle",
+       "suite": [
+        "GRILLE",
+        "DIRECTION",
+        "DISTANCE_M"
+       ],
+       "phrase": "Je détecte un obstacle"
+      }
+     ],
+     "suite": []
+    },
+    {
+     "code": 4,
+     "bouton": "SIGNES D'ACTIVITÉ",
+     "choix": [
+      {
+       "code": 1,
+       "bouton": "MOUVEMENT / TRACES",
+       "texte": "mouvement / traces",
+       "suite": [
+        "GRILLE",
+        "DIRECTION",
+        "DISTANCE_M"
+       ],
+       "phrase": "Je détecte un mouvement / des traces"
+      },
+      {
+       "code": 2,
+       "bouton": "FUMÉE / LUMIÈRE / ECLAT",
+       "texte": "fumée / lumière / eclat",
+       "suite": [
+        "GRILLE",
+        "DIRECTION",
+        "DISTANCE_M"
+       ],
+       "phrase": "Je détecte une fumée / une lumière / un éclat"
+      },
+      {
+       "code": 3,
+       "bouton": "VOIX / RADIO",
+       "texte": "voix / radio",
+       "suite": [
+        "GRILLE",
+        "DIRECTION",
+        "DISTANCE_M"
+       ],
+       "phrase": "Je détecte une voix / du bruit radio"
+      },
+      {
+       "code": 4,
+       "bouton": "TIRS",
+       "texte": "tirs",
+       "suite": [
+        "GRILLE",
+        "DIRECTION",
+        "DISTANCE_M"
+       ],
+       "phrase": "Je détecte des tirs"
+      },
+      {
+       "code": 5,
+       "bouton": "DETONATION",
+       "texte": "detonation",
+       "suite": [
+        "GRILLE",
+        "DIRECTION",
+        "DISTANCE_M"
+       ],
+       "phrase": "Je détecte une détonation"
+      },
+      {
+       "code": 6,
+       "bouton": "MOTEUR / ENGIN",
+       "texte": "moteur / engin",
+       "suite": [
+        "GRILLE",
+        "DIRECTION",
+        "DISTANCE_M"
+       ],
+       "phrase": "Je détecte un moteur / un engin"
+      }
+     ],
+     "suite": []
+    }
+   ]
+  },
+  {
+   "code": 3,
+   "bouton": "ORDRE",
+   "texte": "ORDRE",
+   "aide": "Fais ceci / fais-le comme ça",
+   "sujets": [
+    {
+     "code": 1,
+     "bouton": "OBJECTIF",
+     "choix": [
+      {
+       "code": 1,
+       "bouton": "AVANCER / PROGRESSER",
+       "texte": "avancer / progresser",
+       "suite": [
+        "OPT_311"
+       ],
+       "phrase": "Votre unité doit avancer / progresser"
+      },
+      {
+       "code": 2,
+       "bouton": "ATTAQUER / CAPTURER",
+       "texte": "attaquer / capturer",
+       "suite": [
+        "OPT_312"
+       ],
+       "phrase": "Votre unité doit attaquer / capturer"
+      },
+      {
+       "code": 3,
+       "bouton": "DÉFENDRE / TENIR",
+       "texte": "défendre / tenir",
+       "suite": [
+        "OPT_313"
+       ],
+       "phrase": "Votre unité doit défendre / tenir"
+      },
+      {
+       "code": 4,
+       "bouton": "SE REPLIER / ÉVACUER",
+       "texte": "se replier / évacuer",
+       "suite": [
+        "OPT_314"
+       ],
+       "phrase": "Votre unité doit se replier / évacuer"
+      },
+      {
+       "code": 5,
+       "bouton": "TRANSPORTER / ESCORTER",
+       "texte": "transporter / escorter",
+       "suite": [
+        "OPT_315"
+       ],
+       "phrase": "Votre unité doit transporter / escorter"
+      },
+      {
+       "code": 6,
+       "bouton": "RECHERCHER",
+       "texte": "rechercher",
+       "suite": [
+        "OPT_316"
+       ],
+       "phrase": "Votre unité doit rechercher"
+      }
+     ],
+     "suite": []
+    },
+    {
+     "code": 2,
+     "bouton": "COMBAT / APPUI",
+     "choix": [
+      {
+       "code": 1,
+       "bouton": "APPUYER / COUVRIR",
+       "texte": "appuyer / couvrir",
+       "suite": [],
+       "phrase": "Votre unité doit appuyer / couvrir"
+      },
+      {
+       "code": 2,
+       "bouton": "FIXER",
+       "texte": "fixer",
+       "suite": [],
+       "phrase": "Votre unité doit fixer"
+      },
+      {
+       "code": 3,
+       "bouton": "FLANQUER",
+       "texte": "flanquer",
+       "suite": [
+        "OPT_323"
+       ],
+       "phrase": "Votre unité doit flanquer"
+      },
+      {
+       "code": 4,
+       "bouton": "ROMPRE CONTACT",
+       "texte": "rompre contact",
+       "suite": [],
+       "phrase": "Votre unité doit rompre le contact"
+      },
+      {
+       "code": 5,
+       "bouton": "REPORTER LE FEU",
+       "texte": "reporter le feu",
+       "suite": [
+        "DIRECTION"
+       ],
+       "phrase": "Votre unité doit reporter le feu"
+      },
+      {
+       "code": 6,
+       "bouton": "CESSER LE FEU",
+       "texte": "cesser le feu",
+       "suite": [],
+       "phrase": "Votre unité doit cesser le feu"
+      }
+     ],
+     "suite": []
+    },
+    {
+     "code": 3,
+     "bouton": "COMPORTEMENT",
+     "choix": [
+      {
+       "code": 1,
+       "bouton": "DISCRÉTION",
+       "texte": "discrétion",
+       "suite": [],
+       "phrase": "Votre unité doit être en mode discrétion"
+      },
+      {
+       "code": 2,
+       "bouton": "INFILTRATION",
+       "texte": "infiltration",
+       "suite": [],
+       "phrase": "Votre unité doit être en mode infiltration"
+      },
+      {
+       "code": 3,
+       "bouton": "ASSAUT",
+       "texte": "assaut",
+       "suite": [],
+       "phrase": "Votre unité doit être en mode assaut"
+      },
+      {
+       "code": 4,
+       "bouton": "AU REPOS",
+       "texte": "au repos",
+       "suite": [],
+       "phrase": "Votre unité doit être en mode repos"
+      },
+      {
+       "code": 5,
+       "bouton": "ENGAGEMENT RÉACTIF",
+       "texte": "engagement réactif",
+       "suite": [],
+       "phrase": "Votre unité doit appliquer des règles d'engagement réactives"
+      },
+      {
+       "code": 6,
+       "bouton": "ENGAGEMENT PROACTIF",
+       "texte": "engagement proactif",
+       "suite": [],
+       "phrase": "Votre unité doit appliquer des règles d'engagement proactives"
+      }
+     ],
+     "suite": []
+    },
+    {
+     "code": 4,
+     "bouton": "COORDINATION",
+     "choix": [
+      {
+       "code": 1,
+       "bouton": "PASSER A L’ACTION",
+       "texte": "passer a l’action",
+       "suite": [
+        "OPT_341"
+       ],
+       "phrase": "Votre unité doit passer à l'action"
+      },
+      {
+       "code": 2,
+       "bouton": "SE PRÉPARER",
+       "texte": "se préparer",
+       "suite": [
+        "DUREE"
+       ],
+       "phrase": "Votre unité doit se préparer (délai X)"
+      },
+      {
+       "code": 3,
+       "bouton": "ATTENDRE",
+       "texte": "attendre",
+       "suite": [
+        "DUREE"
+       ],
+       "phrase": "Votre unité doit attendre X"
+      },
+      {
+       "code": 4,
+       "bouton": "RESTER EN RÉSERVE",
+       "texte": "rester en réserve",
+       "suite": [
+        "DUREE"
+       ],
+       "phrase": "Votre unité doit rester en réserve pendant X"
+      },
+      {
+       "code": 5,
+       "bouton": "RELEVER UNE UNITÉ",
+       "texte": "relever une unité",
+       "suite": [
+        "UNITE_X"
+       ],
+       "phrase": "Votre unité doit relever l'unité X"
+      },
+      {
+       "code": 6,
+       "bouton": "SE SYNCHRONISER",
+       "texte": "se synchroniser",
+       "suite": [
+        "UNITE_X"
+       ],
+       "phrase": "Votre unité doit se synchroniser avec l'unité X"
+      }
+     ],
+     "suite": []
+    },
+    {
+     "code": 5,
+     "bouton": "CONSIGNES",
+     "choix": [
+      {
+       "code": 1,
+       "bouton": "SITREP DEMANDÉ",
+       "texte": "sitrep demandé",
+       "suite": [],
+       "phrase": "Votre unité doit fournir un rapport de situation (SITREP)"
+      },
+      {
+       "code": 2,
+       "bouton": "ORDRE MODIFIÉ",
+       "texte": "ordre modifié",
+       "suite": [],
+       "phrase": "Votre unité doit intégrer une modification d'ordre"
+      },
+      {
+       "code": 3,
+       "bouton": "ORDRE ANNULÉ",
+       "texte": "ordre annulé",
+       "suite": [],
+       "phrase": "Votre unité doit annuler un ordre"
+      },
+      {
+       "code": 4,
+       "bouton": "CHANGER ITINÉRAIRE",
+       "texte": "changer itinéraire",
+       "suite": [],
+       "phrase": "Votre unité doit changer d'itinéraire"
+      },
+      {
+       "code": 5,
+       "bouton": "RETOUR BASE",
+       "texte": "retour base",
+       "suite": [],
+       "phrase": "Votre unité doit retourner à la base"
+      },
+      {
+       "code": 6,
+       "bouton": "REMISE EN CONDITION",
+       "texte": "remise en condition",
+       "suite": [],
+       "phrase": "Votre unité doit se remettre en condition"
+      }
+     ],
+     "suite": []
+    }
+   ]
+  },
+  {
+   "code": 4,
+   "bouton": "REQUÊTE",
+   "texte": "REQUÊTE",
+   "aide": "Je demande",
+   "sujets": [
+    {
+     "code": 1,
+     "bouton": "INFORMATION",
+     "choix": [
+      {
+       "code": 1,
+       "bouton": "SITUATION UNITE",
+       "texte": "situation unite",
+       "suite": [
+        "UNITE_X"
+       ],
+       "phrase": "Je demande des informations sur la situation de l'unité X"
+      },
+      {
+       "code": 2,
+       "bouton": "TERRAIN / ITINERAIRE",
+       "texte": "terrain / itineraire",
+       "suite": [
+        "GRILLE"
+       ],
+       "phrase": "Je demande des informations sur le terrain / l'itinéraire"
+      },
+      {
+       "code": 3,
+       "bouton": "POI",
+       "texte": "poi",
+       "suite": [
+        "POI"
+       ],
+       "phrase": "Je demande des informations sur le point d'intérêt X"
+      },
+      {
+       "code": 4,
+       "bouton": "EVENEMENT",
+       "texte": "evenement",
+       "suite": [],
+       "phrase": "Je demande des informations sur un événement"
+      }
+     ],
+     "suite": []
+    },
+    {
+     "code": 2,
+     "bouton": "MISSION",
+     "choix": [
+      {
+       "code": 1,
+       "bouton": "OBJECTIF",
+       "texte": "objectif",
+       "suite": [],
+       "phrase": "Je demande des précisions sur l'objectif à réaliser"
+      },
+      {
+       "code": 2,
+       "bouton": "COMPORTEMENT",
+       "texte": "comportement",
+       "suite": [],
+       "phrase": "Je demande des précisions sur le comportement à adopter"
+      },
+      {
+       "code": 3,
+       "bouton": "POSITION",
+       "texte": "position",
+       "suite": [],
+       "phrase": "Je demande des précisions sur la position à atteindre"
+      },
+      {
+       "code": 4,
+       "bouton": "ITINÉRAIRE",
+       "texte": "itinéraire",
+       "suite": [],
+       "phrase": "Je demande des précisions sur l'itinéraire à suivre"
+      },
+      {
+       "code": 5,
+       "bouton": "DÉLAI",
+       "texte": "délai",
+       "suite": [],
+       "phrase": "Je demande des précisions sur le délai"
+      },
+      {
+       "code": 6,
+       "bouton": "LIAISON RADIO",
+       "texte": "liaison radio",
+       "suite": [],
+       "phrase": "Je demande des précisions sur la liaison radio"
+      }
+     ],
+     "suite": []
+    },
+    {
+     "code": 3,
+     "bouton": "MOUVEMENT",
+     "choix": [
+      {
+       "code": 1,
+       "bouton": "AVANCER",
+       "texte": "avancer",
+       "suite": [
+        "UNITE_X",
+        "GRILLE",
+        "DIRECTION"
+       ],
+       "phrase": "Je demande à l'unité X d'avancer"
+      },
+      {
+       "code": 2,
+       "bouton": "TENIR",
+       "texte": "tenir",
+       "suite": [
+        "UNITE_X",
+        "GRILLE"
+       ],
+       "phrase": "Je demande à l'unité X de tenir"
+      },
+      {
+       "code": 3,
+       "bouton": "FLANQUER",
+       "texte": "flanquer",
+       "suite": [
+        "OPT_433"
+       ],
+       "phrase": "Je demande à l'unité X de flanquer"
+      },
+      {
+       "code": 4,
+       "bouton": "REPLI",
+       "texte": "repli",
+       "suite": [
+        "UNITE_X",
+        "GRILLE",
+        "DIRECTION"
+       ],
+       "phrase": "Je demande à l'unité X de se replier"
+      }
+     ],
+     "suite": []
+    },
+    {
+     "code": 4,
+     "bouton": "COMBAT / APPUI",
+     "choix": [
+      {
+       "code": 1,
+       "bouton": "COUVERTURE",
+       "texte": "couverture",
+       "suite": [
+        "UNITE_X",
+        "DIRECTION"
+       ],
+       "phrase": "Je demande à l'unité X de fournir une couverture vers la direction X"
+      },
+      {
+       "code": 2,
+       "bouton": "REPORT DE FEU",
+       "texte": "report de feu",
+       "suite": [
+        "UNITE_X",
+        "DIRECTION"
+       ],
+       "phrase": "Je demande à l'unité X de reporter le feu vers la direction X"
+      },
+      {
+       "code": 3,
+       "bouton": "HALTE AU FEU",
+       "texte": "halte au feu",
+       "suite": [
+        "UNITE_X"
+       ],
+       "phrase": "Je demande à l'unité X de cesser le feu"
+      },
+      {
+       "code": 4,
+       "bouton": "GRENADES",
+       "texte": "grenades",
+       "suite": [
+        "UNITE_X"
+       ],
+       "phrase": "Je demande à l'unité X d'employer des grenades"
+      },
+      {
+       "code": 5,
+       "bouton": "FUMIGÈNES",
+       "texte": "fumigènes",
+       "suite": [
+        "UNITE_X"
+       ],
+       "phrase": "Je demande à l'unité X d'employer des fumigènes"
+      },
+      {
+       "code": 6,
+       "bouton": "MORTIER",
+       "texte": "mortier",
+       "suite": [
+        "UNITE_X",
+        "GRILLE"
+       ],
+       "phrase": "Je demande à l'unité X d'employer un mortier"
+      }
+     ],
+     "suite": []
+    },
+    {
+     "code": 5,
+     "bouton": "RESSOURCES",
+     "choix": [
+      {
+       "code": 1,
+       "bouton": "CASEVAC",
+       "texte": "casevac",
+       "suite": [
+        "GRILLE"
+       ],
+       "phrase": "Je demande une évacuation médicale"
+      },
+      {
+       "code": 2,
+       "bouton": "RENFORTS / RELÈVE",
+       "texte": "renforts / relève",
+       "suite": [
+        "GRILLE"
+       ],
+       "phrase": "Je demande des renforts / à être relevé"
+      },
+      {
+       "code": 3,
+       "bouton": "SPÉCIALISTE",
+       "texte": "spécialiste",
+       "suite": [
+        "OPT_453"
+       ],
+       "phrase": "Je demande un spécialiste"
+      },
+      {
+       "code": 4,
+       "bouton": "MUNITIONS",
+       "texte": "munitions",
+       "suite": [
+        "GRILLE"
+       ],
+       "phrase": "Je demande des munitions"
+      },
+      {
+       "code": 5,
+       "bouton": "MATÉRIEL",
+       "texte": "matériel",
+       "suite": [
+        "GRILLE"
+       ],
+       "phrase": "Je demande du matériel"
+      },
+      {
+       "code": 6,
+       "bouton": "TRANSPORT",
+       "texte": "transport",
+       "suite": [
+        "GRILLE"
+       ],
+       "phrase": "Je demande un moyen de transport"
+      }
+     ],
+     "suite": []
+    }
+   ]
+  },
+  {
+   "code": 5,
+   "bouton": "URGENCE",
+   "texte": "URGENCE",
+   "aide": "HRP — sécurité réelle",
+   "urgence": true,
+   "choix": [
+    {
+     "code": 1,
+     "bouton": "BLESSÉ RÉEL",
+     "texte": "BLESSÉ RÉEL"
+    },
+    {
+     "code": 2,
+     "bouton": "ARRÊT DE JEU / CESSEZ-LE-FEU HRP",
+     "texte": "ARRÊT DE JEU — cessez-le-feu HRP"
+    },
+    {
+     "code": 3,
+     "bouton": "DANGER RÉEL",
+     "texte": "DANGER RÉEL (feu, chute, malaise)"
+    },
+    {
+     "code": 4,
+     "bouton": "JOUEUR PERDU / ISOLÉ",
+     "texte": "Joueur perdu / isolé"
+    },
+    {
+     "code": 5,
+     "bouton": "BESOIN D'UN MARSHAL",
+     "texte": "Besoin d'un marshal"
+    },
+    {
+     "code": 6,
+     "bouton": "PROBLÈME MATÉRIEL HRP",
+     "texte": "Problème matériel HRP"
+    }
+   ],
+   "suite": [
+    {
+     "liste": "LIEU",
+     "prefixe": "",
+     "jonction": ", "
+    }
+   ]
+  },
+  {
+   "code": 9,
+   "bouton": "CUSTOM",
+   "texte": "CUSTOM",
+   "aide": "Message libre",
+   "libre": true
+  }
+ ],
+ "reponses": {
+  "titre": "RÉPONSE RAPIDE",
+  "categorie": 6,
+  "texte": "RÉPONSE",
+  "jeux": {
+   "situation": {
+    "pour": [
+     1,
+     2,
+     5,
+     6,
+     9
+    ],
+    "choix": [
+     {
+      "code": 1,
+      "bouton": "REÇU",
+      "texte": "Reçu"
+     },
+     {
+      "code": 2,
+      "bouton": "PRÉCISEZ",
+      "texte": "Précisez"
+     },
+     {
+      "code": 3,
+      "bouton": "CONFIRMEZ",
+      "texte": "Confirmez"
+     }
+    ]
+   },
+   "ordre": {
+    "pour": [
+     3
+    ],
+    "choix": [
+     {
+      "code": 1,
+      "bouton": "COMPRIS, J'EXÉCUTE",
+      "texte": "Compris, j'exécute"
+     },
+     {
+      "code": 2,
+      "bouton": "IMPOSSIBLE",
+      "texte": "Impossible"
+     },
+     {
+      "code": 3,
+      "bouton": "PRÉCISEZ",
+      "texte": "Précisez"
+     },
+     {
+      "code": 4,
+      "bouton": "EN COURS",
+      "texte": "En cours"
+     },
+     {
+      "code": 5,
+      "bouton": "TERMINÉ",
+      "texte": "Terminé"
+     }
+    ]
+   },
+   "requete": {
+    "pour": [
+     4
+    ],
+    "choix": [
+     {
+      "code": 1,
+      "bouton": "PRISE EN COMPTE",
+      "texte": "Prise en compte"
+     },
+     {
+      "code": 2,
+      "bouton": "ACCORDÉE",
+      "texte": "Accordée"
+     },
+     {
+      "code": 3,
+      "bouton": "PARTIELLEMENT ACCORDÉE",
+      "texte": "Partiellement accordée"
+     },
+     {
+      "code": 4,
+      "bouton": "REFUSÉE",
+      "texte": "Refusée"
+     },
+     {
+      "code": 5,
+      "bouton": "PRÉCISEZ",
+      "texte": "Précisez"
+     }
+    ]
+   }
+  }
+ }
 }

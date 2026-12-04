@@ -1,6 +1,16 @@
 # Guide : modifier l'arborescence (`src/data/arbo.json`)
 
-Tout le vocabulaire des messages est dans **un seul fichier de données** : `src/data/arbo.json`. Ajouter un mot, un sujet ou une étape ne demande **aucune modification de code**.
+Tout le vocabulaire des messages est dans **un seul fichier de données** : `src/data/arbo.json`.
+
+> **Depuis la v1.0, les catégories SITREP, RENS, ORDRE et REQUÊTE viennent du fichier Excel « BSE COMMS - Détail arborescence.xlsx ».** Après modification de l'Excel :
+>
+> ```powershell
+> python scripts/import-arbo.py "cheminers\BSE_COMMS_-_Détail_arborescence.xlsx"
+> npm test
+> npm run guide
+> ```
+>
+> Chaque choix porte une `phrase` (colonne REMARQUE) : « X » y est remplacé par la valeur saisie dans l'écran de variable (GRILLE, POI, UNITE_X, NOMBRE, POURCENTAGE, DISTANCE_M, DIRECTION, DUREE, HEURE). Les options imbriquées sont des listes `OPT_<code>`. URGENCE, CUSTOM et les réponses rapides restent éditées à la main dans `arbo.json`. Ajouter un mot, un sujet ou une étape ne demande **aucune modification de code**.
 
 Après chaque modification :
 
@@ -82,6 +92,9 @@ Rendu : `texte du choix` + `jonction` + `prefixe` + `texte`. Ex. « Brouillard, 
 | `choix` (défaut) | Boutons 1 à 8 | `choix` |
 | `molette` | Nombre au pouce | `min`, `max`, `pas`, `defaut`, `raccourcis`, `unite`, `inconnu`, `gabarit`, `gabarit_inconnu` |
 | `boussole` | Azimut (capteur ou 8 directions) | — |
+| `grille` | Grille du terrain (lettre + chiffre) | — |
+| `direction` | Cadrans secteur horaire (12 H) / points cardinaux (12) | — |
+| `heure` | Cadrans heures / minutes | — |
 
 Un choix `{ "code": 5, "bouton": "GRILLE", "grille": true }` ouvre la saisie de grille (lettre puis chiffre).
 

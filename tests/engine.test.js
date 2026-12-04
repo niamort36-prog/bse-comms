@@ -23,6 +23,8 @@ function compose(...actions) {
     else if (typeof a === 'object' && 'n' in a) segs.push(engine.number(step, a.n));
     else if (typeof a === 'object' && 'azimut' in a) segs.push(engine.azimut(step, a.azimut));
     else if (typeof a === 'object' && 'grille' in a) segs.push(engine.grid(step, a.grille[0], a.grille[1]));
+    else if (typeof a === 'object' && 'direction' in a) segs.push(engine.direction(step, a.direction));
+    else if (typeof a === 'object' && 'heure' in a) segs.push(engine.heure(step, ...a.heure));
     else if (typeof a === 'object' && 'libre' in a) segs.push(engine.free(step, a.libre));
     else {
       const choice = step.choices.find((c) => c.bouton === a);
@@ -41,96 +43,96 @@ const line = (segs, extras, dest, from) => {
   );
 };
 
-describe('arbo.json', () => {
-  it('passe la validation (≤ 8 choix, codes uniques, listes existantes, ≤ 8 touches)', () => {
+describe('arbo.json (arborescence v1.0, fichier Excel)', () => {
+  it('passe la validation (≤ 8 choix, codes uniques, listes existantes, ≤ 10 touches)', () => {
     const { errors, maxTouches } = validateArbo(arbo);
     expect(errors).toEqual([]);
-    expect(maxTouches).toBeLessThanOrEqual(8);
+    expect(maxTouches).toBeLessThanOrEqual(10);
   });
 
   it('détecte une étape à plus de 8 choix et une liste inexistante', () => {
     const bad = structuredClone(arbo);
-    bad.listes.ETA.choix.push({ code: 9, bouton: 'X', texte: 'x' });
+    bad.listes.OPT_111.choix.push(...[6, 7, 8, 9].map((code) => ({ code, bouton: `X${code}`, texte: 'x' })));
     bad.categories[0].sujets[0].suite.push('INEXISTANTE');
     const { errors } = validateArbo(bad);
     expect(errors.some((e) => e.includes('9 choix'))).toBe(true);
     expect(errors.some((e) => e.includes('INEXISTANTE'))).toBe(true);
   });
+
+  it('les 4 catégories du fichier, puis URGENCE et CUSTOM', () => {
+    expect(arbo.categories.map((c) => c.bouton)).toEqual(['SITREP', 'RENS', 'ORDRE', 'REQUÊTE', 'URGENCE', 'CUSTOM']);
+    expect(arbo.categories[0].sujets.map((s) => s.bouton)).toEqual(['POSITION / DETECTION', 'ACTION', 'MISSION', 'CAPACITÉ']);
+  });
 });
 
-describe('exemples §8.4', () => {
-  it('1. SITREP mouvement : 6 touches', () => {
-    const segs = compose('SITREP', 'MOUVEMENT', 'EN MOUVEMENT', 'OBJECTIF', '10 MN', 'OPÉRATIONNELLE 100 %');
-    const r = engine.render(segs);
-    expect(engine.touches(segs)).toBe(6);
-    expect(r.done).toBe(true);
-    expect(r.code).toBe('1-2-1-1-4-1');
-    expect(r.text).toBe('En mouvement vers Objectif, ETA 10 mn, unité opérationnelle 100 %.');
-    expect(line(segs, {}, 'Alpha', 'ZULU-2'))
-      .toBe('> 14h12 / ALPHA de ZULU-2 [1-2-1-1-4-1] — SITREP : En mouvement vers Objectif, ETA 10 mn, unité opérationnelle 100 %.');
+describe('phrases de la colonne REMARQUE', () => {
+  it('SITREP en position sur la grille : code 1-1-1-2-GB3', () => {
+    const r = engine.render(compose('SITREP', 'POSITION / DETECTION', 'EN POSITION', 'GRILLE', { grille: 'B3' }));
+    expect(r).toMatchObject({ code: '1-1-1-2-GB3', text: 'Mon unité est statique sur la position B3.', done: true });
   });
 
-  it('1 bis. avec un lieu Custom : code L03', () => {
-    const segs = compose('SITREP', 'MOUVEMENT', 'EN MOUVEMENT', 'BOOZE BAR', '10 MN', 'OPÉRATIONNELLE 100 %');
-    const r = engine.render(segs);
-    expect(r.code).toBe('1-2-1-L03-4-1');
-    expect(r.text).toBe('En mouvement vers le Booze Bar, ETA 10 mn, unité opérationnelle 100 %.');
+  it('SITREP sans variable : fin automatique', () => {
+    const segs = compose('SITREP', 'MISSION', 'ACCOMPLIE');
+    expect(engine.step(segs)).toBeNull();
+    expect(engine.render(segs).text).toBe('La mission de mon unité est accomplie.');
   });
 
-  it('2. ORDRE accélérer, étapes ignorées', () => {
-    const segs = compose('ORDRE', 'DÉPLACEMENT', 'ACCÉLÉRER', 'IGNORER', 'IGNORER', 'IGNORER', 'AU CONTACT ADVERSE');
-    const r = engine.render(segs);
-    expect(engine.touches(segs)).toBe(7);
-    expect(r.done).toBe(true);
-    expect(r.code).toBe('3-1-3-0-0-0-2');
-    expect(r.text).toBe('Accélérer mouvement, prochaine communication au contact adverse.');
-    expect(line(segs, {}, 'ZULU-2', 'ALPHA'))
-      .toBe('> 14h12 / ZULU-2 de ALPHA [3-1-3-0-0-0-2] — ORDRE : Accélérer mouvement, prochaine communication au contact adverse.');
+  it('option ignorée : phrase du niveau au-dessus', () => {
+    const segs = compose('SITREP', 'POSITION / DETECTION', 'EN APPROCHE', 'IGNORER');
+    expect(engine.render(segs).text).toBe('Mon unité est en approche.');
   });
 
-  it('2 bis. Valider tôt : le message est utilisable sans les étapes restantes', () => {
-    const segs = compose('ORDRE', 'DÉPLACEMENT', 'ACCÉLÉRER');
-    const r = engine.render(segs);
-    expect(r.done).toBe(false);
-    expect(r.text).toBe('Accélérer mouvement.');
-    expect(r.code).toBe('3-1-3');
+  it('pourcentage et nombre remplacent « X »', () => {
+    expect(engine.render(compose('SITREP', 'CAPACITÉ', 'RÉDUITE', { n: 60 })).text)
+      .toBe('Mon unité est partiellement opérationnelle à 60 %.');
+    expect(engine.render(compose('SITREP', 'CAPACITÉ', 'PROBLÈME MATÉRIEL', 'REPLIQUE HORS DE COMBAT', { n: 2 })).text)
+      .toBe('Mon unité compte 2 répliques hors de combat.');
   });
 
-  it('3. SITREP contact RAS : 3 touches, fin automatique', () => {
-    const segs = compose('SITREP', 'CONTACT', 'RAS');
+  it('RENS complet : nombre, grille, direction, distance (9 touches)', () => {
+    const segs = compose('RENS', 'UNITÉS', 'HOSTILE', 'EN MOUVEMENT', { n: 3 }, { grille: 'C4' }, { direction: 2 });
+    const st = engine.step(segs);
+    expect(st.type).toBe('jauge');
+    segs.push(engine.distance(st, 150));
     const r = engine.render(segs);
-    expect(engine.touches(segs)).toBe(3);
-    expect(r.done).toBe(true);
-    expect(r.code).toBe('1-1-1');
-    expect(r.text).toBe('Contact RAS.');
+    expect(r.code).toBe('2-1-1-1-N3-GC4-H02-D150');
+    expect(r.text).toBe('Je détecte une unité hostile en mouvement, nombre : 3, en C4, direction 2H, à 150 m.');
+    expect(engine.touches(segs)).toBe(9);
+    expect(engine.render(segs, {}, { oral: true }).text).toContain('direction 2 heures');
   });
 
-  it('4. RENS : molette (7), grille B3, boussole 45°', () => {
-    const segs = compose('RENS', 'PERSONNES / UNITÉ', 'ADVERSAIRE', { n: 7 }, 'EN DÉPLACEMENT', { grille: 'B3' }, { azimut: 45 });
-    const r = engine.render(segs);
-    expect(r.done).toBe(true);
-    expect(r.code).toBe('2-1-1-N7-1-GB3-A045');
-    expect(r.text).toBe('7 adversaires en déplacement, B3, azimut 045° (NE).');
-    expect(engine.touches(segs)).toBe(8);
+  it('direction en point cardinal', () => {
+    const segs = compose('ORDRE', 'COMBAT / APPUI', 'REPORTER LE FEU', { direction: 'NNE' });
+    expect(engine.render(segs)).toMatchObject({ code: '3-2-5-CNNE', text: 'Votre unité doit reporter le feu, direction NNE.' });
+  });
+
+  it('ORDRE : POI (vocabulaire Custom) puis unité', () => {
+    const segs = compose('ORDRE', 'OBJECTIF', 'TRANSPORTER / ESCORTER', 'POI OP', 'BOOZE BAR', 'BRAVO');
+    expect(engine.render(segs)).toMatchObject({
+      code: '3-1-5-3-L03-U2', text: 'Votre unité doit transporter / escorter vers la position le Booze Bar, unité Bravo.',
+    });
+  });
+
+  it('heure précise et durée', () => {
+    expect(engine.render(compose('ORDRE', 'COORDINATION', 'PASSER A L’ACTION', 'A UNE HEURE PRÉCISE', { heure: [14, 30] })))
+      .toMatchObject({ code: '3-4-1-4-T1430', text: "Votre unité doit passer à l'action à 14h30." });
+    expect(engine.render(compose('ORDRE', 'COORDINATION', 'ATTENDRE', { n: 15 })).text).toBe('Votre unité doit attendre 15 mn.');
+  });
+
+  it('REQUÊTE : unité X puis grille', () => {
+    const r = engine.render(compose('REQUÊTE', 'COMBAT / APPUI', 'MORTIER', 'ALPHA', { grille: 'D5' }));
+    expect(r.text).toBe("Je demande à l'unité Alpha d'employer un mortier, en D5.");
   });
 });
 
 describe('règles du moteur', () => {
-  it('singulier / nombre inconnu à la molette', () => {
-    expect(engine.render(compose('RENS', 'PERSONNES / UNITÉ', 'ADVERSAIRE', { n: 1 })).text).toBe('1 adversaire.');
-    expect(engine.render(compose('RENS', 'PERSONNES / UNITÉ', 'ADVERSAIRE', { n: null })).text)
-      .toBe('Adversaires en nombre inconnu.');
-  });
-
-  it('saisie libre « 9 » à une étape', () => {
-    const segs = compose('SITREP', 'MOUVEMENT', 'EN MOUVEMENT', { libre: 'la ferme' });
-    expect(engine.render(segs).text).toBe('En mouvement vers la ferme.');
-    expect(engine.render(segs).code).toBe('1-2-1-9');
+  it('saisie libre à une étape de variable', () => {
+    const segs = compose('REQUÊTE', 'INFORMATION', 'SITUATION UNITE', { libre: 'les éclaireurs' });
+    expect(engine.render(segs)).toMatchObject({ code: '4-1-1-9', text: "Je demande des informations sur la situation de l'unité les éclaireurs." });
   });
 
   it('catégorie 9 CUSTOM : message entièrement libre', () => {
-    const segs = compose('CUSTOM', { libre: 'rdv au parking à 16h' });
-    const r = engine.render(segs);
+    const r = engine.render(compose('CUSTOM', { libre: 'rdv au parking à 16h' }));
     expect(r).toMatchObject({ category: 9, code: '9-9', text: 'Rdv au parking à 16h.', done: true });
   });
 
@@ -139,39 +141,19 @@ describe('règles du moteur', () => {
     expect(r).toMatchObject({ category: 5, code: '5-1-GC4', text: 'BLESSÉ RÉEL, C4.', done: true });
   });
 
-  it('choix dynamiques : VIP, objets, escouades', () => {
-    expect(engine.step(compose('RENS', 'VIP / PERSONNAGE')).choices.map((c) => c.code)).toEqual(['V01']);
-    expect(engine.step(compose('RENS', 'VÉHICULE / MATÉRIEL')).choices[0]).toMatchObject({ code: 'O01', bouton: 'VALISE' });
-    const r = engine.render(compose('SITREP', 'LIAISON', 'LIAISON PERDUE', 'BRAVO'));
-    expect(r).toMatchObject({ code: '1-5-1-U2', text: 'Liaison perdue avec Bravo.' });
-  });
-
-  it('branchement conditionnel dans une liste (Par l\'itinéraire → LIEU)', () => {
-    const segs = compose('ORDRE', 'DÉPLACEMENT', 'AVANCER', 'OBJECTIF', "PAR L'ITINÉRAIRE…", 'BOOZE BAR');
-    expect(engine.render(segs).text).toBe("Avancer vers Objectif, par l'itinéraire le Booze Bar.");
-    // « remplace » : la suite du choix remplace les étapes restantes (budget de 8 touches)
-    expect(engine.step(segs)).toBeNull();
-  });
-
   it('grille ajoutée sur l\'écran de validation si aucune localisation', () => {
-    const segs = compose('RENS', 'BRUIT / INDICE', 'TIRS');
+    const segs = compose('SITREP', 'ACTION', 'AU CONTACT');
     expect(engine.hasLocation(segs)).toBe(false);
-    expect(engine.render(segs, { grid: 'D5' })).toMatchObject({ code: '2-5-4-GD5', text: 'Tirs, D5.' });
+    expect(engine.render(segs, { grid: 'D5' })).toMatchObject({ code: '1-2-1-GD5', text: 'Mon unité est au contact, D5.' });
   });
 
   it('points cardinaux', () => {
     expect([0, 44, 90, 180, 225, 315, 359].map(cardinal)).toEqual(['N', 'NE', 'E', 'S', 'SO', 'NO', 'N']);
   });
-});
 
-describe('saisie libre à chaque étape', () => {
   it('sujet libre : le texte devient le message', () => {
     const r = engine.render(compose('SITREP', { libre: 'pneu crevé au parking' }));
     expect(r).toMatchObject({ code: '1-9', text: 'Pneu crevé au parking.', done: true });
-  });
-  it('molette libre : texte à la place du nombre', () => {
-    const r = engine.render(compose('RENS', 'PERSONNES / UNITÉ', 'ADVERSAIRE', { libre: 'une dizaine' }));
-    expect(r).toMatchObject({ code: '2-1-1-9', text: 'Adversaire, une dizaine.' });
   });
 });
 
@@ -187,9 +169,9 @@ describe('Distance à la jauge', () => {
   });
 
   it('segment D150 : « à 150 m », oral « 150 mètres »', () => {
-    const segs = compose('SITREP', 'CONTACT', 'FORCES HOSTILES', { n: 3 }, 'IGNORER');
+    const segs = compose('RENS', 'TERRAIN / INSTALLATION', 'OBSTACLE', 'IGNORER', 'IGNORER');
     const st = engine.step(segs);
-    expect(st?.etape).toBe('DISTANCE');
+    expect(st?.etape).toBe('DISTANCE_M');
     segs.push(engine.distance(st, 150));
     expect(engine.render(segs).code).toMatch(/-D150/);
     expect(engine.render(segs).text).toContain('à 150 m');

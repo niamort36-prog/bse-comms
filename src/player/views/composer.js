@@ -10,6 +10,7 @@ import { renderMolette } from '../widgets/molette.js';
 import { renderBoussole, stopBoussole } from '../widgets/boussole.js';
 import { renderJauge } from '../widgets/jauge.js';
 import { renderGrille } from '../widgets/grille.js';
+import { renderDirection, renderHeure } from '../widgets/cadran.js';
 
 const PAGE = 8; // max 8 boutons de choix par écran
 const CERTITUDES = [['vu', 'VU'], ['entendu', 'ENTENDU'], ['suppose', 'SUPPOSÉ'], ['rapporte', 'RAPPORTÉ']];
@@ -214,7 +215,7 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
             ${c.dynamique ? '★' : `${c.code}.`} ${esc(c.bouton)}</button>`).join('')}
         ${paged ? `<button class="btn-choice suite" data-next>SUITE ▸ <small>${page + 1}/${pages}</small></button>` : ''}
       </div>
-      ${all.length ? '' : '<p class="hint">Aucun choix prédéfini : 9 = saisie manuelle, 0 = ignorer.</p>'}`;
+      ${all.length ? '' : '<p class="hint">Aucun choix prédéfini : Saisie = texte libre, Ignorer = passer l’étape.</p>'}`;
     $$('[data-i]', body).forEach((b) => b.addEventListener('click', () => {
       const c = all[Number(b.dataset.i)];
       if (c.grille) { tap(); sub = 'grid'; draw(); return; }
@@ -231,6 +232,9 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
     if (step.type === 'molette') renderMolette(body, step.liste, (n) => push(engine.number(step, n)));
     else if (step.type === 'boussole') renderBoussole(body, (deg) => push(engine.azimut(step, deg)));
     else if (step.type === 'jauge') renderJauge(body, step.liste, (m) => push(engine.distance(step, m)));
+    else if (step.type === 'grille') renderGrille(body, store.grid, (l, d) => push(engine.grid(step, l, d)));
+    else if (step.type === 'direction') renderDirection(body, (v) => push(engine.direction(step, v)));
+    else if (step.type === 'heure') renderHeure(body, (h, m) => push(engine.heure(step, h, m)));
     else if (step.type === 'texte') {
       body.innerHTML = `
         <form class="free-inline">

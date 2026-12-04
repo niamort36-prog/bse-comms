@@ -638,3 +638,25 @@
   .sidebar button span { font-size: 10px; letter-spacing: 0.02em; white-space: nowrap; }
   .link-indicator { flex: none; font-size: 9px; }
 }
+
+/* ================= Cadrans DIRECTION / HEURE ================= */
+.dial-wrap { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 8px 16px; height: 100%; min-height: 0; }
+.dial-col { display: flex; flex-direction: column; align-items: center; min-height: 0; }
+.dial-title { font-weight: 700; letter-spacing: .1em; color: var(--text-dim); font-size: 15px; }
+.dial { flex: 1; min-height: 0; width: 100%; max-height: 340px; touch-action: none; cursor: pointer; user-select: none; }
+.dial-ring { fill: rgb(255 255 255 / .04); stroke: var(--border); stroke-width: 2; }
+.dial-hand { stroke: var(--gold, var(--act-back)); stroke-width: 4; stroke-linecap: round; }
+.dial-pt circle { fill: var(--panel-light, #333); stroke: var(--border); stroke-width: 1.5; }
+.dial-pt.on circle { fill: var(--gold, var(--act-back)); stroke: var(--gold-light, #fff); r: 17px; }
+.dial-lab { fill: var(--text); font-size: 13px; font-weight: 700; text-anchor: middle; pointer-events: none; }
+.dial-pt.on .dial-lab { fill: #080808; }
+.dial-val { fill: var(--gold-light, var(--text)); font-size: 44px; font-weight: 800; text-anchor: middle; pointer-events: none; }
+.dial-ok { grid-column: 1 / -1; min-height: 56px; background: var(--act-ok) !important; border-color: var(--act-ok) !important; color: #fff !important; font-size: 22px; }
+.dial-ok:disabled { opacity: .45; }
+@media (orientation: portrait) and (max-width: 700px) {
+  .dial-wrap { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto; }
+}
+.dial-pt.on .dial-lab { fill: #080808; }
+.dial[data-dial="h"] .dial-pt.on circle, .dial[data-dial="m"] .dial-pt.on circle { r: 9px; }
+.dial[data-dial="h"] .dial-pt.on .dial-lab, .dial[data-dial="m"] .dial-pt.on .dial-lab { fill: var(--gold-light, var(--text)); }
+.dial[data-dial="h"] .dial-val, .dial[data-dial="m"] .dial-val { font-size: 38px; }

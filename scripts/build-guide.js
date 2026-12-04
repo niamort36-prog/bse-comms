@@ -27,6 +27,7 @@ const { maxTouches } = validateArbo(arbo);
 /** Libellé d'une entrée de « suite » : « LIEU (« à ») ». */
 function suiteLabel(entry) {
   const e = typeof entry === 'string' ? { liste: entry } : entry;
+  if (e.liste.startsWith('OPT_')) return '<span class="step">options ↓</span>';
   const def = arbo.listes[e.liste];
   const titre = def?.titre ?? e.liste;
   const prefixe = e.prefixe ?? def?.prefixe;
@@ -34,6 +35,9 @@ function suiteLabel(entry) {
   if (def?.type === 'molette') extra.push('molette');
   if (def?.type === 'boussole') extra.push('boussole');
   if (def?.type === 'jauge') extra.push('jauge');
+  if (def?.type === 'grille') extra.push('grille');
+  if (def?.type === 'direction') extra.push('cadrans');
+  if (def?.type === 'heure') extra.push('cadrans');
   if (prefixe) extra.push(`« ${prefixe} »`);
   return `<span class="step">${esc(titre)}${extra.length ? ` <small>${esc(extra.join(' · '))}</small>` : ''}</span>`;
 }
@@ -55,13 +59,14 @@ const DYN = {
 function choicesTable(choix, { showSuite = false } = {}) {
   if (!choix?.length) return '';
   return `<table class="choices">
-    <tr><th>Code</th><th>Bouton</th><th>Texte inséré dans le message</th>${showSuite ? '<th>Suite propre</th>' : ''}</tr>
+    <tr><th>Code</th><th>Bouton</th><th>Phrase du message</th>${showSuite ? '<th>Suite propre</th>' : ''}</tr>
     ${choix.map((c) => `<tr>
       <td class="code">${c.code}</td>
       <td class="btn">${esc(c.bouton)}</td>
-      <td>${c.grille ? '<em>saisie de grille : lettre puis chiffre (ex. B3)</em>' : esc(c.texte ?? c.bouton)}</td>
+      <td>${c.grille ? '<em>saisie de grille : lettre puis chiffre (ex. B3)</em>' : esc(c.phrase ?? c.texte ?? c.bouton)}</td>
       ${showSuite ? `<td class="suite">${c.suite ? suiteChain(c.suite) : ''}${c.remplace ? ' <small>(remplace la suite)</small>' : ''}</td>` : ''}
-    </tr>`).join('')}
+    </tr>${(c.suite ?? []).filter((e) => typeof e === 'string' && e.startsWith('OPT_')).map((id) => `
+    <tr class="sub"><td></td><td colspan="${showSuite ? 3 : 2}">${choicesTable(arbo.listes[id].choix, { showSuite: true })}</td></tr>`).join('')}`).join('')}
   </table>`;
 }
 
@@ -99,6 +104,12 @@ function listBlock(id, l) {
     detail = `<p>Molette : de <strong>${l.min}</strong> à <strong>${l.max}</strong>${l.unite ? ` ${esc(l.unite)}` : ''}, valeur par défaut ${l.defaut}, raccourcis ${(l.raccourcis ?? []).join(' · ')}${l.inconnu ? ', bouton « Inconnu »' : ''}. Code <code>N&lt;nombre&gt;</code> (<code>NX</code> = inconnu).</p>`;
   } else if (type === 'jauge') {
     detail = `<p>Jauge : glisser de gauche à droite, de <strong>${l.min}</strong> à <strong>${l.max}</strong> ${esc(l.unite ?? 'm')} (défaut ${l.defaut}). Code <code>D&lt;mètres&gt;</code>, ex. <code>D150</code>.</p>`;
+  } else if (type === 'grille') {
+    detail = '<p>Grille du terrain : lettre puis chiffre, ou case touchée sur la mini-carte. Code <code>G&lt;case&gt;</code>, ex. <code>GB3</code>.</p>';
+  } else if (type === 'direction') {
+    detail = '<p>Deux cadrans : secteur horaire (1 à 12 H) ou point cardinal (N · NNE · ENE · E · ESE · SSE · S · SSO · OSO · O · ONO · NNO). Code <code>H03</code> ou <code>CNNE</code>.</p>';
+  } else if (type === 'heure') {
+    detail = '<p>Deux cadrans : heures (0 à 23) et minutes (0 à 59). Code <code>T&lt;hhmm&gt;</code>, ex. <code>T1430</code>.</p>';
   } else if (type === 'boussole') {
     detail = '<p>Boussole : pointez le téléphone puis « Verrouiller ». Repli : 8 boutons N · NE · E · SE · S · SO · O · NO. Code <code>A&lt;degrés&gt;</code>, ex. <code>A045</code>.</p>';
   }
@@ -244,7 +255,7 @@ const html = `<!doctype html>
   <p>Sur le terrain, la radio PMR446 est souvent saturée, brouillée ou inaudible. <strong>BSE COMMS</strong> transmet les informations essentielles
     <strong>par écrit</strong>, via le réseau mobile (4G / 5G), avec un langage tactique simplifié.</p>
   <p>Vous ne tapez (presque) jamais de texte : vous composez le message en touchant de <strong>gros boutons</strong>, étape par étape, utilisables avec des gants.
-    Objectif : <strong>6 à 8 touches</strong> pour un message complet. Le parcours le plus long de l'arborescence actuelle compte ${maxTouches} touches.</p>
+    Objectif : <strong>6 à 9 touches</strong> pour un message complet. Le parcours le plus long de l'arborescence actuelle compte ${maxTouches} touches.</p>
   <h3>Le modèle de tous les messages</h3>
   <div class="flow"><span>DESTINATAIRE</span><b>→</b><span>CATÉGORIE</span><b>→</b><span>SUJET</span><b>→</b><span>INFORMATION</span><b>→</b><span>PRÉCISIONS (0 à n)</span><b>→</b><span>VALIDATION</span></div>
   <ul>
@@ -331,16 +342,16 @@ const html = `<!doctype html>
   <div class="screen">
     <div class="side"><span>LOGO</span><span>Canaux</span><span>Réglages</span><span>Docu</span><span class="u">⚠<br>Urgence</span></div>
     <div class="body">
-      <div class="zone"><strong>SITREP</strong> : Contact forces hostiles</div>
-      <div class="crumb">→ CANAL ALPHA · … / SITREP / CONTACT / FORCES HOSTILES</div>
-      <div class="grid"><div>1. RAS</div><div>2. FORCES HOSTILES</div><div>3. FORCES ALLIÉES</div><div>4. AUTRES / CIVILS</div></div>
-      <div class="bar"><div class="a9">⌨ 9. Saisie</div><div class="a0">⏭ 0. Ignorer</div><div class="ar">← Retour</div><div class="ax">✖ Annuler</div><div class="av">✓ Valider</div></div>
+      <div class="zone"><strong>SITREP</strong> : Mon unité est statique</div>
+      <div class="crumb">→ CANAL ALPHA · … / SITREP / POSITION / DETECTION / EN POSITION</div>
+      <div class="grid"><div>1. POSITION ACTUELLE</div><div>2. GRILLE</div><div>3. POI OP</div><div>4. QG / BASE</div></div>
+      <div class="bar"><div class="a9">⌨ Saisie</div><div class="a0">⏭ Ignorer</div><div class="ar">← Retour</div><div class="ax">✖ Annuler</div><div class="av">✓ Valider</div></div>
     </div>
   </div>
   <h3>La barre d'action (couleurs fixes)</h3>
   <table class="legend">
-    <tr><td><div class="a9">⌨ 9. Saisie manuelle</div></td><td>Écrire un mot absent de la liste (texte libre pour cette étape).</td></tr>
-    <tr><td><div class="a0">⏭ 0. Ignorer</div></td><td>Passer cette étape (l'information n'est pas utile).</td></tr>
+    <tr><td><div class="a9">⌨ Saisie manuelle</div></td><td>Écrire un mot absent de la liste (texte libre pour cette étape).</td></tr>
+    <tr><td><div class="a0">⏭ Ignorer</div></td><td>Passer cette étape (l'information n'est pas utile).</td></tr>
     <tr><td><div class="ar">← Retour</div></td><td>Revenir à l'étape précédente sans perdre les choix déjà faits.</td></tr>
     <tr><td><div class="ax">✖ Annuler</div></td><td>Abandonner le message.</td></tr>
     <tr><td><div class="av">✓ Valider</div></td><td>Terminer tout de suite : les étapes restantes sont ignorées, on passe à l'écran de validation.</td></tr>
@@ -348,11 +359,12 @@ const html = `<!doctype html>
   <div class="box tip"><strong>Astuce :</strong> touchez <strong>✓ Valider</strong> dès que l'information utile est donnée. Pas besoin de remplir toutes les étapes.</div>
   <h3>Les écrans spéciaux</h3>
   <ul>
-    <li><strong>Nombre</strong> (personnes, quantité) : touchez un raccourci (1, 2, 3, 5, 8, 10…), deux fois pour valider directement ; ou faites glisser la molette / − +, puis le bouton vert <strong>OK</strong> qui rappelle la valeur. « ? Inconnu » si vous ne savez pas.</li>
-    <li><strong>Distance</strong> : faites glisser le doigt de gauche à droite sur la jauge (0 à 1000 m, crans de 5 m de près puis plus larges au loin), ajustez avec − / +, puis le bouton vert <strong>OK</strong> qui rappelle la valeur. Résultat : « à 150 m ».</li>
-    <li><strong>Direction</strong> (azimut) : pointez le <strong>haut du téléphone</strong> vers la direction, puis touchez le <strong>centre du pavé</strong> (Verrouiller). Les 8 boutons autour du centre sont disposés comme une boussole pour une direction approximative. Sur iPhone, touchez d'abord « Activer la boussole ». Éloignez le téléphone des objets métalliques ; précision ±10-15°. Sans capteur : 8 boutons N, NE, E… Résultat : « azimut 045° (NE) ».</li>
+    <li><strong>Nombre</strong> (0 à 50), <strong>Pourcentage</strong> (0 à 100 %), <strong>Durée</strong> (0 à 120 mn) : touchez un raccourci, ou faites glisser la molette / − +, puis le bouton vert <strong>OK</strong> qui rappelle la valeur.</li>
+    <li><strong>Distance</strong> : faites glisser le doigt de gauche à droite sur la jauge (0 à 500 m), ajustez avec − / +, puis le bouton vert <strong>OK</strong>. Résultat : « à 150 m ».</li>
+    <li><strong>Direction</strong> : deux cadrans. Touchez ou faites glisser le doigt sur le cadran <strong>secteur horaire</strong> (1 à 12 H) <em>ou</em> sur le cadran <strong>points cardinaux</strong> (N, NNE, ENE, E, ESE, SSE, S, SSO, OSO, O, ONO, NNO), puis le bouton vert <strong>OK</strong>. Résultat : « direction 2H » ou « direction NNE ».</li>
+    <li><strong>Heure</strong> : cadran des heures (0 à 23) et cadran des minutes (0 à 59), puis <strong>OK</strong>. Résultat : « à 14h30 ».</li>
     <li><strong>Grille</strong> : deux touches, la lettre (colonne) puis le chiffre (ligne), ex. B puis 3 → « B3 » ; ou touchez directement la case sur la mini-carte du terrain.</li>
-    <li><strong>★ Boutons en pointillés</strong> : vocabulaire propre à la partie (lieux, objectifs, VIP, objets) créé par l'organisation. S'il y en a plus de 8, le bouton <strong>SUITE ▸</strong> affiche la page suivante.</li>
+    <li><strong>Liste POI</strong> et <strong>liste des unités</strong> (★ boutons en pointillés) : points d'intérêt créés par l'organisation (onglet Custom) et escouades de votre faction. S'il y en a plus de 8, le bouton <strong>SUITE ▸</strong> affiche la page suivante.</li>
   </ul>
   <h3>L'écran de validation</h3>
   <p>Il apparaît à la fin d'une branche (ou après ✓ Valider) et affiche : le message complet, le <strong>destinataire</strong> (bouton « Modifier »), l'émetteur, l'heure et le code. Selon le cas :</p>
@@ -367,14 +379,15 @@ const html = `<!doctype html>
     rattaché au premier. Exemples : « SITREP : Incapable de poursuivre » 🔗 « REQUÊTE : Demande relève » ;
     « SITREP : Radio HS » 🔗 « REQUÊTE : changement de fréquence ». Chaque message reste complet et lisible seul ; le lien apparaît sous la forme « 🔗 suite de… ».</p>
   <h3>Saisie manuelle à toutes les étapes</h3>
-  <p><strong>9. Saisie manuelle</strong> fonctionne à chaque étape : à l'étape 1 elle crée un message entièrement libre, au sujet elle remplace tout le reste du message, ailleurs elle remplace le choix de l'étape (y compris le nombre, la direction ou la grille).</p>
+  <p><strong>Saisie manuelle</strong> fonctionne à chaque étape : à l'étape 1 elle crée un message entièrement libre, au sujet elle remplace tout le reste du message, ailleurs elle remplace le choix de l'étape (y compris le nombre, la direction ou la grille).</p>
   <h3>Exemples</h3>
   <table>
     <tr><th>Touches</th><th>Message obtenu</th></tr>
-    <tr><td>SITREP → MOUVEMENT → EN MOUVEMENT → OBJECTIF → 10 MN → 100 % <small>(6 touches)</small></td><td>SITREP : En mouvement vers Objectif, ETA 10 mn, unité opérationnelle 100 %.</td></tr>
-    <tr><td>ORDRE → DÉPLACEMENT → ACCÉLÉRER → 0 → 0 → 0 → AU CONTACT ADVERSE</td><td>ORDRE : Accélérer mouvement, prochaine communication au contact adverse.</td></tr>
-    <tr><td>SITREP → CONTACT → RAS <small>(3 touches)</small></td><td>SITREP : Contact RAS.</td></tr>
-    <tr><td>RENS → PERSONNES → ADVERSAIRE → molette 7 → EN DÉPLACEMENT → grille B3 → boussole NE</td><td>RENS : 7 adversaires en déplacement, B3, azimut 045° (NE). (vu)</td></tr>
+    <tr><td>SITREP → POSITION / DETECTION → EN POSITION → GRILLE → B3 <small>(6 touches)</small></td><td>SITREP : Mon unité est statique sur la position B3.</td></tr>
+    <tr><td>SITREP → MISSION → ACCOMPLIE <small>(3 touches)</small></td><td>SITREP : La mission de mon unité est accomplie.</td></tr>
+    <tr><td>ORDRE → COORDINATION → PASSER À L'ACTION → À UNE HEURE PRÉCISE → 14h30</td><td>ORDRE : Votre unité doit passer à l'action à 14h30.</td></tr>
+    <tr><td>RENS → UNITÉS → HOSTILE → EN MOUVEMENT → nombre 3 → grille C4 → direction 2H → 150 m <small>(9 touches)</small></td><td>RENS : Je détecte une unité hostile en mouvement, nombre : 3, en C4, direction 2H, à 150 m. (vu)</td></tr>
+    <tr><td>REQUÊTE → COMBAT / APPUI → MORTIER → ALPHA → grille D5</td><td>REQUÊTE : Je demande à l'unité Alpha d'employer un mortier, en D5.</td></tr>
   </table>
 </section>
 
@@ -442,7 +455,7 @@ const html = `<!doctype html>
 <section class="chapter">
   <h2>9. Listes de précision</h2>
   <p>Ces étapes se réutilisent dans plusieurs branches. Le <strong>préfixe</strong> est le mot ajouté devant le choix dans le message (« vers », « ETA »…) ; il peut varier selon la branche (indiqué dans l'arborescence).</p>
-  ${Object.entries(arbo.listes).map(([id, l]) => listBlock(id, l)).join('')}
+  ${Object.entries(arbo.listes).filter(([id]) => !id.startsWith('OPT_')).map(([id, l]) => listBlock(id, l)).join('')}
   <h3>Réponses rapides (appui long sur un message reçu)</h3>
   <p>Code <code>6-&lt;catégorie d'origine&gt;-&lt;choix&gt;</code>. La réponse part en direct à l'émetteur du message.</p>
   ${repliesBlock}
@@ -479,9 +492,9 @@ const html = `<!doctype html>
     <dt>Puis-je écrire à l'autre faction ?</dt>
     <dd>Non, jamais : chaque faction est cloisonnée par le serveur. Seules les URGENCES sont visibles par l'organisation.</dd>
     <dt>Le mot que je cherche n'existe pas.</dt>
-    <dd>Touchez <strong>9. Saisie manuelle</strong> : vous tapez le mot pour cette étape. Pour un message entièrement libre, catégorie <strong>9. CUSTOM</strong>.</dd>
+    <dd>Touchez <strong>Saisie manuelle</strong> : vous tapez le mot pour cette étape. Pour un message entièrement libre, catégorie <strong>9. CUSTOM</strong>.</dd>
     <dt>Dois-je remplir toutes les étapes ?</dt>
-    <dd>Non. <strong>0. Ignorer</strong> passe une étape, <strong>✓ Valider</strong> termine tout de suite. Un message court et juste vaut mieux qu'un message complet et tardif.</dd>
+    <dd>Non. <strong>Ignorer</strong> passe une étape, <strong>✓ Valider</strong> termine tout de suite. Un message court et juste vaut mieux qu'un message complet et tardif.</dd>
     <dt>La boussole tourne n'importe comment.</dt>
     <dd>Éloignez le téléphone des objets métalliques (réplique, gilet, véhicule), tenez-le à plat ou pointez le haut du téléphone vers la cible, attendez une seconde que la valeur se stabilise. En cas de doute, utilisez les 8 boutons de direction approximative.</dd>
     <dt>Je n'entends pas la voix ou le son.</dt>

@@ -3,7 +3,7 @@
 // existantes, types connus, et aucun parcours standard > 8 touches.
 import { MAX_CHOICES, MAX_TOUCHES } from './composer.js';
 
-const TYPES = ['choix', 'molette', 'boussole', 'grille', 'jauge'];
+const TYPES = ['choix', 'molette', 'boussole', 'grille', 'jauge', 'direction', 'heure'];
 
 /** @returns {{errors: string[], maxTouches: number, worst: string}} */
 export function validateArbo(arbo) {
@@ -74,7 +74,7 @@ export function validateArbo(arbo) {
       if (!queue.length) return { n: 0, p: [] };
       const [head, ...rest] = queue;
       const def = arbo.listes[head.liste];
-      const options = [{ n: 1, suite: [], label: head.liste }]; // ignorer / saisie libre / dynamique / molette / boussole
+      const options = [{ n: def.type === 'grille' ? 2 : 1, suite: [], label: head.liste }]; // ignorer / saisie libre / dynamique / molette / boussole
       for (const ch of def.choix ?? []) {
         options.push({ n: ch.grille ? 2 : 1, suite: (ch.suite ?? []).map(norm), remplace: ch.remplace, label: `${head.liste}:${ch.bouton}` });
       }
