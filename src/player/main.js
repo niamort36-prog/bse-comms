@@ -100,6 +100,10 @@ async function route() {
   if (name === 'join' && params.get('code')) {
     return highlight(null, renderJoin(main, params.get('code').toUpperCase(), onJoined));
   }
+  // Docu (guide PDF, réglages radio) : accessible sans avoir rejoint de partie
+  if (!player && (name === 'docu' || name === 'radio')) {
+    return highlight('docu', name === 'docu' ? renderDocu(main) : renderRadio(main));
+  }
   if (!player) {
     return highlight(null, renderScan(main));
   }
