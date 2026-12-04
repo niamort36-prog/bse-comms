@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeLoss, budget, knifeEdge, watts, SPECS } from '../src/radio/portee.js';
+import { computeLoss, budget, knifeEdge, watts, SPECS, ANTENNES, antenne } from '../src/radio/portee.js';
 import { RADIOS } from '../src/radio/models/index.js';
 
 const at = (r, a, d) => r.loss[a * r.n + Math.round(d / r.pas) - 1];
@@ -47,6 +47,17 @@ describe('portée théorique', () => {
     expect(portee(() => 1)).toBeGreaterThan(300);
     expect(portee(() => 1)).toBeLessThan(1200);
     expect(portee(() => 2)).toBeLessThan(1200);
+  });
+
+  it('antennes : origine par radio, une antenne longue et le contrepoids augmentent la marge', () => {
+    expect(ANTENNES[0].id).toBe('origine');
+    expect(antenne('ar152').cm).toBe(48);
+    const [, base] = budget(3, 446, -118, antenne('uv5r'));
+    const [, longue] = budget(3, 446, -118, antenne('uv5r', 'abbree108'));
+    expect(longue - base).toBeGreaterThan(10);
+    const [, v0] = budget(4, 145, -118, antenne('uv5r'));
+    const [, v1] = budget(4, 145, -118, antenne('uv5r'), true);
+    expect(v1 - v0).toBeCloseTo(6, 5);
   });
 
   it('J(ν) : 6 dB en rasant, 0 bien dégagé', () => {

@@ -6,7 +6,7 @@
 //     courbure terrestre k = 4/3 ;
 //   - végétation / ville traversées : affaiblissement exponentiel saturant (inspiré UIT-R P.833).
 // Bilan : P émise + gains d'antenne − pertes du corps − affaiblissement ≥ sensibilité utile (+ marge).
-// Cas airsoft : deux postes identiques portés sur le gilet, antenne d'origine, antenne à 1,65 m.
+// Cas airsoft : deux postes identiques (même radio, même antenne) portés sur le gilet, antenne à 1,65 m.
 
 /**
  * Caractéristiques des radios du Docu, par bande : puissance RÉELLE en W (mesures publiées quand elles
@@ -42,10 +42,48 @@ const R_TERRE = 6371000;
 const K = 4 / 3;
 export const MARGE = 10; // dB au-dessus de la sensibilité = liaison fiable
 
-/** Antenne courte d'origine (dBi) : très médiocre en VHF (λ/4 raccourci), un peu moins en UHF. */
-const gainAntenne = (mhz) => (mhz < 300 ? -8 : -4);
+/**
+ * Antennes (gain RÉEL sur un portatif tenu / porté, en dBi). Les gains annoncés (2,15 à 5 dBi) supposent
+ * un plan de sol idéal : sur un portatif, une antenne courte perd beaucoup, surtout en VHF.
+ * Estimations d'après les comparatifs publiés (W9MDB / miklor, elektroda, eHam) et la longueur électrique.
+ * cm = longueur ; au-delà de 70 cm l'antenne dépasse l'épaule, le corps la masque moins.
+ */
+export const ANTENNES = [
+  { id: 'origine', nom: 'Antenne d’origine de la radio' },
+  { id: 'rhd701', nom: 'Retevis RHD-701 (20 cm)', cm: 20, vhf: -6, uhf: -2.5, annonce: '2 dBi' },
+  { id: 'na701', nom: 'Nagoya NA-701 (20 cm)', cm: 20, vhf: -6, uhf: -2.5, annonce: '2,15 dBi' },
+  { id: 'rhd771', nom: 'Retevis RHD-771 (37 cm)', cm: 37, vhf: -2.5, uhf: -0.5, annonce: '2,15 dBi' },
+  { id: 'ar771', nom: 'Abbree AR-771 (39 cm)', cm: 39, vhf: -2.5, uhf: -0.5, annonce: '2,15 dBi' },
+  { id: 'na771', nom: 'Nagoya NA-771 (39 cm)', cm: 39, vhf: -2, uhf: 0, annonce: '2,15-3 dBi' },
+  { id: 'srh77ca', nom: 'Diamond SRH77CA (40 cm)', cm: 40, vhf: -2.5, uhf: 0, annonce: '+6 dB / origine' },
+  { id: 'sma24', nom: 'Comet SMA-24 (40 cm)', cm: 40, vhf: -2, uhf: 0.5, annonce: '2,1 / 3,5 dBi' },
+  { id: 'abbree48', nom: 'Abbree tactique repliable 48 cm', cm: 48, vhf: -1.5, uhf: 0, annonce: '2,15 dBi' },
+  { id: 'stick', nom: 'Signal Stuff Signal Stick (48 cm)', cm: 48, vhf: -1.5, uhf: 0, annonce: '—' },
+  { id: 'abbree72', nom: 'Abbree tactique repliable 72 cm', cm: 72, vhf: -0.5, uhf: 0.5, annonce: '3 dBi' },
+  { id: 'abbree88', nom: 'Abbree tactique repliable 88 cm', cm: 88, vhf: 0, uhf: 1, annonce: '3,4 dBi' },
+  { id: 'abbree108', nom: 'Abbree tactique 108 cm (42,5")', cm: 108, vhf: 0.5, uhf: 1.5, annonce: '5 dBi' },
+];
+
+/** Antenne fournie avec chaque radio (gain réel estimé, dBi). */
+const ORIGINE = {
+  uv5r: { cm: 15, vhf: -8, uhf: -4 }, // « boudin » court
+  dm32: { cm: 17, vhf: -7, uhf: -3 },
+  ar152: { cm: 48, vhf: -1.5, uhf: 0 }, // livrée avec l'antenne tactique repliable 48 cm
+  prc152: { cm: 40, vhf: -2.5, uhf: -0.5 }, // fouet souple
+  prc117: { cm: 70, vhf: -0.5, uhf: 0.5 }, // fouet long
+  hd1: { cm: 18, vhf: -7, uhf: -3 },
+};
+
+/** Antenne effective : origine de la radio ou modèle du catalogue. */
+export function antenne(radioId, antId = 'origine') {
+  const a = ANTENNES.find((x) => x.id === antId);
+  return !a || a.id === 'origine' ? ORIGINE[radioId] : a;
+}
+
 /** Radio sur le gilet : le corps absorbe et masque l'antenne (dB, de chaque côté). */
-const perteCorps = (mhz) => (mhz < 300 ? 5 : 6);
+const perteCorps = (mhz, cm) => (mhz < 300 ? 5 : 6) - (cm >= 70 ? 2 : 0);
+/** Contrepoids (« tiger tail ») : améliore surtout la VHF sur un portatif. */
+const gainContrepoids = (mhz) => (mhz < 300 ? 3 : 1.5);
 
 /** Affaiblissement de diffraction d'une arête J(ν) (UIT-R P.526), dB. */
 export function knifeEdge(v) {
@@ -63,9 +101,10 @@ function clutterLoss(mForet, mVille, mhz) {
 }
 
 /** Affaiblissement maximal admissible (dB) : [fiable, limite]. */
-export function budget(w, mhz, sens) {
+export function budget(w, mhz, sens, ant = ORIGINE.uv5r, contrepoids = false) {
   const pDbm = 10 * Math.log10(w * 1000);
-  const max = pDbm + 2 * (gainAntenne(mhz) - perteCorps(mhz)) - sens;
+  const g = (mhz < 300 ? ant.vhf : ant.uhf) + (contrepoids ? gainContrepoids(mhz) : 0);
+  const max = pDbm + 2 * (g - perteCorps(mhz, ant.cm)) - sens;
   return [max - MARGE, max];
 }
 

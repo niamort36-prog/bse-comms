@@ -4,10 +4,11 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { $, $$, esc } from '../../lib/dom.js';
 import { RADIOS } from '../../radio/models/index.js';
-import { SPECS, niveaux, watts, budget, computeLoss, loadElevation, loadClutter, projector, HAUTEUR } from '../../radio/portee.js';
+import { SPECS, ANTENNES, antenne, niveaux, watts, budget, computeLoss, loadElevation, loadClutter, projector, HAUTEUR } from '../../radio/portee.js';
 
 const BANDES = [['VHF 145', 145], ['UHF 446', 446]];
-let state = { radio: 'uv5r', niveau: null, mhz: 446 };
+let state = { radio: 'uv5r', niveau: null, mhz: 446, antenne: 'origine', contrepoids: false };
+const dbi = (v) => `${v > 0 ? '+' : ''}${String(v).replace('.', ',')} dBi`;
 
 export function renderPortee(main) {
   const radios = RADIOS.filter((r) => SPECS[r.id]);
@@ -19,7 +20,12 @@ export function renderPortee(main) {
         <button class="btn-choice pt-gps" id="pt-gps">📍 ME LOCALISER</button>
         <p class="hint" id="pt-pos">…ou touchez la carte pour placer l'émetteur.</p>
         <div class="pt-label">Radio</div>
-        <select class="pt-select" id="pt-radio">${radios.map((r) => `<option value="${r.id}">${esc(r.marque)} ${esc(r.nom)}</option>`).join('')}</select>
+        <div class="pt-radios" id="pt-radio">${radios.map((r) => `<button class="btn-choice" data-radio="${r.id}">
+          <small>${esc(r.marque)}</small>${esc(r.nom)}</button>`).join('')}</div>
+        <div class="pt-label">Antenne (sur les deux postes)</div>
+        <select class="pt-select" id="pt-ant">${ANTENNES.map((a) => `<option value="${a.id}">${esc(a.nom)}</option>`).join('')}</select>
+        <p class="hint pt-antinfo" id="pt-antinfo"></p>
+        <label class="pt-check"><input type="checkbox" id="pt-cp"> Contrepoids (« tiger tail »)</label>
         <div class="pt-label">Puissance</div>
         <div class="pt-row" id="pt-pw"></div>
         <div class="pt-label">Fréquence</div>
@@ -27,8 +33,8 @@ export function renderPortee(main) {
         <button class="btn-choice pt-go" id="pt-go" disabled>CALCULER LA PORTÉE</button>
         <p class="hint" id="pt-msg"></p>
         <div class="pt-legend"><span class="pt-ok"></span>Liaison fiable <span class="pt-lim"></span>Limite</div>
-        <p class="hint pt-note">Théorique : postes identiques portés sur le gilet (antenne d’origine, ${String(HAUTEUR).replace('.', ',')} m), puissances réelles mesurées,
-          relief ~30 m, forêts et villes OpenStreetMap. Une antenne longue ou un poste en hauteur porte bien plus loin.</p>
+        <p class="hint pt-note">Théorique : postes identiques portés sur le gilet (même radio, même antenne, ${String(HAUTEUR).replace('.', ',')} m), puissances réelles mesurées,
+          relief ~30 m, forêts et villes OpenStreetMap. Gains d’antenne réels estimés sur portatif (les gains annoncés supposent un plan de sol idéal) ; vérifiez le connecteur SMA mâle / femelle de votre radio.</p>
         <a class="act act-back pt-back" href="#/docu">← Docu</a>
       </div>
     </div>`;
@@ -49,8 +55,9 @@ export function renderPortee(main) {
   let busy = false;
   const msg = $('#pt-msg', main);
   const go = $('#pt-go', main);
-  const sel = $('#pt-radio', main);
-  sel.value = state.radio;
+  const antSel = $('#pt-ant', main);
+  antSel.value = state.antenne;
+  $('#pt-cp', main).checked = state.contrepoids;
 
   const place = (lat, lon, zoom) => {
     point = [lat, lon];
@@ -79,8 +86,17 @@ export function renderPortee(main) {
     $('#pt-pw', main).innerHTML = nv.map((n) => `<button class="btn-choice ${n === state.niveau ? 'selected' : ''}" data-pw="${n}">
       ${n}<small>${String(watts(state.radio, n, state.mhz)).replace('.', ',')} W</small></button>`).join('');
     $$('[data-mhz]', main).forEach((b) => b.classList.toggle('selected', Number(b.dataset.mhz) === state.mhz));
+    $$('[data-radio]', main).forEach((b) => b.classList.toggle('selected', b.dataset.radio === state.radio));
+    const a = antenne(state.radio, state.antenne);
+    $('#pt-antinfo', main).textContent = `Gain réel estimé : VHF ${dbi(a.vhf)} · UHF ${dbi(a.uhf)} · ${a.cm} cm`
+      + (a.annonce ? ` (annoncé ${a.annonce})` : '');
   };
-  sel.addEventListener('change', () => { state.radio = sel.value; drawPower(); });
+  $('#pt-radio', main).addEventListener('click', (e) => {
+    const b = e.target.closest('[data-radio]');
+    if (b) { state.radio = b.dataset.radio; drawPower(); }
+  });
+  antSel.addEventListener('change', () => { state.antenne = antSel.value; drawPower(); });
+  $('#pt-cp', main).addEventListener('change', (e) => { state.contrepoids = e.target.checked; });
   $('#pt-pw', main).addEventListener('click', (e) => {
     const b = e.target.closest('[data-pw]');
     if (b) { state.niveau = b.dataset.pw; drawPower(); }
@@ -98,7 +114,7 @@ export function renderPortee(main) {
     navigator.vibrate?.(15);
     const [lat, lon] = point;
     const w = watts(state.radio, state.niveau, state.mhz);
-    const [fiable, limite] = budget(w, state.mhz, SPECS[state.radio].sens);
+    const [fiable, limite] = budget(w, state.mhz, SPECS[state.radio].sens, antenne(state.radio, state.antenne), state.contrepoids);
     // Rayon d'étude : 1,5 × la portée en terrain plat dégagé, entre 3 et 15 km
     const rayon = Math.round(Math.min(15000, Math.max(3000, 1.5 * 10 ** ((limite + 20 * Math.log10(HAUTEUR ** 2)) / 40))));
     try {
