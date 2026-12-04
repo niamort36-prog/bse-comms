@@ -616,3 +616,25 @@
   .btn-message.win-write { position: static; align-self: flex-end; flex: none; margin: 6px 8px 0; }
   .main { padding: 10px; }
 }
+
+/* ================= Barre latérale fixe : jamais de défilement, les icônes s'adaptent à la hauteur ================= */
+.sidebar { overflow: hidden; overscroll-behavior: none; touch-action: manipulation; }
+.sidebar > * { flex-shrink: 1; min-height: 0; }
+@media (orientation: landscape), (min-width: 701px) {
+  .sidebar { gap: min(6px, 0.8vh); }
+  .sidebar img.logo { width: auto; max-width: 64px; max-height: 13vh; object-fit: contain; }
+  .sidebar button { flex: 0 1 auto; min-height: 0; padding: min(6px, 0.8vh) 0; }
+  .sidebar button svg { width: clamp(18px, 6vh, 40px); height: clamp(18px, 6vh, 40px); flex: none; }
+  .sidebar button span { font-size: clamp(8px, 1.6vh, 12px); }
+  .sidebar .side-toggle { min-height: 0; font-size: clamp(16px, 3vh, 24px); }
+  .link-indicator { font-size: clamp(8px, 1.4vh, 12px); }
+  .link-dot { width: clamp(10px, 2vh, 16px); height: clamp(10px, 2vh, 16px); }
+}
+@media (orientation: portrait) and (max-width: 700px) {
+  /* Barre du bas : tout tient sur la largeur, sans défilement horizontal */
+  .sidebar, .app.side-mini .sidebar { overflow: hidden; justify-content: space-between; gap: 2px; }
+  .sidebar img.logo { width: 38px; flex: none; }
+  .sidebar button, .app.side-mini .sidebar button { flex: 1 1 0; width: auto; min-width: 0; min-height: 52px; }
+  .sidebar button span { font-size: 10px; letter-spacing: 0.02em; white-space: nowrap; }
+  .link-indicator { flex: none; font-size: 9px; }
+}
