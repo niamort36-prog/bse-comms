@@ -1138,7 +1138,6 @@
    "bouton": "RENS",
    "texte": "RENS",
    "aide": "Je vois / j'entends",
-   "certitude": true,
    "sujets": [
     {
      "code": 1,

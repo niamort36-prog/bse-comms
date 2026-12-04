@@ -322,7 +322,7 @@ const html = `<!doctype html>
     <tr><td><code>ZULU-2 → ALPHA</code></td><td>Émetteur → destinataire. « FACTION » = Canal Faction. Vos propres messages sont à droite, sur fond bleuté.</td></tr>
     <tr><td><code>14h12</code></td><td>Heure d'envoi (heure du serveur, affichée à l'heure locale).</td></tr>
     <tr><td><code>1-2-1-1-4-1</code></td><td>Code du message (masquable dans Réglages), voir chapitre 7.</td></tr>
-    <tr><td>Texte</td><td>Message composé, en gros. Pour un RENS, la certitude suit entre parenthèses : « (vu) ».</td></tr>
+    <tr><td>Texte</td><td>Message composé, en gros.</td></tr>
     <tr><td><code>🔗 suite de…</code> / <code>↩ réponse à…</code></td><td>Message lié à un précédent (voir chapitre 4) ou réponse rapide.</td></tr>
     <tr><td><code>⏳ ✓ ✗</code></td><td>Vos messages : ⏳ en attente de réseau · ✓ enregistré par le serveur · ✗ refusé (bouton « Renvoyer »).</td></tr>
   </table>
@@ -367,12 +367,7 @@ const html = `<!doctype html>
     <li><strong>Liste POI</strong> et <strong>liste des unités</strong> (★ boutons en pointillés) : points d'intérêt créés par l'organisation (onglet Custom) et escouades de votre faction. S'il y en a plus de 8, le bouton <strong>SUITE ▸</strong> affiche la page suivante.</li>
   </ul>
   <h3>L'écran de validation</h3>
-  <p>Il apparaît à la fin d'une branche (ou après ✓ Valider) et affiche : le message complet, le <strong>destinataire</strong> (bouton « Modifier »), l'émetteur, l'heure et le code. Selon le cas :</p>
-  <ul>
-    <li><strong>RENS</strong> : certitude <strong>Vu</strong> · Entendu · Supposé · Rapporté ;</li>
-    <li><strong>Priorité</strong> : Normal · Urgent ;</li>
-    <li><strong>Grille</strong> : ajout d'une référence de grille si le message n'a encore aucun lieu.</li>
-  </ul>
+  <p>Il apparaît à la fin d'une branche (ou après ✓ Valider) et affiche : le message complet, le <strong>destinataire</strong> (bouton « Modifier »), l'émetteur, l'heure et le code. Si le message n'a encore aucun lieu, le bouton <strong>Grille</strong> permet d'en ajouter un. Il n'y a ni certitude ni priorité à choisir : seules les urgences réelles déclenchent l'alerte rouge.</p>
   <p>Touchez le grand bouton vert <strong>ENVOYER</strong>.</p>
   <h3>Messages liés</h3>
   <p>Sur l'écran de validation, <strong>🔗 + Lié</strong> envoie le message puis ouvre aussitôt un nouveau message, au même destinataire,
@@ -386,7 +381,7 @@ const html = `<!doctype html>
     <tr><td>SITREP → POSITION / DETECTION → EN POSITION → GRILLE → B3 <small>(6 touches)</small></td><td>SITREP : Mon unité est statique sur la position B3.</td></tr>
     <tr><td>SITREP → MISSION → ACCOMPLIE <small>(3 touches)</small></td><td>SITREP : La mission de mon unité est accomplie.</td></tr>
     <tr><td>ORDRE → COORDINATION → PASSER À L'ACTION → À UNE HEURE PRÉCISE → 14h30</td><td>ORDRE : Votre unité doit passer à l'action à 14h30.</td></tr>
-    <tr><td>RENS → UNITÉS → HOSTILE → EN MOUVEMENT → nombre 3 → grille C4 → direction 2H → 150 m <small>(9 touches)</small></td><td>RENS : Je détecte une unité hostile en mouvement, nombre : 3, en C4, direction 2H, à 150 m. (vu)</td></tr>
+    <tr><td>RENS → UNITÉS → HOSTILE → EN MOUVEMENT → nombre 3 → grille C4 → direction 2H → 150 m <small>(9 touches)</small></td><td>RENS : Je détecte une unité hostile en mouvement, nombre : 3, en C4, direction 2H, à 150 m.</td></tr>
     <tr><td>REQUÊTE → COMBAT / APPUI → MORTIER → ALPHA → grille D5</td><td>REQUÊTE : Je demande à l'unité Alpha d'employer un mortier, en D5.</td></tr>
   </table>
 </section>

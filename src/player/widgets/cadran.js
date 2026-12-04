@@ -3,7 +3,8 @@
 //   HEURE     : heures (0-23) puis minutes (0-59), deux cadrans côte à côte
 // On touche ou on fait glisser le doigt autour du cadran ; OK (vert) rappelle la valeur.
 import { $, $$ } from '../../lib/dom.js';
-import { CARDINAUX_12 } from '../../engine/composer.js';
+import { CARDINAUX_12, cardinal12, pad3 } from '../../engine/composer.js';
+import { watchHeading, stopBoussole } from './boussole.js';
 
 const R = 100; // rayon du cadran (viewBox 240 × 240, centre 120)
 
@@ -45,37 +46,56 @@ function bindDial(svg, n, onPick) {
 }
 
 function setDial(svg, n, i, text) {
-  $$('.dial-pt', svg).forEach((p) => p.classList.toggle('on', Number(p.dataset.i) === i));
+  const on = i === null ? null : Math.round(i) % n; // i peut être fractionnaire (boussole)
+  $$('.dial-pt', svg).forEach((p) => p.classList.toggle('on', Number(p.dataset.i) === on));
   const hand = $('.dial-hand', svg);
   hand.style.display = i === null ? 'none' : '';
   if (i !== null) hand.setAttribute('transform', `rotate(${(i / n) * 360} 120 120)`);
   $('[data-val]', svg).textContent = text;
 }
 
-/** DIRECTION → onDone(3) pour « 3H » ou onDone('NNE'). */
+/** DIRECTION → onDone(3) pour « 3H », onDone('NNE'), ou onDone({ azimut: 45 }) avec la boussole. */
 export function renderDirection(root, onDone) {
   const hours = Array.from({ length: 12 }, (_, i) => (i === 0 ? 12 : i));
   root.innerHTML = `
     <div class="dial-wrap">
       <div class="dial-col"><div class="dial-title">SECTEUR HORAIRE</div>${dialSvg('heures', 12, hours.map((h) => `${h}H`))}</div>
       <div class="dial-col"><div class="dial-title">POINTS CARDINAUX</div>${dialSvg('cardinaux', 12, CARDINAUX_12)}</div>
-      <button class="btn-choice dial-ok" data-ok disabled>Choisir une direction</button>
+      <div class="dial-actions">
+        <button class="btn-choice dial-compass" data-compass>🧭 ACTIVER LA BOUSSOLE</button>
+        <button class="btn-choice dial-ok" data-ok disabled>Choisir une direction</button>
+      </div>
     </div>`;
   const svgH = $('[data-dial="heures"]', root);
   const svgC = $('[data-dial="cardinaux"]', root);
   const ok = $('[data-ok]', root);
-  let value = null;
-  const draw = (h, c) => {
+  const compassBtn = $('[data-compass]', root);
+  let value = null; // 3 (→ 3H), 'NNE', ou { azimut } (boussole)
+  const label = (v) => (typeof v === 'number' ? `${v}H` : typeof v === 'string' ? v : `${pad3(v.azimut)}° ${cardinal12(v.azimut)}`);
+  const draw = (h, c, cText) => {
     setDial(svgH, 12, h, h === null ? '—' : `${hours[h]}H`);
-    setDial(svgC, 12, c, c === null ? '—' : CARDINAUX_12[c]);
+    setDial(svgC, 12, c, c === null ? '—' : (cText ?? CARDINAUX_12[c]));
     ok.disabled = value === null;
-    ok.textContent = value === null ? 'Choisir une direction' : `OK ✓ ${typeof value === 'number' ? `${value}H` : value}`;
+    ok.textContent = value === null ? 'Choisir une direction' : `OK ✓ ${label(value)}`;
   };
   let last = null;
   const vib = (k) => { if (k !== last) navigator.vibrate?.(8); last = k; };
-  bindDial(svgH, 12, (i) => { value = hours[i]; vib(`h${i}`); draw(i, null); });
-  bindDial(svgC, 12, (i) => { value = CARDINAUX_12[i]; vib(`c${i}`); draw(null, i); });
-  ok.addEventListener('click', () => value !== null && onDone(value));
+  // Toucher un cadran reprend la main sur la boussole
+  const manual = () => { stopBoussole(); compassBtn.textContent = '🧭 ACTIVER LA BOUSSOLE'; compassBtn.classList.remove('selected'); };
+  bindDial(svgH, 12, (i) => { manual(); value = hours[i]; vib(`h${i}`); draw(i, null); });
+  bindDial(svgC, 12, (i) => { manual(); value = CARDINAUX_12[i]; vib(`c${i}`); draw(null, i); });
+  // Boussole : pointer le haut du téléphone vers la cible ; l'aiguille du cadran cardinal suit, OK verrouille l'azimut
+  compassBtn.addEventListener('click', () => {
+    navigator.vibrate?.(15);
+    compassBtn.textContent = '🧭 POINTEZ LA CIBLE…';
+    compassBtn.classList.add('selected');
+    watchHeading((deg) => {
+      value = { azimut: Math.round(deg) % 360 };
+      compassBtn.textContent = '🧭 BOUSSOLE ACTIVE · OK pour verrouiller';
+      draw(null, deg / 30, `${pad3(deg)}°`);
+    }, (msg) => { manual(); compassBtn.textContent = `⚠ ${msg}`; });
+  });
+  ok.addEventListener('click', () => { if (value === null) return; stopBoussole(); onDone(value); });
   draw(null, null);
 }
 

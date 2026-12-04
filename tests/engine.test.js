@@ -107,6 +107,11 @@ describe('phrases de la colonne REMARQUE', () => {
     expect(engine.render(segs, {}, { oral: true }).text).toContain('direction 2 heures');
   });
 
+  it('direction à la boussole du téléphone : azimut', () => {
+    const segs = compose('ORDRE', 'COMBAT / APPUI', 'REPORTER LE FEU', { direction: { azimut: 50 } });
+    expect(engine.render(segs)).toMatchObject({ code: '3-2-5-A050', text: 'Votre unité doit reporter le feu, direction 050° (ENE).' });
+  });
+
   it('direction en point cardinal', () => {
     const segs = compose('ORDRE', 'COMBAT / APPUI', 'REPORTER LE FEU', { direction: 'NNE' });
     expect(engine.render(segs)).toMatchObject({ code: '3-2-5-CNNE', text: 'Votre unité doit reporter le feu, direction NNE.' });

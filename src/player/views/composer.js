@@ -13,7 +13,6 @@ import { renderGrille } from '../widgets/grille.js';
 import { renderDirection, renderHeure } from '../widgets/cadran.js';
 
 const PAGE = 8; // max 8 boutons de choix par écran
-const CERTITUDES = [['vu', 'VU'], ['entendu', 'ENTENDU'], ['suppose', 'SUPPOSÉ'], ['rapporte', 'RAPPORTÉ']];
 
 let pending = null;
 
@@ -38,7 +37,7 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
 
   const engine = createEngine(arbo, { library: store.library, squads: store.squads });
   const segs = [];
-  const extras = { grid: null, certainty: 'vu', priority: 'normal' };
+  const extras = { grid: null };
   let target = opts.target ?? null;
   let mode = 'step'; // step | dest | validation | vgrid
   let sub = null; // 'grid' : saisie de grille au sein d'une étape LIEU
@@ -154,8 +153,8 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
       code: r.code,
       segments,
       text: r.text,
-      certainty: cat?.certitude ? extras.certainty : null,
-      priority: cat?.urgence ? 'urgent' : extras.priority,
+      certainty: null,
+      priority: cat?.urgence ? 'urgent' : 'normal', // alerte rouge réservée aux urgences réelles
       grid: extras.grid ?? segs.find((s) => s.code.startsWith('G'))?.texte ?? null,
     }).catch(() => { /* statut ✗ « Renvoyer » affiché dans le fil */ });
     if (linked) {
@@ -297,18 +296,12 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
             : '<button class="btn-mini" data-dest>Modifier</button>'}</div>
         <div class="kv">Émetteur : <strong>${esc(player.callsign)}${esc(squad)}</strong> · ${formatTime(new Date().toISOString())}
           · Code <strong>[${esc(r.code)}]</strong></div>
-        ${cat?.certitude ? `
-          <div class="seg seg-4">${CERTITUDES.map(([v, l]) => `
-            <button class="btn-choice ${extras.certainty === v ? 'selected' : ''}" data-cert="${v}">${l}</button>`).join('')}</div>` : ''}
+        ${engine.hasLocation(segs) ? '' : `
         <div class="seg seg-4">
-          <button class="btn-choice ${extras.priority === 'normal' && !cat?.urgence ? 'selected' : ''}" data-prio="normal" ${cat?.urgence ? 'disabled' : ''}>NORMAL</button>
-          <button class="btn-choice prio-urgent ${extras.priority === 'urgent' || cat?.urgence ? 'selected' : ''}" data-prio="urgent">URGENT</button>
-          ${engine.hasLocation(segs) ? '' : `<button class="btn-choice ${extras.grid ? 'selected' : ''}" data-grid>GRILLE ${esc(extras.grid ?? '—')}</button>`}
-        </div>
+          <button class="btn-choice ${extras.grid ? 'selected' : ''}" data-grid>GRILLE ${esc(extras.grid ?? '—')}</button>
+        </div>`}
       </div>`;
     $('[data-dest]', body)?.addEventListener('click', () => { tap(); destReturn = 'validation'; mode = 'dest'; draw(); });
-    $$('[data-cert]', body).forEach((b) => b.addEventListener('click', () => { tap(); extras.certainty = b.dataset.cert; draw(); }));
-    $$('[data-prio]', body).forEach((b) => b.addEventListener('click', () => { tap(); extras.priority = b.dataset.prio; draw(); }));
     $('[data-grid]', body)?.addEventListener('click', () => {
       tap();
       if (extras.grid) { extras.grid = null; draw(); return; } // second appui : retire la grille

@@ -18,6 +18,8 @@ const CARDINAUX = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
 /** 12 points cardinaux de l'écran DIRECTION (30° chacun, sens horaire depuis le nord). */
 export const CARDINAUX_12 = ['N', 'NNE', 'ENE', 'E', 'ESE', 'SSE', 'S', 'SSO', 'OSO', 'O', 'ONO', 'NNO'];
 const CARD_ORAL = { N: 'nord', S: 'sud', E: 'est', O: 'ouest' };
+/** Point cardinal (12 points) le plus proche d'un azimut. */
+export const cardinal12 = (deg) => CARDINAUX_12[Math.round((((deg % 360) + 360) % 360) / 30) % 12];
 const cardOral = (c) => [...c].map((l) => CARD_ORAL[l]).join(' ');
 
 /** Point cardinal (8 directions, en français) d'un azimut en degrés. */
@@ -193,6 +195,11 @@ export function createEngine(arbo, ctx = {}) {
     },
     /** Écran DIRECTION : secteur horaire (1 à 12 H) ou point cardinal (12 points). */
     direction(step, v) {
+      if (v && typeof v === 'object') { // boussole du téléphone : azimut + point cardinal (12 points, comme le cadran)
+        const d = pad3(v.azimut);
+        const c = cardinal12(v.azimut);
+        return { etape: step.etape, code: `A${d}`, valeur: Number(d), label: `${d}° ${c}`, texte: `${d}° (${c})`, oral: `${Number(d)} degrés, ${cardOral(c)}` };
+      }
       if (typeof v === 'number') {
         return { etape: step.etape, code: `H${String(v).padStart(2, '0')}`, valeur: v, label: `${v}H`, texte: `${v}H`, oral: `${v} heures` };
       }

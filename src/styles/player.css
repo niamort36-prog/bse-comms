@@ -661,3 +661,8 @@
 .dial[data-dial="h"] .dial-pt.on .dial-lab, .dial[data-dial="m"] .dial-pt.on .dial-lab { fill: var(--gold-light, var(--text)); }
 .dial[data-dial="h"] .dial-val, .dial[data-dial="m"] .dial-val { font-size: 38px; }
 .cat-marshal { background: #d97818; color: #fff; }
+.dial-actions { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+.dial-actions .dial-ok { grid-column: auto; }
+.dial-compass { min-height: 56px; font-size: 17px; }
+.dial-back { align-self: flex-start; margin: 0 0 6px; }
+@media (orientation: portrait) and (max-width: 700px) { .dial-actions { grid-template-columns: 1fr; } }

@@ -38,6 +38,45 @@ function roseSvg() {
 }
 
 /** @param {(deg:number) => void} onDone */
+/**
+ * Écoute le cap du téléphone (lissé), pour les cadrans de l'écran DIRECTION.
+ * À appeler après un appui (autorisation iPhone). stopBoussole() arrête l'écoute.
+ * @param {(deg:number) => void} onHeading
+ * @param {(msg:string) => void} onStatus message d'erreur (refus, capteur absent)
+ */
+export async function watchHeading(onHeading, onStatus) {
+  stopBoussole();
+  let sx = 0;
+  let sy = 0;
+  let got = false;
+  const onOrientation = (e) => {
+    let h = null;
+    if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading; // iPhone
+    else if (e.absolute && typeof e.alpha === 'number') h = 360 - e.alpha; // Android (absolu)
+    if (h === null) return;
+    const angle = screen.orientation?.angle ?? window.orientation ?? 0;
+    h = (h + angle + 360) % 360;
+    const r = (h * Math.PI) / 180;
+    sx = sx * 0.8 + Math.sin(r) * 0.2;
+    sy = sy * 0.8 + Math.cos(r) * 0.2;
+    got = true;
+    onHeading(((Math.atan2(sx, sy) * 180) / Math.PI + 360) % 360);
+  };
+  try {
+    if (typeof DeviceOrientationEvent?.requestPermission === 'function') {
+      const state = await DeviceOrientationEvent.requestPermission();
+      if (state !== 'granted') throw new Error('refus');
+    }
+  } catch {
+    onStatus('Boussole refusée : touchez la direction sur un cadran.');
+    return;
+  }
+  const evt = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
+  window.addEventListener(evt, onOrientation);
+  cleanup = () => window.removeEventListener(evt, onOrientation);
+  setTimeout(() => { if (!got && cleanup) onStatus('Capteur absent ou instable : touchez la direction sur un cadran.'); }, 2000);
+}
+
 export function renderBoussole(root, onDone) {
   stopBoussole();
   root.innerHTML = `
