@@ -19,6 +19,7 @@ import { renderDocu } from './views/home.js';
 import { renderRadio } from './views/radio.js';
 import { renderComposer } from './views/composer.js';
 import { stopBoussole } from './widgets/boussole.js';
+import { stopDictee } from './widgets/dictee.js';
 import { getStore } from './store.js';
 import { watchIncoming } from './incoming.js';
 import { onSpeaking, stopSpeaking } from './speech.js';
@@ -89,6 +90,7 @@ let checked = false; // vérification serveur de la session faite une fois par l
 async function route() {
   stopScan();
   stopBoussole(); // quitte proprement l'étape boussole du composeur
+  stopDictee(); // et une dictée en cours
   if (!supabaseConfigured) {
     main.innerHTML = '<h1 class="screen-title">Configuration manquante</h1>';
     return;

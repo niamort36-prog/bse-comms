@@ -11,6 +11,7 @@ import { renderBoussole, stopBoussole } from '../widgets/boussole.js';
 import { renderJauge } from '../widgets/jauge.js';
 import { renderGrille } from '../widgets/grille.js';
 import { renderDirection, renderHeure } from '../widgets/cadran.js';
+import { attachSaisie, stopDictee } from '../widgets/dictee.js';
 
 const PAGE = 8; // max 8 boutons de choix par écran
 
@@ -260,10 +261,11 @@ export async function renderComposer(main, player, opts = pending ?? {}) {
           <textarea class="field-big" name="t" maxlength="280" required placeholder="Votre message libre…"></textarea>
           <button class="act act-ok" type="submit">OK ✓</button>
         </form>`;
-      $('textarea', body).focus();
+      attachSaisie($('textarea', body), $('textarea', body));
       $('form', body).addEventListener('submit', (e) => {
         e.preventDefault();
         const t = e.target.t.value.trim();
+        stopDictee();
         if (t) push(engine.free(step, t));
       });
     } else drawChoices(step);
@@ -357,7 +359,7 @@ function freeTextModal(title, onOk) {
         <button type="submit" class="act act-ok">OK ✓</button>
       </div>
     </form>`;
-  const close = () => overlay.remove();
+  const close = () => { stopDictee(); overlay.remove(); };
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay || e.target.closest('[data-cancel]')) close();
   });
@@ -369,5 +371,5 @@ function freeTextModal(title, onOk) {
     onOk(t);
   });
   document.body.append(overlay);
-  $('input', overlay).focus();
+  attachSaisie($('input', overlay), $('input', overlay));
 }
