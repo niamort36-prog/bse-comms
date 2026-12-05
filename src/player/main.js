@@ -105,6 +105,7 @@ async function route() {
     docu: () => renderDocu(main),
     radio: () => renderRadio(main),
     portee: () => import('./views/portee.js').then((m) => m.renderPortee(main)), // carte chargée à la demande
+    'guide-radio': () => import('./views/guideRadio.js').then((m) => m.renderGuideRadio(main)),
   };
   if (!player && docuViews[name]) return highlight('docu', docuViews[name]());
   if (!player) {
@@ -138,7 +139,7 @@ async function route() {
     urgence: () => renderComposer(main, player, { urgence: true }),
   };
   const view = views[name] ? name : 'canaux';
-  highlight(view === 'composer' ? 'canaux' : ['radio', 'portee'].includes(view) ? 'docu' : view, views[view]());
+  highlight(view === 'composer' ? 'canaux' : ['radio', 'portee', 'guide-radio'].includes(view) ? 'docu' : view, views[view]());
 }
 
 function highlight(active) {

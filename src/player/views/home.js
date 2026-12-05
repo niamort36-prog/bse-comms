@@ -6,6 +6,8 @@ export function renderDocu(main) {
     <!-- Guide complet : fonctionnement, utilisation, arborescence de tous les messages, FAQ -->
     <a class="btn-choice guide-link radio-link" href="#/radio">
       📻 RÉGLAGES RADIO<small>Choisir sa radio et l'action : animation touche par touche</small></a>
+    <a class="btn-choice guide-link radio-link guide-radio-link" href="#/guide-radio">
+      📡 GUIDE RADIO<small>Fréquences PMR446 · réglages expliqués · porter la radio · ligne de vue · procédure</small></a>
     <a class="btn-choice guide-link radio-link portee-link" href="#/portee">
       🗺️ CARTE DE PORTÉE<small>GPS ou point sur la carte · radio · puissance : zone couverte (relief, forêts, villes)</small></a>
     <a class="btn-choice guide-link" href="${import.meta.env.BASE_URL}BSE_COMMS_Guide.pdf" target="_blank" rel="noopener">
