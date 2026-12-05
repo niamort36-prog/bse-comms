@@ -269,3 +269,30 @@ describe('Ailunce HD1', () => {
     expect(k.at(-1).screen.msg).toContain('CH-0010');
   });
 });
+
+import { UV25 } from '../src/radio/models/uv25.js';
+
+describe('Baofeng UV-25', () => {
+  const ids = new Set(UV25.keys.map((k) => k.id));
+  const keysOf = (steps) => steps.flatMap((s) => s.actions.map((a) => a.key));
+  it('toutes les procédures utilisent des touches de la radio', () => {
+    for (const a of UV25.actions) {
+      for (const s of a.steps()) {
+        expect(s.texte, a.id).toBeTruthy();
+        for (const act of s.actions) {
+          expect(ids.has(act.key), `${a.id} : touche ${act.key}`).toBe(true);
+          expect(UV25.nested(act.screen)).toContain('<svg');
+        }
+      }
+    }
+    expect(UV25.figure(UV25.actions[0].steps()[0].before)).toContain('lcd-slot');
+  });
+  it('fréquence en 8 chiffres, MEMCH = menu 30, CTCSS R = 10 / T = 12', () => {
+    const f = keysOf(UV25.actions.find((a) => a.id === 'frequence').steps({ freq: '446.00625' }));
+    expect(f.slice(-8).join('')).toBe('44600625');
+    const m = keysOf(UV25.actions.find((a) => a.id === 'memch').steps({ freq: '446.00625', ch: 5, tone: '88.5' }));
+    expect(m.join(' ')).toContain('MENU 1 0');
+    expect(m.join(' ')).toContain('1 2');
+    expect(m.join(' ')).toContain('MENU 3 0 MENU 0 0 5 MENU EXIT');
+  });
+});

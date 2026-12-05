@@ -5,5 +5,6 @@ import { AR152 } from './ar152.js';
 import { PRC152 } from './prc152.js';
 import { PRC117 } from './prc117.js';
 import { HD1 } from './hd1.js';
+import { UV25 } from './uv25.js';
 
-export const RADIOS = [UV5R, DM32, AR152, PRC152, PRC117, HD1];
+export const RADIOS = [UV5R, UV25, DM32, AR152, PRC152, PRC117, HD1];
