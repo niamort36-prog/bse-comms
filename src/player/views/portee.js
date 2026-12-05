@@ -68,8 +68,9 @@ export function renderPortee(main) {
         <button class="btn-choice pt-go" id="pt-go" disabled>CALCULER LA PORTÉE</button>
         <p class="hint" id="pt-msg"></p>
         <div class="pt-legend"><span class="pt-ok"></span>Liaison fiable <span class="pt-lim"></span>Limite</div>
+        <div class="pt-legend"><span class="pt-ht"></span>Ligne HT / THT <span class="pt-mat"></span>Antenne relais</div>
         <p class="hint pt-note">Théorique : postes identiques portés sur le gilet (même radio, même antenne, ${String(HAUTEUR).replace('.', ',')} m), puissances réelles mesurées,
-          relief ~30 m, forêts et villes OpenStreetMap. Gains d’antenne réels estimés sur portatif (les gains annoncés supposent un plan de sol idéal) ; vérifiez le connecteur SMA mâle / femelle de votre radio.</p>
+          relief ~30 m, forêts, villes, lignes HT et antennes relais OpenStreetMap (une ligne ne bloque pas l’onde mais ajoute du bruit ; une antenne relais sature les radios proches). Gains d’antenne réels estimés sur portatif (les gains annoncés supposent un plan de sol idéal) ; vérifiez le connecteur SMA mâle / femelle de votre radio.</p>
         <a class="act act-back pt-back" href="#/docu">← Docu</a>
       </div>
     </div>`;
@@ -87,6 +88,7 @@ export function renderPortee(main) {
   let point = null;
   let marker = null;
   let overlay = null;
+  let sources = null;
   let busy = false;
   const msg = $('#pt-msg', main);
   const go = $('#pt-go', main);
@@ -151,21 +153,25 @@ export function renderPortee(main) {
     try {
       msg.textContent = 'Téléchargement du relief…';
       const elev = await loadElevation(lat, lon, rayon);
-      msg.textContent = 'Téléchargement des forêts et villes (jusqu’à 1 mn)…';
-      let clutter = () => 0;
+      msg.textContent = 'Téléchargement des forêts, villes, lignes HT et antennes relais (jusqu’à 1 mn)…';
+      let osm = { clutter: () => 0, penalty: () => 0, lignes: [], mats: [] };
       let sansVeg = false;
-      try { clutter = await loadClutter(lat, lon, rayon); } catch { sansVeg = true; }
+      try { osm = await loadClutter(lat, lon, rayon, state.mhz); } catch { sansVeg = true; }
       msg.textContent = 'Calcul…';
       await new Promise((r) => setTimeout(r, 30));
-      const res = computeLoss({ elev, clutter, mhz: state.mhz, rayon });
+      const res = computeLoss({ elev, clutter: osm.clutter, penalty: osm.penalty, mhz: state.mhz, rayon });
       overlay?.remove();
+      sources?.remove();
+      sources = drawSources(osm).addTo(map);
       overlay = drawCoverage(res, rayon, lat, lon, fiable, limite).addTo(map);
       map.fitBounds(overlay.getBounds());
       marker.bringToFront();
       const { typique, max } = ranges(res, limite);
       const km = (v) => v.toFixed(1).replace('.', ',');
       msg.textContent = `Portée typique ≈ ${km(typique)} km, jusqu’à ${km(max)} km selon la direction (${String(w).replace('.', ',')} W, ${state.mhz} MHz).`
-        + (sansVeg ? ' Forêts / villes indisponibles : relief seul.' : '');
+        + (sansVeg ? ' Forêts, villes, lignes et antennes indisponibles : relief seul.'
+          : ` Brouillage pris en compte : ${osm.lignes.length} ligne(s) HT/THT, ${osm.mats.length} antenne(s) relais.`)
+        + (osm.penalty(0, 0) >= 3 ? ` ⚠ Émetteur près d'une source de brouillage (−${Math.round(osm.penalty(0, 0))} dB) : éloignez-vous de quelques centaines de mètres.` : '');
     } catch (err) {
       console.error(err);
       msg.textContent = 'Données de terrain indisponibles (réseau ?). Réessayez.';
@@ -174,6 +180,20 @@ export function renderPortee(main) {
       go.disabled = false;
     }
   });
+}
+
+/** Lignes HT / THT et antennes relais trouvées, affichées sur la carte. */
+function drawSources({ lignes, mats }) {
+  const g = L.layerGroup();
+  for (const l of lignes) {
+    L.polyline(l.pts, { color: '#c050ff', weight: l.classe === 'tht' ? 3 : 2, dashArray: '6 5', interactive: true })
+      .bindTooltip(`Ligne ${Math.round(l.kv)} kV : bruit radio près de la ligne`).addTo(g);
+  }
+  for (const m of mats) {
+    L.circleMarker([m.lat, m.lon], { radius: 6, color: '#fff', weight: 1.5, fillColor: '#ff3b6b', fillOpacity: 1 })
+      .bindTooltip(`Antenne relais${m.nom ? ` (${m.nom})` : ''} : sature les radios à moins de 300 m`).addTo(g);
+  }
+  return g;
 }
 
 /** Portée continue depuis l'émetteur par direction (km) : médiane et 90e centile (évite les îlots isolés). */

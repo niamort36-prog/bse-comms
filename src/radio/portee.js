@@ -117,9 +117,11 @@ export function budget(w, mhz, sens, ant = ORIGINE.uv5r, contrepoids = false) {
  * @param {object} o
  * @param {(x:number, y:number) => number} o.elev altitude (m) au point (x, y) en mètres depuis l'émetteur (x = est, y = nord)
  * @param {(x:number, y:number) => number} [o.clutter] 0 = dégagé, 1 = forêt, 2 = ville
+ * @param {(x:number, y:number) => number} [o.penalty] brouillage (dB) : lignes HT, antennes relais
  * @returns {{ az:number, pas:number, n:number, loss:Float32Array }} loss[a * n + j] = affaiblissement (dB) au pas j+1 de la radiale a
  */
-export function computeLoss({ elev, clutter = () => 0, mhz, rayon, pas = 40, az = 180 }) {
+export function computeLoss({ elev, clutter = () => 0, penalty = () => 0, mhz, rayon, pas = 40, az = 180 }) {
+  const pen0 = penalty(0, 0); // brouillage subi à l'emplacement de l'émetteur (la liaison est dans les deux sens)
   const n = Math.floor(rayon / pas);
   const lambda = 300 / mhz;
   const loss = new Float32Array(az * n);
@@ -180,7 +182,8 @@ export function computeLoss({ elev, clutter = () => 0, mhz, rayon, pas = 40, az 
       const he2 = HAUTEUR + Math.max(0, z[j] - moy);
       const fspl = 32.45 + 20 * Math.log10(mhz) + 20 * Math.log10(D / 1000);
       const plan = 40 * Math.log10(D) - 20 * Math.log10(he1 * he2);
-      loss[a * n + j - 1] = Math.max(fspl, plan) + diff + clutterLoss(forets[j], villes[j], mhz);
+      loss[a * n + j - 1] = Math.max(fspl, plan) + diff + clutterLoss(forets[j], villes[j], mhz)
+        + Math.max(pen0, penalty(d * sx, d * sy));
     }
   }
   return { az, pas, n, loss };
@@ -281,8 +284,34 @@ const OVERPASS = [
   'https://overpass.private.coffee/api/interpreter',
 ];
 
-/** Forêts et zones bâties : OpenStreetMap (Overpass), dessinées sur une grille de 25 m. */
-export async function loadClutter(lat0, lon0, rayon) {
+/**
+ * Brouillage (dB ajoutés à l'affaiblissement) selon la distance à une source, [rayon m, dB] du plus large au plus serré.
+ * - Lignes haute / très haute tension : elles ne bloquent pas l'onde (câbles fins) mais l'effet couronne et les
+ *   petits arcs des isolateurs produisent un bruit radio qui « remonte le souffle » près de la ligne (plus fort en VHF).
+ * - Antennes relais (4G / 5G, TV, radio, faisceaux) : leur émission très puissante sature le récepteur des radios
+ *   d'entrée de gamme (désensibilisation) dans un rayon de quelques centaines de mètres.
+ * Ordres de grandeur prudents (CISPR 18 pour le bruit des lignes ; retours d'utilisateurs de Baofeng près des sites).
+ */
+export const BROUILLAGE = {
+  tht: [[300, 1], [150, 3], [50, 6]], // ≥ 300 kV (400 kV en France)
+  ht: [[150, 1], [50, 3]], // 150-299 kV (225 kV)
+  mt: [[50, 1.5]], // 63-149 kV (63 / 90 kV)
+  mat: [[1000, 1], [600, 3], [300, 6], [100, 12]], // antenne relais
+};
+const VHF_LIGNE = 1.5; // le bruit des lignes est plus fort en VHF qu'en UHF
+
+/** Tension maximale d'une ligne (kV) depuis le tag OSM « voltage » (« 400000;225000 »). */
+export function kv(tags = {}) {
+  const v = String(tags.voltage ?? '').split(/[;,]/).map(Number).filter((n) => n > 0);
+  return v.length ? Math.max(...v) / 1000 : 0;
+}
+export const classeLigne = (k) => (k >= 300 ? 'tht' : k >= 150 ? 'ht' : k >= 63 ? 'mt' : null);
+
+/**
+ * Forêts, zones bâties, lignes HT et antennes relais : OpenStreetMap (Overpass), grille de 25 m.
+ * @returns {{ clutter:(x,y)=>number, penalty:(x,y)=>number, lignes:Array, mats:Array }}
+ */
+export async function loadClutter(lat0, lon0, rayon, mhz = 446) {
   const p = projector(lat0, lon0);
   const [s, w] = p.toLatLon(-rayon, -rayon);
   const [n, e] = p.toLatLon(rayon, rayon);
@@ -292,6 +321,10 @@ export async function loadClutter(lat0, lon0, rayon) {
     relation["landuse"="forest"](${bb});relation["natural"="wood"](${bb});
     way["landuse"~"^(residential|commercial|industrial|retail)$"](${bb});
     relation["landuse"~"^(residential|commercial|industrial|retail)$"](${bb});
+    way["power"="line"](${bb});
+    node["man_made"~"^(mast|tower)$"]["tower:type"~"communication|broadcast"](${bb});
+    way["man_made"~"^(mast|tower)$"]["tower:type"~"communication|broadcast"](${bb});
+    node["communication:mobile_phone"="yes"](${bb});
   );out geom qt;`;
   // Serveurs publics souvent saturés : plusieurs miroirs en parallèle, première réponse valide
   const stop = new AbortController();
@@ -331,6 +364,7 @@ export async function loadClutter(lat0, lon0, rayon) {
   // Forêts d'abord, villes par-dessus
   for (const urbain of [false, true]) {
     for (const el of elements) {
+      if (el.tags?.power || el.tags?.man_made || el.tags?.['communication:mobile_phone']) continue;
       const isUrb = Boolean(el.tags?.landuse && el.tags.landuse !== 'forest');
       if (isUrb !== urbain) continue;
       const color = urbain ? '#f00' : '#0f0';
@@ -343,11 +377,58 @@ export async function loadClutter(lat0, lon0, rayon) {
     }
   }
   const px = ctx.getImageData(0, 0, size, size).data;
-  return (x, y) => {
+  const cell = (x, y) => {
     const i = Math.floor((x + rayon) / RES);
     const j = Math.floor((rayon - y) / RES);
-    if (i < 0 || j < 0 || i >= size || j >= size) return 0;
-    const k = (j * size + i) * 4;
-    return px[k] > 128 ? 2 : px[k + 1] > 128 ? 1 : 0;
+    return i < 0 || j < 0 || i >= size || j >= size ? -1 : (j * size + i) * 4;
   };
+  const clutter = (x, y) => {
+    const k = cell(x, y);
+    return k < 0 ? 0 : px[k] > 128 ? 2 : px[k + 1] > 128 ? 1 : 0;
+  };
+
+  // ---- Brouillage : carte des dB (canal rouge = dB × 20), le maximum l'emporte
+  const lignes = [];
+  const mats = [];
+  for (const el of elements) {
+    if (el.tags?.power === 'line' && el.geometry) {
+      const c = classeLigne(kv(el.tags));
+      if (c) lignes.push({ classe: c, kv: kv(el.tags), pts: el.geometry.map((g) => [g.lat, g.lon]) });
+    } else if (el.tags?.man_made || el.tags?.['communication:mobile_phone']) {
+      const g = el.type === 'node' ? el : el.geometry?.[0];
+      if (g) mats.push({ lat: g.lat, lon: g.lon, nom: el.tags.operator ?? el.tags.name ?? '' });
+    }
+  }
+  const pv = Object.assign(document.createElement('canvas'), { width: size, height: size });
+  const pc = pv.getContext('2d', { willReadFrequently: true });
+  pc.globalCompositeOperation = 'lighten';
+  const toPx = (lat, lon) => { const [x, y] = p.toXY(lat, lon); return [(x + rayon) / RES, (rayon - y) / RES]; };
+  const shade = (db) => `rgb(${Math.min(255, Math.round(db * 20))},0,0)`;
+  const fact = mhz < 300 ? VHF_LIGNE : 1;
+  for (const l of lignes) {
+    for (const [r, db] of BROUILLAGE[l.classe]) {
+      pc.strokeStyle = shade(db * fact);
+      pc.lineWidth = Math.max(1, (2 * r) / RES);
+      pc.lineCap = 'round';
+      pc.lineJoin = 'round';
+      pc.beginPath();
+      l.pts.forEach(([la, lo], i) => { const [cx, cy] = toPx(la, lo); if (i) pc.lineTo(cx, cy); else pc.moveTo(cx, cy); });
+      pc.stroke();
+    }
+  }
+  for (const m of mats) {
+    const [cx, cy] = toPx(m.lat, m.lon);
+    for (const [r, db] of BROUILLAGE.mat) {
+      pc.fillStyle = shade(db);
+      pc.beginPath();
+      pc.arc(cx, cy, Math.max(1, r / RES), 0, 2 * Math.PI);
+      pc.fill();
+    }
+  }
+  const pp = pc.getImageData(0, 0, size, size).data;
+  const penalty = (x, y) => {
+    const k = cell(x, y);
+    return k < 0 ? 0 : pp[k] / 20;
+  };
+  return { clutter, penalty, lignes, mats };
 }

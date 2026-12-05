@@ -806,3 +806,5 @@
 .dictee-status { flex: 1 1 100%; font-size: 16px; color: var(--gold); }
 .saisie-modes.listening [data-mode="dictee"] { background: var(--urgent, #c0392b); border-color: var(--urgent, #c0392b); color: #fff; animation: dictee-pulse 1s ease-in-out infinite; }
 @keyframes dictee-pulse { 50% { box-shadow: 0 0 0 8px rgba(192, 57, 43, .25); } }
+.pt-ht { background: repeating-linear-gradient(90deg, #c050ff 0 6px, transparent 6px 10px); height: 4px !important; margin-top: 7px; }
+.pt-mat { background: #ff3b6b; border-radius: 50% !important; margin-left: 8px; }

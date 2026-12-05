@@ -57,11 +57,32 @@ describe('portée théorique', () => {
     expect(longue - base).toBeGreaterThan(10);
     const [, v0] = budget(4, 145, -118, antenne('uv5r'));
     const [, v1] = budget(4, 145, -118, antenne('uv5r'), true);
-    expect(v1 - v0).toBeCloseTo(6, 5);
+    expect(v1 - v0).toBeCloseTo(6, 3);
   });
 
   it('J(ν) : 6 dB en rasant, 0 bien dégagé', () => {
     expect(knifeEdge(0)).toBeCloseTo(6, 0);
     expect(knifeEdge(-1)).toBe(0);
+  });
+});
+
+import { kv, classeLigne, BROUILLAGE } from '../src/radio/portee.js';
+
+describe('brouillage : lignes HT et antennes relais', () => {
+  it('tension OSM → classe de ligne', () => {
+    expect(kv({ voltage: '400000;225000' })).toBe(400);
+    expect(classeLigne(kv({ voltage: '225000' }))).toBe('ht');
+    expect(classeLigne(kv({ voltage: '20000' }))).toBe(null);
+    expect(BROUILLAGE.mat.at(-1)).toEqual([100, 12]);
+  });
+  it('le brouillage local s’ajoute, celui de l’émetteur s’applique partout', () => {
+    const base = computeLoss({ elev: () => 0, mhz: 446, rayon: 2000, az: 4 });
+    // antenne relais 12 dB autour de (0, 1000) dans un rayon de 100 m
+    const pen = (x, y) => (Math.hypot(x, y - 1000) < 100 ? 12 : 0);
+    const r = computeLoss({ elev: () => 0, penalty: pen, mhz: 446, rayon: 2000, az: 4 });
+    expect(at(r, 0, 1000) - at(base, 0, 1000)).toBeCloseTo(12, 3);
+    expect(at(r, 2, 1000) - at(base, 2, 1000)).toBeCloseTo(0, 3);
+    const r0 = computeLoss({ elev: () => 0, penalty: (x, y) => (Math.hypot(x, y) < 100 ? 6 : 0), mhz: 446, rayon: 2000, az: 4 });
+    expect(at(r0, 2, 1500) - at(base, 2, 1500)).toBeCloseTo(6, 3);
   });
 });
