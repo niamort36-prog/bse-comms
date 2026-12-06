@@ -500,3 +500,15 @@ describe('Groupe d’appel DMR (HD1, HD2, DM-32)', () => {
     });
   }
 });
+
+import { FAQ } from '../src/radio/faq.js';
+import { RADIOS } from '../src/radio/models/index.js';
+
+describe('FAQ des radios', () => {
+  it('chaque radio a une FAQ de questions / réponses non vides', () => {
+    for (const r of RADIOS) {
+      expect(FAQ[r.id]?.length, r.id).toBeGreaterThanOrEqual(5);
+      for (const [q, a] of FAQ[r.id]) { expect(q, r.id).toBeTruthy(); expect(a, r.id).toBeTruthy(); }
+    }
+  });
+});

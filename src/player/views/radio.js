@@ -3,6 +3,7 @@
 import { $, $$, esc } from '../../lib/dom.js';
 import { RADIOS } from '../../radio/models/index.js';
 import { highlightSvg } from '../../radio/radio-svg.js';
+import { FAQ } from '../../radio/faq.js';
 import { PMR446 } from '../../radio/models/uv5r.js';
 import { analyse, offset, CTCSS } from '../../radio/freq.js';
 
@@ -61,6 +62,10 @@ function drawActions(main, model) {
       <table class="pmr-table"><tr><th>Canal</th>${PMR446.map((_, i) => `<th>${i + 1}</th>`).join('')}</tr>
         <tr><td>MHz</td>${PMR446.map(([f, m]) => `<td>${f}${m}</td>`).join('')}</tr>
         <tr><td>Saisie</td>${PMR446.map(([f, m]) => `<td>${roundUp(f, m)}</td>`).join('')}</tr></table>` : ''}
+    ${FAQ[model.id]?.length ? `
+      <h2 class="step-title">FAQ — ${esc(model.marque)} ${esc(model.nom)}</h2>
+      <div class="faq">${FAQ[model.id].map(([q, r]) => `
+        <details class="faq-item"><summary>${esc(q)}</summary><p>${esc(r)}</p></details>`).join('')}</div>` : ''}
     <p class="hint radio-warn">⚠ ${esc(model.avertissement)}</p>
     <div class="actions">
       <button class="act act-back" data-back>← Modèles</button>

@@ -818,3 +818,12 @@
 .support-btn { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 8px; }
 .sp-fig { display: flex; justify-content: center; align-items: center; height: 180px; max-width: 100%; }
 .sp-fig svg { height: 100%; width: auto; max-width: 100%; }
+
+/* FAQ des radios */
+.faq { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.faq-item { background: var(--panel-light, #202020); border: 1px solid var(--border, #3c3c3a); border-radius: 8px; padding: 0 12px; }
+.faq-item summary { cursor: pointer; padding: 10px 0; font-weight: 700; list-style: none; position: relative; padding-right: 22px; }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after { content: '+'; position: absolute; right: 0; top: 8px; font-size: 18px; color: var(--gold, #c49708); }
+.faq-item[open] summary::after { content: '−'; }
+.faq-item p { margin: 0 0 12px; line-height: 1.45; color: var(--text-dim, #9b9b96); }
