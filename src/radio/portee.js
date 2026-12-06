@@ -29,6 +29,8 @@ export const SPECS = {
   // Notice TCA-148 : 0,1 / 0,5 / 2 / 3 / 5 W, 0,2 µV (VHF) / 0,25 µV (UHF) ; aucune mesure publiée : ≈ 2/3 de l'annonce
   prc148: { vhf: { '5W': 3.5, '3W': 2.2, '2W': 1.4, '0.5W': 0.4, '0.1W': 0.08 }, uhf: { '5W': 3.3, '3W': 2, '2W': 1.3, '0.5W': 0.35, '0.1W': 0.07 }, sens: -116 },
   // Annoncé 5-20 W, aucune mesure publiée : ≈ 2/3 de l'annonce
+  // Notice TRI : 10 / 5 / 1 W, 0,2 µV à 12 dB SINAD ; aucune mesure publiée : ≈ 2/3 de l'annonce
+  prc148tri: { vhf: { HIGH: 6.5, MIDDLE: 3.5, LOW: 1 }, uhf: { HIGH: 6.5, MIDDLE: 3.5, LOW: 1 }, sens: -117 },
   prc117: { vhf: { HIGH: 13, LOW: 3.5 }, uhf: { HIGH: 13, LOW: 3.5 }, sens: -117 },
   // Annoncé 10 / 5 / 1 W VHF, 8 / 4 / 1 W UHF ; mesuré ≈ 8,2 / 3,5 / 1 W ; −116 dBm à 20 dB SINAD
   hd1: { vhf: { High: 8.2, Middle: 3.5, Low: 1 }, uhf: { High: 8, Middle: 3.5, Low: 1 }, sens: -116 },
@@ -77,6 +79,7 @@ const ORIGINE = {
   ar152: { cm: 48, vhf: -1.5, uhf: 0 }, // livrée avec l'antenne tactique repliable 48 cm
   prc152: { cm: 40, vhf: -2.5, uhf: -0.5 }, // fouet souple
   prc148: { cm: 40, vhf: -2.5, uhf: -0.5 }, // fouet souple TNC
+  prc148tri: { cm: 40, vhf: -2.5, uhf: -0.5 }, // fouet souple TNC
   prc117: { cm: 70, vhf: -0.5, uhf: 0.5 }, // fouet long
   hd1: { cm: 18, vhf: -7, uhf: -3 },
 };

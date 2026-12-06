@@ -71,7 +71,7 @@ export function screenSvg(s) {
 }
 
 // ------------------------------------------------------------------ dessin (d'après la photo de la radio, viewBox 0 0 300 700)
-const k = (id, label, x, y, top = '', bottom = '') => ({ id, label, top, bottom, x, y, w: 42, h: 25 });
+export const k = (id, label, x, y, top = '', bottom = '') => ({ id, label, top, bottom, x, y, w: 42, h: 25 });
 export const KEYS = [
   k('MODE', 'MODE', 88, 331, 'MENU'), k('GR', 'GR', 134, 331, 'SCAN'), k('ESC', 'ESC', 180, 331, 'LOCK'),
   k('▼', '▼', 88, 358), k('▲', '▲', 134, 358), k('ENT', 'ENT', 180, 358, '', 'LAMP'),
@@ -85,7 +85,7 @@ export const KEYS = [
   { id: 'VOL', label: 'VOL', x: 78, y: 34, w: 24, h: 50, knob: 'vol' },
   { id: 'CANAL', label: 'CANAL', x: 134, y: 52, w: 46, h: 36, knob: 'canal' },
 ];
-const LCD = { x: 98, y: 257, w: 116, h: 52 };
+export const LCD = { x: 98, y: 257, w: 116, h: 52 };
 
 function keySvg(key) {
   if (key.knob === 'vol') {
@@ -123,10 +123,11 @@ function nested(screen) {
 
 const vis = (x, y) => `<circle cx="${x}" cy="${y}" r="5" fill="#2a2a2a" stroke="#111"/><path d="M${x - 3} ${y} h6" stroke="#111" stroke-width="1.5"/>`;
 
-function figure(screen) {
+/** Dessin commun aux PRC-148 TCA et TRI (radios quasi identiques). */
+export function figureSvg(lcd, { brand = 'TCA', keys = KEYS } = {}) {
   const fentes = Array.from({ length: 13 }, (_, i) =>
     `<rect x="${i % 2 ? 74 : 70}" y="${118 + i * 8.2}" width="${i % 2 ? 166 : 174}" height="4" rx="2" fill="#151515"/>`).join('');
-  return `<svg viewBox="0 0 300 700" xmlns="http://www.w3.org/2000/svg" class="radio-svg" aria-label="TCA PRC-148">
+  return `<svg viewBox="0 0 300 700" xmlns="http://www.w3.org/2000/svg" class="radio-svg" aria-label="${brand} PRC-148">
     <!-- Dessus : connecteur d'antenne TNC, prise audio à capuchon et cordon -->
     <rect x="98" y="88" width="134" height="16" rx="4" fill="#202020"/>
     <rect x="106" y="40" width="24" height="48" rx="3" fill="#b4b4ae" stroke="#555"/>
@@ -142,16 +143,18 @@ function figure(screen) {
     <rect x="76" y="238" width="160" height="188" rx="16" fill="#262626" stroke="#161616" stroke-width="2"/>
     ${vis(72, 300)}${vis(240, 300)}${vis(72, 366)}${vis(240, 366)}${vis(72, 418)}${vis(240, 418)}
     <rect x="${LCD.x - 6}" y="${LCD.y - 6}" width="${LCD.w + 12}" height="${LCD.h + 12}" rx="6" fill="#151515"/>
-    <g id="lcd-slot">${nested(screen)}</g>
-    ${KEYS.map(keySvg).join('')}
+    <g id="lcd-slot">${lcd}</g>
+    ${keys.map(keySvg).join('')}
     <!-- Batterie (4 × 18650) -->
     <rect x="62" y="433" width="188" height="254" rx="4" fill="#2b2b2b" stroke="#151515" stroke-width="2"/>
     <rect x="62" y="433" width="188" height="44" fill="#262626"/><rect x="112" y="440" width="88" height="18" rx="3" fill="#333"/>
-    <text x="156" y="560" text-anchor="middle" class="rk-brand">TCA</text>
+    <text x="156" y="560" text-anchor="middle" class="rk-brand">${brand}</text>
     <text x="156" y="578" text-anchor="middle" class="rk-model">PRC-148</text>
     <g id="rk-hl"></g>
   </svg>`;
 }
+
+const figure = (s) => figureSvg(nested(s));
 
 // ------------------------------------------------------------------ état
 export const init = () => ({

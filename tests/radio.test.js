@@ -342,3 +342,44 @@ describe('PRC-148 (TCA)', () => {
     expect(watts('prc148', '5W', 446)).toBeLessThan(5);
   });
 });
+
+import { PRC148TRI } from '../src/radio/models/prc148tri.js';
+
+describe('PRC-148 (TRI)', () => {
+  const ids = new Set(PRC148TRI.keys.map((k) => k.id));
+  const keysOf = (steps) => steps.flatMap((s) => s.actions);
+  const lastScreen = (steps) => keysOf(steps).at(-1)?.screen ?? steps.at(-1).before;
+
+  it('toutes les procédures sont cohérentes (touches, textes, écran)', () => {
+    for (const a of PRC148TRI.actions) {
+      const steps = a.steps();
+      expect(steps.length, a.id).toBeGreaterThan(0);
+      for (const s of steps) {
+        expect(s.texte, a.id).toBeTruthy();
+        for (const act of s.actions) {
+          expect(ids.has(act.key), `${a.id} : touche ${act.key}`).toBe(true);
+          expect(PRC148TRI.nested(act.screen)).toContain('<svg');
+        }
+      }
+    }
+    const fig = PRC148TRI.figure(lastScreen(PRC148TRI.actions[0].steps()));
+    expect(fig).toContain('lcd-slot');
+    expect(fig).toContain('>TRI<');
+  });
+
+  it('fréquence 145.25000 → 446.00625 : chiffre par chiffre', () => {
+    const steps = PRC148TRI.actions.find((a) => a.id === 'frequence').steps({ freq: '446.00625' });
+    const k = keysOf(steps);
+    expect(k[0]).toMatchObject({ key: 'BOUTON', repeat: 3 }); // 1 → 4
+    expect(lastScreen(steps).a.freq).toBe('446.00625');
+    expect(lastScreen(steps).cur).toBe(null);
+  });
+
+  it('menu 26 SQL : ALT + MODE, ▼ ×25, ENT ; puissance ALT + ▲', () => {
+    const k = keysOf(PRC148TRI.actions.find((a) => a.id === 'sql').steps());
+    expect(k.slice(0, 2).map((a) => a.key)).toEqual(['ALT', 'MODE']);
+    expect(k[2]).toMatchObject({ key: '▼', repeat: 25 });
+    const p = PRC148TRI.actions.find((a) => a.id === 'puissance').steps({ power: 'LOW' });
+    expect(lastScreen(p).power).toBe('LOW');
+  });
+});
