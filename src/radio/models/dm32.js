@@ -453,6 +453,37 @@ export const ACTIONS = [
 
   // ---------------------------------------------------------------- Numérique (DMR)
   {
+    id: 'groupe', groupe: 'Numérique (DMR)', titre: '★ Créer un groupe d’appel et l’utiliser sur un canal',
+    note: 'Pour parler en DMR, toutes les radios du groupe doivent avoir : même fréquence + même Color Code + même Time Slot + même n° de groupe (Group Call). '
+      + 'Le n° se choisit librement entre vous (ex. 9 ou 1234). Compatible avec toutes les radios DMR (Ailunce HD1 / HD2, Motorola, Retevis…). '
+      + 'Champs de « New Contact » d’après le manuel, ordre à vérifier sur votre radio.',
+    params: [P.text('nom', 'Nom du groupe', 'ALPHA', 10), P.text('id', 'N° du groupe (ID DMR)', '9', 8),
+      P.sel('cc', 'Color Code', [...Array(16)].map((_, i) => String(i)), '1'), P.sel('ts', 'Time Slot', ['1', '2'], '1')],
+    steps: (v) => build((sc, n, p) => {
+      const nom = String(p.nom || 'ALPHA').toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 10) || 'ALPHA';
+      const num = String(p.id || '9').replace(/\D/g, '').slice(0, 8) || '9';
+      n.open('1. Touche ≡ OK : menu principal (sur un canal numérique).');
+      n.go('Talk Group', n.list('Talk Group', TALK_GROUP));
+      n.go('New Contact', (x) => { x.view = 'edit'; x.edit = { title: 'New Contact', label: 'Name', value: '', ime: 'ABC' }; });
+      sc.step('2. Nom du groupe (lettres en multi-appui, # pour les chiffres) :');
+      typeText(sc, nom);
+      sc.step('Touche ≡ OK : passez au numéro (Call ID).').key('MENU', (x) => { x.edit = { title: 'New Contact', label: 'Call ID', value: '', ime: '123' }; });
+      let t = '';
+      sc.step(`3. Tapez le n° du groupe : ${num.split('').join(' ')}.`);
+      for (const d of num) { t += d; const tt = t; sc.key(d, (x) => { x.edit.value = tt; }); }
+      sc.step('Touche ≡ OK : type d’appel.').key('MENU', (x) => { x.view = 'menu'; x.menu = { title: 'Call Type', items: ['Group Call', 'Private Call', 'All Call'], sel: 0 }; });
+      sc.step('4. « Group Call » est sélectionné : touche ≡ OK pour enregistrer le contact.').key('MENU', (x) => { x.view = 'popup'; x.popup = 'Add success'; });
+      n.home();
+      const items = ['None', ...CONTACTS, nom];
+      sc.step('5. Réglez le canal numérique : contact d’émission, Color Code et Time Slot.');
+      channelSet(sc, n, 'TX Contact', 'TX Contact', items, items.length - 1, (x) => { x.a.contact = nom; });
+      channelSet(sc, n, 'Color Code', 'Color Code', [...Array(16)].map((_, i) => String(i)), Number(p.cc), (x) => { x.a.cc = Number(p.cc); });
+      channelSet(sc, n, 'Time Slot', 'Time Slot', ['Slot 1', 'Slot 2'], Number(p.ts) - 1, (x) => { x.a.ts = Number(p.ts); });
+      sc.step(`6. Maintenez le PTT et parlez : toutes les radios sur le groupe ${num} (même fréquence, CC ${p.cc}, slot ${p.ts}) vous entendent.`)
+        .key('PTT', (x) => { x.view = 'popup'; x.popup = `Group Call ${num}`; }, 'long');
+    }, init, withDefaults([P.text('nom', '', 'ALPHA'), P.text('id', '', '9'), P.sel('cc', '', [], '1'), P.sel('ts', '', [], '1')], v)),
+  },
+  {
     id: 'appel', groupe: 'Numérique (DMR)', titre: 'Appeler un groupe ou une personne (ID)',
     note: 'Appel de groupe : tous les membres du groupe. Appel privé : une seule radio (son ID DMR).',
     params: [P.sel('kind', 'Type d\'appel', ['Groupe', 'Privé'], 'Groupe'), P.text('id', 'Numéro (ID DMR)', '9', 8)],

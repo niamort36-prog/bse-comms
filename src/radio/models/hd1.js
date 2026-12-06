@@ -220,6 +220,9 @@ function typeFreq(sc, f, text) {
   });
 }
 
+/** Clavier multi-appui (noms de contacts). */
+const T9 = { 2: 'ABC', 3: 'DEF', 4: 'GHI', 5: 'JKL', 6: 'MNO', 7: 'PQRS', 8: 'TUV', 9: 'WXYZ', 0: ' ' };
+
 // ------------------------------------------------------------------ procédures
 export const ACTIONS = [
   {
@@ -281,6 +284,61 @@ export const ACTIONS = [
         + 'Limite : une radio analogique n’entend pas un canal DMR, et inversement. Appui long sur EXIT : retour en analogique.')
         .key('EXIT', (x) => { x.digital = false; }, 'long');
     }, vfoInit),
+  },
+  {
+    id: 'groupe', groupe: 'Bases', titre: '★ Créer un groupe d’appel numérique (DMR)',
+    note: 'Pour parler en DMR, toutes les radios du groupe doivent avoir : même fréquence + même code couleur + même slot + même n° de groupe (Group Call). '
+      + 'Le n° de groupe se choisit librement entre vous (ex. 9 ou 1234). Compatible avec toutes les radios DMR (Baofeng DM-32, Motorola, Retevis…). '
+      + 'Le manuel HD1 ne détaille pas l’édition des contacts sur la radio : étapes reprises de la HD2, à vérifier (sinon, par le logiciel CPS).',
+    params: [
+      { id: 'nom', type: 'text', label: 'Nom du groupe', default: 'ALPHA', max: 10 },
+      { id: 'id', type: 'text', label: 'N° du groupe (ID DMR)', default: '9', max: 8 },
+      P.sel('cc', 'Code couleur', Array.from({ length: 16 }, (_, i) => String(i)), '1'),
+      P.sel('slot', 'Slot', ['Slot 1', 'Slot 2'], 'Slot 1'),
+    ],
+    steps: (v) => build((sc, p) => {
+      const nom = String(p.nom || 'ALPHA').toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 10) || 'ALPHA';
+      const num = String(p.id || '9').replace(/\D/g, '').slice(0, 8) || '9';
+      // 1. Création du contact de groupe
+      openTop(sc, 'Contacts');
+      sc.set((x) => { x.menu.items = ['Contact 1', 'Contact 2', 'Contact 3']; x.menu.i = 0; });
+      sc.step('1. Liste des contacts : ▼ jusqu’à un emplacement libre (ici « Contact 2 »), puis MENU pour l’éditer.')
+        .key('▼', (x) => { x.menu.i = 1; })
+        .key('MENU', (x) => { x.menu.title = 'Contact 2'; x.menu.item = 'ID'; x.menu.value = ''; });
+      sc.step(`2. Tapez le n° du groupe : ${num.split('').join(' ')}, puis MENU.`);
+      num.split('').forEach((c, i) => sc.key(c, (x) => { x.menu.value = num.slice(0, i + 1); }));
+      sc.key('MENU', (x) => { x.menu.item = 'Type'; x.menu.value = 'Private'; });
+      sc.step('3. Type de contact : ▼ jusqu’à « Group » (appel de groupe), puis MENU.')
+        .key('▼', (x) => { x.menu.value = 'Group'; })
+        .key('MENU', (x) => { x.menu.item = 'Name'; x.menu.value = ''; });
+      sc.step('4. Nom du contact au clavier, lettres en multi-appui (2 = ABC, 3 = DEF…). Appui long sur ✱ SCAN : ABC / abc / 123.');
+      let mode = 'ABC';
+      let typed = '';
+      for (const ch of nom) {
+        const digit = /\d/.test(ch);
+        if (digit !== (mode === '123')) {
+          mode = digit ? '123' : 'ABC';
+          sc.step(`Appui long sur ✱ SCAN jusqu’à « ${mode} ».`).key('*', () => {}, 'long');
+        }
+        typed += ch;
+        const t = typed;
+        if (digit) { sc.step(`Tapez ${ch}.`).key(ch, (x) => { x.menu.value = t; }); continue; }
+        const kc = Object.entries(T9).find(([, l]) => l.includes(ch));
+        if (!kc) continue;
+        const n = kc[1].indexOf(ch) + 1;
+        sc.step(ch === ' ' ? 'Touche 0 : espace.' : `« ${ch} » : touche ${kc[0]}${n > 1 ? `, ${n} fois` : ''}.`).key(kc[0], (x) => { x.menu.value = t; }, 'court', n);
+      }
+      sc.step('MENU : contact enregistré.').key('MENU', (x) => { x.menu.value = null; x.msg = `Contact ${nom} (${num})`; });
+      exitMenu(sc);
+      // 2. Réglage du canal numérique
+      sc.step('5. Placez-vous sur le canal numérique à utiliser (bouton canal), puis réglez-le :');
+      setting(sc, 'Channel Setting', CH_SET, 22, ['Contact 1', nom], 'Contact 1', nom, (x) => { x.msg = `TX : ${nom}`; }, 'Le PTT appellera ce groupe.');
+      const CC = Array.from({ length: 16 }, (_, i) => String(i));
+      setting(sc, 'Channel Setting', CH_SET, 15, CC, '1', p.cc, null, 'Même code couleur sur toutes les radios.');
+      setting(sc, 'Channel Setting', CH_SET, 19, ['Slot 1', 'Slot 2'], 'Slot 1', p.slot, null, 'Même slot sur toutes les radios.');
+      sc.step(`6. Maintenez le PTT et parlez : toutes les radios réglées sur le groupe ${num} (même fréquence, CC ${p.cc}, ${p.slot}) vous entendent.`)
+        .key('PTT', (x) => { x.msg = `Group Call ${num}`; }, 'long');
+    }, () => ({ ...init(), digital: true }), withDefaults([{ id: 'nom', default: 'ALPHA' }, { id: 'id', default: '9' }, { id: 'cc', default: '1' }, { id: 'slot', default: 'Slot 1' }], v)),
   },
   {
     id: 'mode', groupe: 'Bases', titre: 'Analogique ↔ numérique (DMR)',

@@ -484,3 +484,19 @@ describe('Ailunce HD2', () => {
     expect(k.at(-1).screen.msg).toContain('CH-6');
   });
 });
+
+import { DM32 as DM32G } from '../src/radio/models/dm32.js';
+
+describe('Groupe d’appel DMR (HD1, HD2, DM-32)', () => {
+  for (const r of [HD1, HD2, DM32G]) {
+    it(`${r.nom} : contact « BRAVO » n° 1234, puis PTT`, () => {
+      const steps = r.actions.find((a) => a.id === 'groupe').steps({ nom: 'BRAVO', id: '1234', cc: '3', slot: 'Slot 2', ts: '2' });
+      const k = steps.flatMap((s) => s.actions);
+      const ids = new Set(r.keys.map((x) => x.id));
+      for (const a of k) expect(ids.has(a.key), a.key).toBe(true);
+      expect(k.map((a) => a.key).join('')).toContain('1234');
+      expect(k.at(-1).key).toBe('PTT');
+      expect(JSON.stringify(k.at(-1).screen)).toContain('Group Call 1234');
+    });
+  }
+});
