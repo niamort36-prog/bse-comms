@@ -38,6 +38,7 @@ export const SPECS = {
   prc117: { vhf: { HIGH: 13, LOW: 3.5 }, uhf: { HIGH: 13, LOW: 3.5 }, sens: -117 },
   // Annoncé 10 / 5 / 1 W VHF, 8 / 4 / 1 W UHF ; mesuré ≈ 8,2 / 3,5 / 1 W ; −116 dBm à 20 dB SINAD
   hd1: { vhf: { High: 8.2, Middle: 3.5, Low: 1 }, uhf: { High: 8, Middle: 3.5, Low: 1 }, sens: -116 },
+  hd2: { vhf: { High: 5, Middle: 2.5, Low: 1 }, uhf: { High: 5, Middle: 2.5, Low: 1 }, sens: -121 },
 };
 
 /** Puissance réelle (W) d'un niveau sur la bande utilisée. */
@@ -88,6 +89,7 @@ const ORIGINE = {
   fcs152: { cm: 40, vhf: -2.5, uhf: -0.5 }, // fouet souple TNC
   prc117: { cm: 70, vhf: -0.5, uhf: 0.5 }, // fouet long
   hd1: { cm: 18, vhf: -7, uhf: -3 },
+  hd2: { cm: 20, vhf: -6.5, uhf: -2.5 },
 };
 
 /** Antenne effective : origine de la radio ou modèle du catalogue. */

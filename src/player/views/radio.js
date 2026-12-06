@@ -226,6 +226,7 @@ function drawParams(main, model, action, via = 'radio') {
         const typed = model.id === 'prc148tri' ? (f.ok ? `chiffre par chiffre au bouton rotatif, ${f.label}` : '')
           : model.id === 'prc148' ? (f.ok ? `▲▼ ${f.label.slice(0, 6)} puis ${f.label.slice(6)}` : '')
           : model.id === 'fcs152' ? (f.ok ? `${f.label.slice(0, f.label.indexOf('.') + 5).replace('.', '')} puis ENT` : '')
+          : ['hd1', 'hd2'].includes(model.id) ? (f.ok ? f.label.replace('.', '').padEnd(8, '0').slice(0, 8) : '')
           : model.id === 'uv25' ? (f.ok ? f.label.padEnd(9, '0').slice(0, 9).replace('.', '') : '')
           : ['uv5r', 'uv82'].includes(model.id)
           ? `${f.typed.join('')}${f.step !== '6.25K' ? ` (pas ${f.step})` : ''}`

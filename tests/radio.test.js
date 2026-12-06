@@ -453,3 +453,34 @@ describe('FCS PRC-152 + KDU', () => {
     expect(k.at(-1).screen.freq).toBe('438.0000');
   });
 });
+
+import { HD2 } from '../src/radio/models/hd2.js';
+
+describe('Ailunce HD2', () => {
+  const ids = new Set(HD2.keys.map((k) => k.id));
+  const keysOf = (steps) => steps.flatMap((s) => s.actions);
+  it('toutes les procédures utilisent des touches de la radio', () => {
+    for (const a of HD2.actions) {
+      for (const s of a.steps()) {
+        expect(s.texte, a.id).toBeTruthy();
+        for (const act of s.actions) {
+          expect(ids.has(act.key), `${a.id} : touche ${act.key}`).toBe(true);
+          expect(HD2.nested(act.screen)).toContain('<svg');
+        }
+      }
+    }
+    expect(HD2.figure(HD2.actions[0].steps()[0].before)).toContain('lcd-slot');
+  });
+  it('puissance : Band Set n° 06 (▼ ×5 jusqu\'à l\'entrée)', () => {
+    const k = keysOf(HD2.actions.find((a) => a.id === 'puissance').steps({ power: 'Low' }));
+    expect(k.some((a) => a.key === '▼' && a.repeat === 5)).toBe(true);
+    expect(k.at(-1).key).toBe('EXIT');
+    expect(k.at(-1).screen.power).toBe('Low');
+  });
+  it('enregistrer le canal 6 : 8 chiffres puis Save CH (▼ ×19)', () => {
+    const k = keysOf(HD2.actions.find((a) => a.id === 'memoire').steps({ freq: '144.25', ch: 6 }));
+    expect(k.slice(0, 8).map((a) => a.key).join('')).toBe('14425000');
+    expect(k.some((a) => a.key === '▼' && a.repeat === 19)).toBe(true);
+    expect(k.at(-1).screen.msg).toContain('CH-6');
+  });
+});
