@@ -86,9 +86,9 @@ export function screenSvg(s) {
 }
 
 // ------------------------------------------------------------------ dessin (viewBox 0 0 300 740)
-const KX = [60, 116, 172, 228];
+const KX = [51, 104, 157, 210];
 const KY = [406, 450, 494, 538];
-const kk = (id, label, sub, c, r) => ({ id, label, sub, x: KX[c], y: KY[r], w: 48, h: 34 });
+const kk = (id, label, sub, c, r) => ({ id, label, sub, x: KX[c], y: KY[r], w: 46, h: 34 });
 export const KEYS = [
   kk('MENU', 'MENU', '', 0, 0), kk('▲', '▲', '', 1, 0), kk('▼', '▼', '', 2, 0), kk('EXIT', 'EXIT', '', 3, 0),
   kk('1', '1', '|<', 0, 1), kk('2', '2', 'ABC', 1, 1), kk('3', '3', 'DEF', 2, 1), kk('*', '*', 'SCAN', 3, 1),
@@ -102,22 +102,48 @@ export const KEYS = [
 ];
 const LCD = { x: 70, y: 250, w: 160, h: 128 };
 
+const DEFS = `<defs>
+  <linearGradient id="hd1-body" x1="0" x2="1"><stop offset="0" stop-color="#050505"/><stop offset=".05" stop-color="#2b2b2b"/>
+    <stop offset=".14" stop-color="#191919"/><stop offset=".86" stop-color="#191919"/><stop offset=".95" stop-color="#2b2b2b"/><stop offset="1" stop-color="#050505"/></linearGradient>
+  <linearGradient id="hd1-face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e1e1e"/><stop offset="1" stop-color="#121212"/></linearGradient>
+  <linearGradient id="hd1-key" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a3a"/><stop offset=".5" stop-color="#1e1e1e"/><stop offset="1" stop-color="#0c0c0c"/></linearGradient>
+  <linearGradient id="hd1-knob" x1="0" x2="1"><stop offset="0" stop-color="#050505"/><stop offset=".35" stop-color="#3d3d3d"/><stop offset=".55" stop-color="#262626"/><stop offset="1" stop-color="#050505"/></linearGradient>
+  <linearGradient id="hd1-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset=".45" stop-color="#fff" stop-opacity=".02"/><stop offset=".46" stop-color="#fff" stop-opacity="0"/></linearGradient>
+</defs>`;
+
 function keySvg(k) {
   if (k.knob) {
-    const ridges = Array.from({ length: 6 }, (_, i) => `<line x1="${k.x + 4 + i * (k.w - 8) / 5}" y1="${k.y + 4}" x2="${k.x + 4 + i * (k.w - 8) / 5}" y2="${k.y + k.h - 10}" stroke="#000" stroke-width="2.2"/>`).join('');
-    return `<g data-key="${k.id}"><rect x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h - 6}" rx="7" fill="#1e1e1e" stroke="#000"/>${ridges}
-      ${k.knob === 'ch' ? `<rect x="${k.x}" y="${k.y + k.h - 20}" width="${k.w}" height="5" fill="#1d6fe0"/>` : ''}
-      <rect x="${k.x + 5}" y="${k.y + k.h - 8}" width="${k.w - 10}" height="10" fill="#141414"/></g>`;
+    const ch = k.knob === 'ch';
+    const top = k.h - 16;
+    const n = ch ? 8 : 9;
+    const ridges = Array.from({ length: n }, (_, i) =>
+      `<rect x="${k.x + 2 + i * (k.w - 4) / n}" y="${k.y + 5}" width="${(k.w - 4) / n * 0.45}" height="${top - 8}" rx="1" fill="#000" opacity=".75"/>`).join('');
+    return `<g data-key="${k.id}">
+      <rect x="${k.x + 5}" y="${k.y + top}" width="${k.w - 10}" height="16" fill="#121212" stroke="#000"/>
+      ${ch ? `<rect x="${k.x + 3}" y="${k.y + top + 2}" width="${k.w - 6}" height="5" rx="1" fill="#2d7df5"/>` : ''}
+      <rect x="${k.x}" y="${k.y}" width="${k.w}" height="${top}" rx="6" fill="url(#hd1-knob)" stroke="#000"/>${ridges}
+      <ellipse cx="${k.x + k.w / 2}" cy="${k.y + 3}" rx="${k.w / 2 - 2}" ry="3.5" fill="#333" stroke="#111"/></g>`;
   }
   if (k.side) {
-    return `<g data-key="${k.id}"><rect x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h}" rx="4" fill="#1b1b1b" stroke="#000"/>
+    return `<g data-key="${k.id}"><rect x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h}" rx="5" fill="url(#hd1-knob)" stroke="#000"/>
+      ${k.id === 'PTT' ? Array.from({ length: 6 }, (_, i) => `<line x1="${k.x + 3}" y1="${k.y + 10 + i * 10}" x2="${k.x + k.w - 2}" y2="${k.y + 10 + i * 10}" stroke="#000" stroke-width="1.6"/>`).join('') : ''}
       <text transform="translate(${k.x + k.w + 9} ${k.y + k.h / 2}) rotate(-90)" class="rk-side" text-anchor="middle">${esc(k.label)}</text></g>`;
   }
   const word = k.label.length > 1;
-  const red = k.id === 'EXIT';
-  return `<g data-key="${esc(k.id)}"><rect x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h}" rx="9" fill="#121212" stroke="#3a3a3a" stroke-width="1.5"/>
-    <text x="${word ? k.x + k.w / 2 : k.x + 14}" y="${k.y + 23}" text-anchor="middle" class="${word ? 'rk-blue' : 'rk-digit'}" style="fill:${red ? '#ff4b4b' : '#f2f2f2'}">${esc(k.label)}</text>
-    ${k.sub ? `<text x="${k.x + 33}" y="${k.y + 22}" text-anchor="middle" class="rk-fn" style="fill:#e8e8e8">${esc(k.sub)}</text>` : ''}</g>`;
+  const cy = k.y + k.h / 2;
+  let txt;
+  if (k.id === '▲' || k.id === '▼') {
+    const cx = k.x + k.w / 2;
+    txt = `<path d="${k.id === '▲' ? `M${cx - 8} ${cy + 5} L${cx} ${cy - 5} L${cx + 8} ${cy + 5} Z` : `M${cx - 8} ${cy - 5} L${cx} ${cy + 5} L${cx + 8} ${cy - 5} Z`}" fill="#f2f2f2"/>`;
+  } else if (word) {
+    txt = `<text x="${k.x + k.w / 2}" y="${cy + 4.5}" text-anchor="middle" style="font: 700 12px Arial; fill: ${k.id === 'EXIT' ? '#ff4b4b' : '#f2f2f2'}">${esc(k.label)}</text>`;
+  } else {
+    txt = `<text x="${k.x + 14}" y="${cy + 6}" text-anchor="middle" style="font: 700 17px Arial; fill: #f2f2f2">${esc(k.label)}</text>
+      ${k.sub ? `<text x="${k.x + 34}" y="${cy + 4}" text-anchor="middle" style="font: 700 ${k.sub.length > 3 ? 8 : 9}px Arial; fill: #cfcfcf">${esc(k.sub)}</text>` : ''}`;
+  }
+  return `<g data-key="${esc(k.id)}"><rect x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h}" rx="9" fill="#000"/>
+    <rect x="${k.x + 1}" y="${k.y + .5}" width="${k.w - 2}" height="${k.h - 2}" rx="8.5" fill="url(#hd1-key)" stroke="#4a4a4a" stroke-width=".8"/>
+    <rect x="${k.x + 5}" y="${k.y + 2}" width="${k.w - 10}" height="${k.h / 2 - 4}" rx="6" fill="#fff" opacity=".07"/>${txt}</g>`;
 }
 
 function nested(screen) {
@@ -125,24 +151,37 @@ function nested(screen) {
 }
 
 function figure(screen) {
+  const fente = (y) => `<path d="M76 ${y} h148 l8 10 l-8 10 h-148 l-8 -10 z" fill="#232323" stroke="#3a3a3a" stroke-width="1.2"/>
+    <path d="M82 ${y + 4} h136 l5 6 l-5 6 h-136 l-5 -6 z" fill="#030303"/>`;
+  const stries = (x, y0, y1) => Array.from({ length: Math.floor((y1 - y0) / 7) }, (_, i) =>
+    `<line x1="${x}" y1="${y0 + i * 7}" x2="${x + 7}" y2="${y0 + i * 7}" stroke="#050505" stroke-width="2"/>`).join('');
   return `<svg viewBox="0 0 300 740" xmlns="http://www.w3.org/2000/svg" class="radio-svg" aria-label="Ailunce HD1">
-    <!-- Antenne et boutons du dessus -->
-    <rect x="70" y="0" width="30" height="104" rx="12" fill="#111" stroke="#2c2c2c"/>
-    <rect x="64" y="92" width="42" height="18" rx="4" fill="#1a1a1a"/>
+    ${DEFS}
+    <!-- Antenne et embase -->
+    <path d="M74 0 h20 q4 0 4 4 l2 88 h-32 l2 -88 q0 -4 4 -4 z" fill="url(#hd1-knob)"/>
+    <rect x="62" y="90" width="46" height="14" rx="4" fill="url(#hd1-knob)" stroke="#000"/>
+    <rect x="108" y="94" width="110" height="10" rx="3" fill="#111" stroke="#000"/>
     <!-- Corps -->
-    <rect x="34" y="100" width="232" height="520" rx="22" fill="#1c1c1c" stroke="#090909" stroke-width="2"/>
-    <rect x="44" y="110" width="212" height="48" rx="8" fill="#151515"/>
-    <text x="150" y="143" text-anchor="middle" class="rk-model" style="fill:#f2f2f2;font-size:22px">Ailunce</text>
-    <!-- Haut-parleur : deux fentes -->
-    <rect x="56" y="170" width="188" height="64" rx="12" fill="#171717" stroke="#0a0a0a"/>
-    <rect x="68" y="184" width="164" height="12" rx="6" fill="#050505"/><rect x="68" y="208" width="164" height="12" rx="6" fill="#050505"/>
+    <rect x="34" y="100" width="232" height="520" rx="22" fill="url(#hd1-body)" stroke="#000" stroke-width="2"/>
+    ${stries(36, 160, 390)}${stries(257, 160, 390)}
+    <rect x="44" y="108" width="212" height="500" rx="16" fill="url(#hd1-face)" stroke="#2c2c2c" stroke-width="1.2"/>
+    <!-- Logo -->
+    <text x="150" y="146" text-anchor="middle" style="font: 700 24px Arial, sans-serif; fill: #f6f6f6; letter-spacing: .5px">Ailunce</text>
+    <!-- Haut-parleur -->
+    <rect x="58" y="164" width="184" height="72" rx="12" fill="#101010" stroke="#262626"/>
+    ${fente(174)}${fente(206)}
     <!-- Écran -->
-    <rect x="${LCD.x - 10}" y="${LCD.y - 8}" width="${LCD.w + 20}" height="${LCD.h + 16}" rx="8" fill="#0a0a0a" stroke="#333"/>
+    <rect x="${LCD.x - 12}" y="${LCD.y - 10}" width="${LCD.w + 24}" height="${LCD.h + 24}" rx="9" fill="#060606" stroke="#3a3a3a" stroke-width="1.2"/>
+    <rect x="${LCD.x - 2}" y="${LCD.y - 2}" width="${LCD.w + 4}" height="${LCD.h + 4}" fill="#1a1d24"/>
     <g id="lcd-slot">${nested(screen)}</g>
-    <text x="150" y="${LCD.y + LCD.h + 4}" text-anchor="middle" class="rk-sub" style="fill:#666;font-size:7px">MIC ●</text>
+    <rect x="${LCD.x}" y="${LCD.y}" width="${LCD.w}" height="${LCD.h}" fill="url(#hd1-glass)" pointer-events="none"/>
     <!-- Clavier -->
+    <rect x="45" y="398" width="216" height="182" rx="12" fill="#090909" stroke="#2a2a2a"/>
     ${KEYS.map(keySvg).join('')}
-    <rect x="40" y="590" width="220" height="140" rx="14" fill="#191919" stroke="#090909"/>
+    <!-- Batterie -->
+    <path d="M36 592 h228" stroke="#000" stroke-width="2.5"/><path d="M36 594 h228" stroke="#2e2e2e"/>
+    <rect x="40" y="600" width="220" height="130" rx="14" fill="url(#hd1-body)" stroke="#000"/>
+    <rect x="110" y="700" width="80" height="10" rx="5" fill="#0a0a0a" stroke="#2c2c2c"/>
     <g id="rk-hl"></g>
   </svg>`;
 }

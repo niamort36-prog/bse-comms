@@ -125,26 +125,54 @@ const KEYS = [
 ];
 const LCD = { x: 62, y: 264, w: 176, h: 141 };
 
+const DEFS = `<defs>
+  <linearGradient id="ar-body" x1="0" x2="1"><stop offset="0" stop-color="#46553a"/><stop offset=".07" stop-color="#6f8059"/>
+    <stop offset=".25" stop-color="#66764f"/><stop offset=".75" stop-color="#63734d"/><stop offset=".93" stop-color="#6c7c55"/><stop offset="1" stop-color="#42502f"/></linearGradient>
+  <linearGradient id="ar-batt" x1="0" x2="1"><stop offset="0" stop-color="#4a5936"/><stop offset=".08" stop-color="#6c7c55"/>
+    <stop offset=".5" stop-color="#63734d"/><stop offset=".92" stop-color="#687851"/><stop offset="1" stop-color="#465532"/></linearGradient>
+  <linearGradient id="ar-key" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3a4c"/><stop offset=".55" stop-color="#18222f"/><stop offset="1" stop-color="#0d141c"/></linearGradient>
+  <linearGradient id="ar-knob" x1="0" x2="1"><stop offset="0" stop-color="#47563a"/><stop offset=".4" stop-color="#7d8f66"/><stop offset="1" stop-color="#47563a"/></linearGradient>
+  <linearGradient id="ar-ant" x1="0" x2="1"><stop offset="0" stop-color="#050505"/><stop offset=".45" stop-color="#2e2e2e"/><stop offset="1" stop-color="#050505"/></linearGradient>
+  <linearGradient id="ar-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".4" stop-color="#fff" stop-opacity=".02"/><stop offset=".41" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <filter id="ar-glow" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="1.6"/></filter>
+</defs>`;
+
 function keySvg(key) {
   if (key.knob) {
-    const ridges = Array.from({ length: 7 }, (_, i) =>
-      `<line x1="${key.x + 6 + i * 7.3}" y1="${key.y + 4}" x2="${key.x + 6 + i * 7.3}" y2="${key.y + 36}" stroke="#40502f" stroke-width="2.4"/>`).join('');
-    return `<g data-key="VOL"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h - 12}" rx="10" fill="#6b7a55" stroke="#4d5a3d"/>${ridges}
-      <rect x="${key.x + 8}" y="${key.y + key.h - 14}" width="${key.w - 16}" height="16" fill="#55633f"/>
+    // Bouton volume olive moleté
+    const ridges = Array.from({ length: 11 }, (_, i) =>
+      `<rect x="${key.x + 3 + i * 4.8}" y="${key.y + 6}" width="2.4" height="${key.h - 22}" fill="#33402a" opacity=".85"/>`).join('');
+    return `<g data-key="VOL"><rect x="${key.x + 8}" y="${key.y + key.h - 16}" width="${key.w - 16}" height="16" fill="#4d5b3b" stroke="#36422a"/>
+      <rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h - 12}" rx="10" fill="url(#ar-knob)" stroke="#36422a"/>${ridges}
+      <ellipse cx="${key.x + key.w / 2}" cy="${key.y + 4}" rx="${key.w / 2 - 4}" ry="3.5" fill="#7d8f66"/>
       <text x="${key.x + key.w / 2}" y="${key.y - 2}" text-anchor="middle" class="rk-sub">VOL</text></g>`;
   }
   if (key.top) {
-    return `<g data-key="TK"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="3" fill="#ff8f1f" stroke="#c46a10"/>
+    return `<g data-key="TK"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="3" fill="#ff8f1f" stroke="#a5560c"/>
+      <rect x="${key.x + 2}" y="${key.y + 1.5}" width="${key.w - 4}" height="3" rx="1.5" fill="#ffc07a"/>
       <text x="${key.x + key.w / 2}" y="${key.y - 3}" text-anchor="middle" class="rk-sub">TK</text></g>`;
   }
   if (key.side) {
-    return `<g data-key="${esc(key.id)}"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="4" fill="#5d6b49" stroke="#3f4a31"/>
+    return `<g data-key="${esc(key.id)}"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="4" fill="url(#ar-knob)" stroke="#36422a"/>
+      ${key.id === 'PTT' ? Array.from({ length: 8 }, (_, i) => `<line x1="${key.x + 2}" y1="${key.y + 12 + i * 10}" x2="${key.x + key.w - 2}" y2="${key.y + 12 + i * 10}" stroke="#36422a" stroke-width="1.4"/>`).join('') : ''}
       <text transform="translate(${key.x + key.w + 9} ${key.y + key.h / 2}) rotate(-90)" class="rk-side" text-anchor="middle">${esc(key.label)}</text></g>`;
   }
+  // Touche rétroéclairée : liseré bleu clair lumineux (comme sur la photo)
   const word = key.label.length > 1;
+  const cx = key.x + key.w / 2;
+  const cy = key.y + key.h / 2;
   const sub = key.sub ? `<text x="${key.x + 34}" y="${key.y + 24}" text-anchor="middle" class="rk-fn" style="fill:#cfe9ff">${esc(key.sub)}</text>` : '';
-  return `<g data-key="${esc(key.id)}"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="12" fill="#1d2a3a" stroke="#8fd3ff" stroke-width="2.2"/>
-    <text x="${word ? key.x + key.w / 2 : key.x + 15}" y="${key.y + (word ? 22 : 24)}" text-anchor="middle" class="${word ? 'rk-label' : 'rk-digit'}" style="fill:#e8f6ff">${esc(key.label)}</text>${word ? '' : sub}</g>`;
+  let label;
+  if (key.id === '▲' || key.id === '▼') {
+    label = `<path d="${key.id === '▲' ? `M${cx - 9} ${cy + 4} Q${cx} ${cy - 8} ${cx + 9} ${cy + 4}` : `M${cx - 9} ${cy - 4} Q${cx} ${cy + 8} ${cx + 9} ${cy - 4}`}" fill="none" stroke="#e8f6ff" stroke-width="2.4" stroke-linecap="round"/>`;
+  } else {
+    label = `<text x="${word ? cx : key.x + 15}" y="${key.y + (word ? 22 : 24)}" text-anchor="middle" class="${word ? 'rk-label' : 'rk-digit'}" style="fill:#e8f6ff">${esc(key.label)}</text>${word ? '' : sub}`;
+  }
+  return `<g data-key="${esc(key.id)}">
+    <rect x="${key.x - 1}" y="${key.y - 1}" width="${key.w + 2}" height="${key.h + 2}" rx="13" fill="none" stroke="#8fd3ff" stroke-width="3" opacity=".55" filter="url(#ar-glow)"/>
+    <rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="12" fill="url(#ar-key)" stroke="#a6dcff" stroke-width="1.8"/>
+    <rect x="${key.x + 6}" y="${key.y + 3}" width="${key.w - 12}" height="${key.h / 2 - 5}" rx="6" fill="#fff" opacity=".07"/>
+    ${label}</g>`;
 }
 
 function nested(screen) {
@@ -152,22 +180,35 @@ function nested(screen) {
 }
 
 function figure(screen) {
-  // Grille du haut-parleur : fentes arrondies
+  // Grille du haut-parleur : fentes arrondies en creux, en losange (comme sur la photo)
   let grille = '';
   [[96, 3], [114, 4], [132, 5], [150, 5], [168, 5], [186, 5], [204, 4], [222, 3]].forEach(([y, n], r) => {
-    for (let i = 0; i < n; i++) grille += `<rect x="${150 - (n * 34) / 2 + i * 34 + 4}" y="${y + r}" width="26" height="9" rx="4.5" fill="#4a5739"/>`;
+    for (let i = 0; i < n; i++) {
+      const x = 150 - (n * 34) / 2 + i * 34 + 4;
+      grille += `<rect x="${x}" y="${y + r}" width="26" height="9" rx="4.5" fill="#3c4930" stroke="#33402a" stroke-width=".8"/>
+        <path d="M${x + 4} ${y + r + 8.4} h18" stroke="#7d8f66" stroke-width=".8"/>`;
+    }
   });
+  const laterales = [[44, 196], [244, 196], [44, 212], [244, 212]].map(([x, y]) =>
+    `<rect x="${x}" y="${y}" width="14" height="7" rx="3.5" fill="#3c4930"/>`).join('');
   return `<svg viewBox="0 0 300 880" xmlns="http://www.w3.org/2000/svg" class="radio-svg" aria-label="Baofeng AR-152">
+    ${DEFS}
     <!-- Antenne (à droite) -->
-    <rect x="214" y="0" width="30" height="70" rx="8" fill="#151515"/>
+    <path d="M216 0 h26 l4 66 h-34 z" fill="url(#ar-ant)"/>
+    <rect x="206" y="52" width="48" height="14" rx="4" fill="#1a1a1a" stroke="#000"/>
     <!-- Corps vert olive -->
-    <rect x="24" y="58" width="252" height="580" rx="30" fill="#66764f" stroke="#4b5839" stroke-width="2"/>
-    <rect x="30" y="632" width="240" height="242" rx="22" fill="#61714b" stroke="#4b5839" stroke-width="2"/>
-    ${grille}
+    <rect x="24" y="58" width="252" height="580" rx="30" fill="url(#ar-body)" stroke="#3f4a31" stroke-width="2"/>
+    <path d="M40 64 h220" stroke="#879872" stroke-width="1.4" opacity=".7"/>
+    ${grille}${laterales}
     <!-- Écran -->
-    <rect x="${LCD.x - 8}" y="${LCD.y - 8}" width="${LCD.w + 16}" height="${LCD.h + 16}" rx="10" fill="#0b0b0b" stroke="#3d4a2e" stroke-width="2"/>
+    <rect x="${LCD.x - 12}" y="${LCD.y - 12}" width="${LCD.w + 24}" height="${LCD.h + 24}" rx="12" fill="#0b0b0b" stroke="#33402a" stroke-width="2"/>
     <g id="lcd-slot">${nested(screen)}</g>
+    <rect x="${LCD.x}" y="${LCD.y}" width="${LCD.w}" height="${LCD.h}" fill="url(#ar-glass)" pointer-events="none"/>
     ${KEYS.map(keySvg).join('')}
+    <!-- Batterie -->
+    <path d="M28 634 h244" stroke="#33402a" stroke-width="3"/>
+    <rect x="30" y="638" width="240" height="236" rx="22" fill="url(#ar-batt)" stroke="#3f4a31" stroke-width="2"/>
+    <path d="M44 652 h212" stroke="#879872" stroke-width="1.2" opacity=".6"/>
     <g id="rk-hl"></g>
   </svg>`;
 }

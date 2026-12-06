@@ -131,32 +131,54 @@ const KEYS = [
   { id: 'VOL', label: 'VOL', x: 196, y: 4, w: 46, h: 40, knob: true },
 ];
 
+const DEFS = `<defs>
+  <linearGradient id="u25-body" x1="0" x2="1"><stop offset="0" stop-color="#060606"/><stop offset=".07" stop-color="#2a2a2a"/>
+    <stop offset=".2" stop-color="#171717"/><stop offset=".8" stop-color="#171717"/><stop offset=".93" stop-color="#2a2a2a"/><stop offset="1" stop-color="#060606"/></linearGradient>
+  <linearGradient id="u25-metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2f2f2"/><stop offset=".35" stop-color="#a9a9a9"/>
+    <stop offset=".6" stop-color="#e4e4e4"/><stop offset="1" stop-color="#8c8c8c"/></linearGradient>
+  <linearGradient id="u25-bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4a4a"/><stop offset=".3" stop-color="#1c1c1c"/><stop offset="1" stop-color="#050505"/></linearGradient>
+  <linearGradient id="u25-key" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a3a"/><stop offset=".55" stop-color="#1c1c1c"/><stop offset="1" stop-color="#0c0c0c"/></linearGradient>
+  <linearGradient id="u25-knob" x1="0" x2="1"><stop offset="0" stop-color="#8a8a8a"/><stop offset=".4" stop-color="#f0f0f0"/><stop offset="1" stop-color="#7a7a7a"/></linearGradient>
+  <linearGradient id="u25-dark" x1="0" x2="1"><stop offset="0" stop-color="#050505"/><stop offset=".45" stop-color="#333"/><stop offset="1" stop-color="#050505"/></linearGradient>
+  <linearGradient id="u25-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".4" stop-color="#fff" stop-opacity=".02"/><stop offset=".41" stop-color="#fff" stop-opacity="0"/></linearGradient>
+</defs>`;
+
 function keySvg(key) {
   if (key.knob) {
-    const ridges = Array.from({ length: 6 }, (_, i) =>
-      `<line x1="${key.x + 6 + i * 7}" y1="${key.y + 4}" x2="${key.x + 6 + i * 7}" y2="${key.y + 26}" stroke="#777" stroke-width="2"/>`).join('');
-    return `<g data-key="VOL"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="30" rx="6" fill="#bdbdbd" stroke="#888"/>${ridges}
-      <rect x="${key.x + 8}" y="${key.y + 28}" width="${key.w - 16}" height="12" fill="#2a2a2a"/>
+    // Bouton volume métal moleté
+    const ridges = Array.from({ length: 11 }, (_, i) =>
+      `<line x1="${key.x + 3 + i * 4}" y1="${key.y + 3}" x2="${key.x + 3 + i * 4}" y2="${key.y + 27}" stroke="#666" stroke-width="1.4"/>`).join('');
+    return `<g data-key="VOL"><rect x="${key.x + 8}" y="${key.y + 26}" width="${key.w - 16}" height="14" fill="url(#u25-dark)" stroke="#000"/>
+      <rect x="${key.x}" y="${key.y}" width="${key.w}" height="30" rx="5" fill="url(#u25-knob)" stroke="#666"/>${ridges}
+      <ellipse cx="${key.x + key.w / 2}" cy="${key.y + 2}" rx="${key.w / 2 - 2}" ry="2.5" fill="#f6f6f6" stroke="#999" stroke-width=".6"/>
       <text x="${key.x + key.w / 2}" y="${key.y + key.h + 10}" text-anchor="middle" class="rk-sub">VOL</text></g>`;
   }
   if (key.side) {
+    const orange = key.color === 'orange';
     return `<g data-key="${esc(key.id)}"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="4"
-      fill="${key.color === 'orange' ? '#e8761e' : '#1e1e1e'}" stroke="#3c3c3c"/>
+      fill="${orange ? '#ee7a22' : 'url(#u25-dark)'}" stroke="${orange ? '#9a4510' : '#000'}"/>
+      ${key.id === 'PTT' ? Array.from({ length: 6 }, (_, i) => `<line x1="${key.x + 2}" y1="${key.y + 12 + i * 10}" x2="${key.x + key.w - 2}" y2="${key.y + 12 + i * 10}" stroke="#000" stroke-width="1.4"/>`).join('') : ''}
       <text transform="translate(${key.x - 4} ${key.y + key.h / 2}) rotate(-90)" class="rk-side" text-anchor="middle">${esc(key.label)}</text></g>`;
   }
-  const fill = key.color === 'rouge' ? '#c62828' : '#161616';
-  const stroke = key.color === 'rouge' ? '#ff6b6b' : key.color === 'vert' ? '#4caf50' : '#4a4a4a';
-  const body = `<rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="7" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>`;
+  const ring = key.color === 'rouge' ? '#e53935' : key.color === 'vert' ? '#43a047' : '#4a4a4a';
+  const body = `<rect x="${key.x - 2}" y="${key.y - 1.5}" width="${key.w + 4}" height="${key.h + 4}" rx="9" fill="#050505"/>
+    <rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="7" fill="url(#u25-key)" stroke="${ring}" stroke-width="${key.color ? 1.8 : .8}"/>
+    <rect x="${key.x + 4}" y="${key.y + 2}" width="${key.w - 8}" height="${key.h / 2 - 3}" rx="5" fill="#fff" opacity=".07"/>`;
+  if (key.label === '▲' || key.label === '▼') {
+    const cx = key.x + key.w / 2;
+    const cy = key.y + key.h / 2;
+    return `<g data-key="${esc(key.id)}">${body}<path d="${key.label === '▲' ? `M${cx - 7} ${cy + 4} L${cx} ${cy - 5} L${cx + 7} ${cy + 4} Z` : `M${cx - 7} ${cy - 4} L${cx} ${cy + 5} L${cx + 7} ${cy - 4} Z`}" fill="#f2f2f2"/></g>`;
+  }
   if (key.sub && key.y > 430) {
     // Chiffre à gauche, fonction en petit à droite (comme sur l'appareil)
     return `<g data-key="${esc(key.id)}">${body}
-      <text x="${key.x + 13}" y="${key.y + 24}" text-anchor="middle" class="rk-digit">${esc(key.label)}</text>
+      <text x="${key.x + 13}" y="${key.y + 24}" text-anchor="middle" class="rk-digit" style="font-style:italic">${esc(key.label)}</text>
       <text x="${key.x + 33}" y="${key.y + 21}" text-anchor="middle" class="rk-fn">${esc(key.sub)}</text></g>`;
   }
-  const color = key.color === 'vert' ? 'fill:#7ddc7f' : '';
+  const color = key.color === 'vert' ? 'fill:#7ddc7f' : key.color === 'rouge' ? 'fill:#ff6b6b' : '';
   return `<g data-key="${esc(key.id)}">${body}
     <text x="${key.x + key.w / 2}" y="${key.y + (key.sub ? 15 : 20)}" text-anchor="middle" class="rk-label" style="${color}">${esc(key.label)}</text>
-    ${key.sub ? `<text x="${key.x + key.w / 2}" y="${key.y + 26}" text-anchor="middle" class="rk-fn">${esc(key.sub)}</text>` : ''}</g>`;
+    ${key.sub ? `<text x="${key.x + key.w / 2}" y="${key.y + 26}" text-anchor="middle" class="rk-fn" style="${color}">${esc(key.sub)}</text>` : ''}</g>`;
 }
 
 function nested(screen) {
@@ -164,28 +186,34 @@ function nested(screen) {
 }
 
 function figure(screen) {
-  // Grille du haut-parleur : cadre métal à vis, 3 lames noires
-  const screws = [[70, 82], [230, 82], [70, 218], [230, 218]].map(([x, y]) =>
-    `<circle cx="${x}" cy="${y}" r="4" fill="#9e9e9e" stroke="#555"/><path d="M${x - 2.5} ${y} h5" stroke="#555" stroke-width="1"/>`).join('');
-  const blades = [104, 136, 168].map((y) => `<rect x="86" y="${y}" width="128" height="22" rx="6" fill="#111" stroke="#333"/>`).join('');
+  // Grille du haut-parleur : cadre métal aux angles coupés, vis cruciformes, 3 lames noires bombées
+  const screws = [[70, 84], [230, 84], [70, 216], [230, 216]].map(([x, y]) =>
+    `<circle cx="${x}" cy="${y}" r="4.5" fill="url(#u25-metal)" stroke="#555"/><path d="M${x - 2.6} ${y} h5.2 M${x} ${y - 2.6} v5.2" stroke="#444" stroke-width="1.1"/>`).join('');
+  const blades = [102, 136, 170].map((y) => `<rect x="84" y="${y}" width="132" height="24" rx="8" fill="url(#u25-bar)" stroke="#000"/>
+    <rect x="90" y="${y + 3}" width="120" height="4" rx="2" fill="#777" opacity=".5"/>`).join('');
   return `<svg viewBox="0 0 300 600" xmlns="http://www.w3.org/2000/svg" class="radio-svg" aria-label="Baofeng UV-25">
+    ${DEFS}
     <!-- Antenne (à gauche) -->
-    <rect x="58" y="0" width="34" height="56" rx="8" fill="#151515"/>
-    ${Array.from({ length: 4 }, (_, i) => `<rect x="55" y="${4 + i * 9}" width="40" height="5" rx="2" fill="#222"/>`).join('')}
+    <path d="M62 0 h26 v50 h-26 z" fill="url(#u25-dark)"/>
+    ${Array.from({ length: 5 }, (_, i) => `<rect x="58" y="${3 + i * 8}" width="34" height="4" rx="2" fill="#2a2a2a" stroke="#000" stroke-width=".5"/>`).join('')}
+    <rect x="54" y="40" width="42" height="12" rx="3" fill="url(#u25-dark)" stroke="#000"/>
     <!-- Corps -->
-    <rect x="30" y="44" width="240" height="550" rx="24" fill="#1a1a1a" stroke="#333" stroke-width="2"/>
-    <rect x="270" y="110" width="8" height="40" rx="3" fill="#111" stroke="#333"/>
-    <text x="150" y="66" text-anchor="middle" class="rk-brand" style="font-style:italic">BAOFENG</text>
+    <path d="M54 44 h192 q24 0 24 24 v480 q0 46 -46 46 h-148 q-46 0 -46 -46 v-480 q0 -24 24 -24 z" fill="url(#u25-body)" stroke="#000" stroke-width="2"/>
+    <rect x="270" y="104" width="9" height="46" rx="3" fill="url(#u25-dark)" stroke="#000"/>
+    <text x="150" y="64" text-anchor="middle" class="rk-brand" style="font-style:italic;fill:#f2f2f2">BAOFENG</text>
     <!-- Grille métal -->
-    <rect x="58" y="72" width="184" height="158" rx="14" fill="#c9c9c9" stroke="#8a8a8a" stroke-width="2"/>
-    <rect x="76" y="92" width="148" height="118" rx="10" fill="#2a2a2a" stroke="#777"/>
+    <path d="M72 72 h156 l14 14 v130 l-14 14 h-156 l-14 -14 v-130 z" fill="url(#u25-metal)" stroke="#777" stroke-width="1.5"/>
+    <path d="M86 90 h128 l8 8 v104 l-8 8 h-128 l-8 -8 v-104 z" fill="#1a1a1a" stroke="#555"/>
     ${blades}${screws}
     <!-- Écran couleur -->
-    <rect x="${LCD.x - 8}" y="${LCD.y - 8}" width="${LCD.w + 16}" height="${LCD.h + 16}" rx="8" fill="#0b0b0b" stroke="#3a3a3a" stroke-width="2"/>
+    <rect x="${LCD.x - 12}" y="${LCD.y - 12}" width="${LCD.w + 24}" height="${LCD.h + 24}" rx="10" fill="#070707" stroke="#333" stroke-width="1.5"/>
     <g id="lcd-slot">${nested(screen)}</g>
+    <rect x="${LCD.x}" y="${LCD.y}" width="${LCD.w}" height="${LCD.h}" fill="url(#u25-glass)" pointer-events="none"/>
+    <!-- Plaque du clavier -->
+    <rect x="42" y="384" width="216" height="186" rx="14" fill="#0e0e0e" stroke="#262626"/>
     ${KEYS.map(keySvg).join('')}
-    <rect x="112" y="566" width="76" height="16" rx="8" fill="#101010" stroke="#3a3a3a"/>
-    <text x="150" y="578.5" text-anchor="middle" class="rk-model">UV-25</text>
+    <rect x="112" y="574" width="76" height="14" rx="7" fill="#101010" stroke="#3a3a3a"/>
+    <text x="150" y="585" text-anchor="middle" class="rk-model">UV-25</text>
     <g id="rk-hl"></g>
   </svg>`;
 }

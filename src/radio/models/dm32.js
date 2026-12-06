@@ -55,48 +55,75 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const lockIcon = (x, y) => `<g fill="#3fbf6a"><rect x="${x - 4}" y="${y - 1}" width="8" height="7" rx="1"/>
   <path d="M${x - 2.5} ${y - 1} v-2.5 a2.5 2.5 0 0 1 5 0 V${y - 1}" stroke="#3fbf6a" stroke-width="1.6" fill="none"/></g>`;
 
+const DEFS = `<defs>
+  <linearGradient id="dm-green" x1="0" x2="1"><stop offset="0" stop-color="#2c4430"/><stop offset=".25" stop-color="#4f7356"/><stop offset=".5" stop-color="#3d5c44"/>
+    <stop offset=".75" stop-color="#4f7356"/><stop offset="1" stop-color="#2c4430"/></linearGradient>
+  <linearGradient id="dm-body" x1="0" x2="1"><stop offset="0" stop-color="#070707"/><stop offset=".06" stop-color="#262626"/>
+    <stop offset=".18" stop-color="#151515"/><stop offset=".82" stop-color="#151515"/><stop offset=".94" stop-color="#262626"/><stop offset="1" stop-color="#070707"/></linearGradient>
+  <linearGradient id="dm-key" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4a4a"/><stop offset=".5" stop-color="#303030"/><stop offset="1" stop-color="#1c1c1c"/></linearGradient>
+  <linearGradient id="dm-knob" x1="0" x2="1"><stop offset="0" stop-color="#050505"/><stop offset=".4" stop-color="#3a3a3a"/><stop offset="1" stop-color="#050505"/></linearGradient>
+  <linearGradient id="dm-plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0f0f0"/><stop offset=".5" stop-color="#9a9a9a"/><stop offset="1" stop-color="#dcdcdc"/></linearGradient>
+  <linearGradient id="dm-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset=".4" stop-color="#fff" stop-opacity=".02"/><stop offset=".41" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="dm-copper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e7ad7c"/><stop offset="1" stop-color="#b9764a"/></linearGradient>
+</defs>`;
+
 function keySvg(k) {
   if (k.knob === 'tall') {
-    // Sélecteur de canal : cylindre haut et cranté
-    const ridges = Array.from({ length: 6 }, (_, i) =>
-      `<line x1="${k.x + 8 + i * 6}" y1="${k.y + 20}" x2="${k.x + 8 + i * 6}" y2="${k.y + 92}" stroke="#2c2c2c" stroke-width="2"/>`).join('');
+    // Sélecteur de canal : cylindre haut, cranté, plus fin vers le haut
+    const ridges = Array.from({ length: 7 }, (_, i) =>
+      `<rect x="${k.x + 10 + i * 4}" y="${k.y + 10}" width="2" height="${k.h - 52}" fill="#000" opacity=".8"/>`).join('');
     return `<g data-key="${esc(k.id)}">
-      <path d="M${k.x + 12} ${k.y} h${k.w - 24} l4 18 v76 h-${k.w - 16} v-76 z" fill="#1b1b1b" stroke="#333"/>${ridges}
-      <rect x="${k.x}" y="${k.y + 92}" width="${k.w}" height="${k.h - 92}" rx="4" fill="#111" stroke="#2a2a2a"/>
-      <text x="${k.x + k.w / 2}" y="${k.y + 12}" text-anchor="middle" class="rk-sub">CH</text></g>`;
+      <path d="M${k.x + 12} ${k.y + 4} q${(k.w - 24) / 2} -6 ${k.w - 24} 0 l4 ${k.h - 52} h-${k.w - 16} z" fill="url(#dm-knob)" stroke="#000"/>${ridges}
+      <rect x="${k.x + 4}" y="${k.y + k.h - 48}" width="${k.w - 8}" height="20" rx="3" fill="url(#dm-knob)" stroke="#000"/>
+      ${Array.from({ length: 10 }, (_, i) => `<line x1="${k.x + 7 + i * 3.6}" y1="${k.y + k.h - 46}" x2="${k.x + 7 + i * 3.6}" y2="${k.y + k.h - 30}" stroke="#000"/>`).join('')}
+      <rect x="${k.x}" y="${k.y + k.h - 28}" width="${k.w}" height="28" rx="4" fill="#0e0e0e" stroke="#2a2a2a"/>
+      <text x="${k.x + k.w / 2}" y="${k.y - 2}" text-anchor="middle" class="rk-sub">CH</text></g>`;
   }
   if (k.knob === 'big') {
-    const ridges = Array.from({ length: 8 }, (_, i) =>
-      `<line x1="${k.x + 8 + i * 7}" y1="${k.y + 4}" x2="${k.x + 8 + i * 7}" y2="${k.y + 44}" stroke="#2c2c2c" stroke-width="2.4"/>`).join('');
+    // Bouton volume : gros cylindre moleté
+    const ridges = Array.from({ length: 12 }, (_, i) =>
+      `<rect x="${k.x + 4 + i * 5}" y="${k.y + 6}" width="2.4" height="${k.h - 30}" fill="#000" opacity=".75"/>`).join('');
     return `<g data-key="${esc(k.id)}">
-      <rect x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h - 18}" rx="12" fill="#1b1b1b" stroke="#333"/>${ridges}
-      <rect x="${k.x + 6}" y="${k.y + k.h - 20}" width="${k.w - 12}" height="20" fill="#111"/>
+      <rect x="${k.x + 6}" y="${k.y + k.h - 22}" width="${k.w - 12}" height="22" fill="#0e0e0e" stroke="#2a2a2a"/>
+      <rect x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h - 20}" rx="10" fill="url(#dm-knob)" stroke="#000"/>${ridges}
+      <ellipse cx="${k.x + k.w / 2}" cy="${k.y + 4}" rx="${k.w / 2 - 4}" ry="4" fill="#2c2c2c"/>
       <text x="${k.x + k.w / 2}" y="${k.y - 4}" text-anchor="middle" class="rk-sub">VOL</text></g>`;
   }
   if (k.side) {
-    return `<g data-key="${esc(k.id)}"><rect x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h}" rx="5" fill="#1c1c1c" stroke="#555"/>
+    return `<g data-key="${esc(k.id)}"><rect x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h}" rx="5" fill="url(#dm-knob)" stroke="#000"/>
+      ${k.id === 'PTT' ? Array.from({ length: 8 }, (_, i) => `<line x1="${k.x + 2}" y1="${k.y + 12 + i * 10}" x2="${k.x + k.w - 2}" y2="${k.y + 12 + i * 10}" stroke="#000" stroke-width="1.4"/>`).join('') : ''}
       <text transform="translate(${k.x + k.w + 9} ${k.y + k.h / 2}) rotate(-90)" class="rk-side" text-anchor="middle">${esc(k.label)}</text></g>`;
   }
   if (k.rocker) {
-    // Zone de la grande bascule (dessinée une seule fois dans figure) : simple étiquette
+    // Zone de la grande bascule (dessinée une seule fois dans figure)
     const big = k.id === 'P1' || k.id === 'P2';
+    if (big) {
+      return `<g data-key="${esc(k.id)}"><rect x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h}" fill="transparent"/>
+        <text x="${k.x + k.w / 2}" y="${k.y + k.h / 2 + 6}" text-anchor="middle" class="rk-p">${esc(k.label)}</text></g>`;
+    }
+    const cx = k.x + k.w / 2;
+    const cy = k.y + k.h / 2;
     return `<g data-key="${esc(k.id)}"><rect x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h}" fill="transparent"/>
-      <text x="${k.x + k.w / 2}" y="${k.y + k.h / 2 + (big ? 6 : 5)}" text-anchor="middle" class="${big ? 'rk-p' : 'rk-arrow'}">${esc(k.label)}</text></g>`;
+      <path d="${k.id === '▲' ? `M${cx - 8} ${cy + 4} L${cx} ${cy - 4} L${cx + 8} ${cy + 4} Z` : `M${cx - 8} ${cy - 4} L${cx} ${cy + 4} L${cx + 8} ${cy - 4} Z`}" fill="#f4f4f4"/></g>`;
   }
   if (k.color === 'nav') {
     const icon = k.id === 'MENU'
-      ? `<g fill="#eee"><rect x="${k.x + 12}" y="${k.y + 24}" width="3" height="3"/><rect x="${k.x + 17}" y="${k.y + 24}" width="12" height="3"/>
-         <rect x="${k.x + 12}" y="${k.y + 31}" width="3" height="3"/><rect x="${k.x + 17}" y="${k.y + 31}" width="12" height="3"/>
-         <rect x="${k.x + 12}" y="${k.y + 38}" width="3" height="3"/><rect x="${k.x + 17}" y="${k.y + 38}" width="12" height="3"/></g>
+      ? `<g fill="#f2f2f2"><rect x="${k.x + 11}" y="${k.y + 24}" width="4" height="4" rx="1"/><rect x="${k.x + 17}" y="${k.y + 24}" width="13" height="4" rx="1"/>
+         <rect x="${k.x + 11}" y="${k.y + 31}" width="4" height="4" rx="1"/><rect x="${k.x + 17}" y="${k.y + 31}" width="13" height="4" rx="1"/>
+         <rect x="${k.x + 11}" y="${k.y + 38}" width="4" height="4" rx="1"/><rect x="${k.x + 17}" y="${k.y + 38}" width="13" height="4" rx="1"/></g>
          <text x="${k.x + k.w / 2}" y="${k.y + 60}" text-anchor="middle" class="rk-fn" style="fill:#ddd">OK</text>`
-      : `<path d="M${k.x + 20} ${k.y + 22} l10 9 h-3 v9 h-14 v-9 h-3 z" fill="#3fbf6a"/>
+      : `<path d="M${k.x + 20} ${k.y + 20} l11 10 h-3.5 v10 h-15 v-10 h-3.5 z" fill="#3fbf6a"/>
          <text x="${k.x + k.w / 2}" y="${k.y + 62}" text-anchor="middle" class="rk-label" style="fill:#3fbf6a">↩</text>`;
-    return `<g data-key="${esc(k.id)}"><rect x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h}" rx="9" fill="#262626" stroke="#4a4a4a" stroke-width="1.3"/>${icon}</g>`;
+    return `<g data-key="${esc(k.id)}"><rect x="${k.x - 1.5}" y="${k.y - 1}" width="${k.w + 3}" height="${k.h + 3}" rx="10" fill="#050505"/>
+      <rect x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h}" rx="9" fill="url(#dm-key)" stroke="#5a5a5a" stroke-width=".8"/>
+      <rect x="${k.x + 4}" y="${k.y + 3}" width="${k.w - 8}" height="${k.h / 2 - 6}" rx="6" fill="#fff" opacity=".06"/>${icon}</g>`;
   }
-  // Touche du clavier : chiffre blanc, lettres / fonction en vert
+  // Touche du clavier : galet gris, chiffre blanc, lettres / fonction en vert
   const sub = k.sub === 'LOCK' ? lockIcon(k.x + 38, k.y + 15)
     : `<text x="${k.x + 37}" y="${k.y + 20}" text-anchor="middle" class="rk-fn" style="fill:#3fbf6a">${esc(k.sub)}</text>`;
-  return `<g data-key="${esc(k.id)}"><rect x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h}" rx="14" fill="#262626" stroke="#474747" stroke-width="1.2"/>
+  return `<g data-key="${esc(k.id)}"><rect x="${k.x - 1.5}" y="${k.y - 1}" width="${k.w + 3}" height="${k.h + 3}" rx="15" fill="#050505"/>
+    <rect x="${k.x}" y="${k.y}" width="${k.w}" height="${k.h}" rx="14" fill="url(#dm-key)" stroke="#5a5a5a" stroke-width=".8"/>
+    <rect x="${k.x + 6}" y="${k.y + 2}" width="${k.w - 12}" height="${k.h / 2 - 3}" rx="7" fill="#fff" opacity=".06"/>
     <text x="${k.x + 16}" y="${k.y + 21}" text-anchor="middle" class="rk-digit">${esc(k.label)}</text>${sub}</g>`;
 }
 
@@ -108,24 +135,34 @@ function nested(screen) {
 /** Dessin complet de la DM-32 (d'après une photo de face). */
 function figure(screen) {
   return `<svg viewBox="0 0 300 830" xmlns="http://www.w3.org/2000/svg" class="radio-svg" aria-label="Baofeng DM-32">
+    ${DEFS}
     <!-- Antenne (à gauche) -->
-    <rect x="24" y="0" width="56" height="150" rx="10" fill="#141414"/>
-    <!-- Corps : flancs verts et façade noire -->
-    <rect x="8" y="136" width="284" height="690" rx="30" fill="#3d5a43" stroke="#2c4231" stroke-width="2"/>
-    <path d="M36 136 h228 a18 18 0 0 1 18 18 v600 a18 18 0 0 1 -18 18 h-228 a18 18 0 0 1 -18 -18 v-600 a18 18 0 0 1 18 -18 z" fill="#151515" stroke="#2b2b2b" stroke-width="2"/>
-    <!-- Plaque BAOFENG -->
-    <rect x="82" y="152" width="138" height="22" rx="11" fill="#2a2a2a" stroke="#8c8c8c" stroke-width="1.5"/>
-    <text x="151" y="168" text-anchor="middle" class="rk-brand" style="fill:#e6e6e6;font-style:italic">BAOFENG</text>
+    <rect x="26" y="0" width="50" height="150" rx="8" fill="url(#dm-knob)"/>
+    <!-- Flancs verts (caoutchouc) -->
+    <path d="M24 150 h252 q16 0 16 22 v560 q0 22 -16 22 h-252 q-16 0 -16 -22 v-560 q0 -22 16 -22 z" fill="url(#dm-green)" stroke="#1f3224" stroke-width="2"/>
+    <!-- Façade noire granitée, épaulement en haut -->
+    <path d="M40 136 h220 q20 0 20 20 v596 q0 20 -20 20 h-220 q-20 0 -20 -20 v-596 q0 -20 20 -20 z" fill="url(#dm-body)" stroke="#000" stroke-width="2"/>
+    <path d="M44 142 h212" stroke="#3a3a3a" stroke-width="1.4"/>
+    <!-- Plaque BAOFENG chromée -->
+    <rect x="80" y="150" width="142" height="26" rx="13" fill="#0a0a0a" stroke="#555"/>
+    <rect x="84" y="153" width="134" height="20" rx="10" fill="url(#dm-plate)"/>
+    <text x="151" y="168" text-anchor="middle" class="rk-brand" style="fill:#151515;font-style:italic">BAOFENG</text>
     <!-- Cadre de l'écran -->
-    <rect x="${LCD.x - 8}" y="${LCD.y - 8}" width="${LCD.w + 16}" height="${LCD.h + 16}" rx="14" fill="#0a0a0a" stroke="#2c2c2c" stroke-width="2"/>
+    <rect x="${LCD.x - 12}" y="${LCD.y - 12}" width="${LCD.w + 24}" height="${LCD.h + 24}" rx="18" fill="#050505" stroke="#333" stroke-width="1.5"/>
     <g id="lcd-slot">${nested(screen)}</g>
-    <!-- Grande bascule P1 / ▲ ▼ / P2 -->
-    <rect x="106" y="423" width="88" height="78" rx="10" fill="#2b2b2b" stroke="#4a4a4a" stroke-width="1.3"/>
+    <rect x="${LCD.x}" y="${LCD.y}" width="${LCD.w}" height="${LCD.h}" fill="url(#dm-glass)" pointer-events="none"/>
+    <!-- Grande bascule P1 / ▲ ▼ / P2 : 4 facettes -->
+    <rect x="104" y="421" width="92" height="82" rx="11" fill="#050505"/>
+    <rect x="106" y="423" width="88" height="78" rx="10" fill="#2e2e2e" stroke="#5a5a5a" stroke-width=".8"/>
+    <path d="M110 427 L150 455 L190 427 Z" fill="#454545"/><path d="M110 497 L150 469 L190 497 Z" fill="#232323"/>
+    <path d="M110 427 L150 455 V469 L110 497 Z" fill="#383838"/><path d="M190 427 L150 455 V469 L190 497 Z" fill="#2a2a2a"/>
+    <rect x="136" y="453" width="28" height="18" rx="3" fill="#333"/>
     ${KEYS.map(keySvg).join('')}
-    <!-- Bas : batterie et contacts de charge -->
-    <rect x="30" y="700" width="240" height="4" fill="#0d0d0d"/>
-    <rect x="22" y="750" width="256" height="70" rx="10" fill="#111" stroke="#262626"/>
-    ${[68, 104, 180, 214].map((x) => `<rect x="${x}" y="768" width="18" height="28" rx="2" fill="#c98a58"/>`).join('')}
+    <!-- Bas : jonction batterie et contacts de charge -->
+    <rect x="22" y="700" width="256" height="6" fill="#050505"/>
+    <path d="M30 744 h240" stroke="#2c2c2c" stroke-width="2"/>
+    <rect x="22" y="752" width="256" height="70" rx="12" fill="url(#dm-body)" stroke="#000"/>
+    ${[68, 104, 180, 214].map((x) => `<rect x="${x}" y="768" width="18" height="28" rx="2" fill="url(#dm-copper)" stroke="#8a5530" stroke-width=".6"/>`).join('')}
     <g id="rk-hl"></g>
   </svg>`;
 }

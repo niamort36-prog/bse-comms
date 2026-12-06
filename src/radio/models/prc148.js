@@ -87,69 +87,104 @@ export const KEYS = [
 ];
 export const LCD = { x: 98, y: 257, w: 116, h: 52 };
 
+const DEFS = `<defs>
+  <linearGradient id="p148-body" x1="0" x2="1"><stop offset="0" stop-color="#232323"/><stop offset=".06" stop-color="#4a4a4a"/>
+    <stop offset=".2" stop-color="#3c3c3c"/><stop offset=".8" stop-color="#383838"/><stop offset=".94" stop-color="#454545"/><stop offset="1" stop-color="#1f1f1f"/></linearGradient>
+  <linearGradient id="p148-batt" x1="0" x2="1"><stop offset="0" stop-color="#262626"/><stop offset=".08" stop-color="#4a4a4a"/>
+    <stop offset=".5" stop-color="#3f3f3f"/><stop offset=".92" stop-color="#424242"/><stop offset="1" stop-color="#222"/></linearGradient>
+  <linearGradient id="p148-key" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a3a"/><stop offset=".5" stop-color="#1d1d1d"/><stop offset="1" stop-color="#0c0c0c"/></linearGradient>
+  <linearGradient id="p148-knob" x1="0" x2="1"><stop offset="0" stop-color="#050505"/><stop offset=".4" stop-color="#3a3a3a"/><stop offset="1" stop-color="#050505"/></linearGradient>
+  <linearGradient id="p148-metal" x1="0" x2="1"><stop offset="0" stop-color="#8d8d88"/><stop offset=".4" stop-color="#f0f0ea"/><stop offset="1" stop-color="#8a8a84"/></linearGradient>
+  <linearGradient id="p148-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".4" stop-color="#fff" stop-opacity=".03"/><stop offset=".41" stop-color="#fff" stop-opacity="0"/></linearGradient>
+</defs>`;
+
 function keySvg(key) {
   if (key.knob === 'vol') {
-    return `<g data-key="VOL"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="9" fill="#1a1a1a" stroke="#000"/>
-      <rect x="${key.x + 3}" y="${key.y + 4}" width="${key.w - 6}" height="6" rx="3" fill="#2c2c2c"/></g>`;
+    return `<g data-key="VOL"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="9" fill="url(#p148-knob)" stroke="#000"/>
+      <ellipse cx="${key.x + key.w / 2}" cy="${key.y + 5}" rx="${key.w / 2 - 2}" ry="4" fill="#333" stroke="#000" stroke-width=".6"/>
+      <text x="${key.x + key.w / 2}" y="${key.y - 4}" text-anchor="middle" class="rk-sub" style="fill:#aaa">VOL</text></g>`;
   }
   if (key.knob === 'canal') {
-    const ridges = Array.from({ length: 7 }, (_, i) =>
-      `<line x1="${key.x + 5 + i * 6}" y1="${key.y + 4}" x2="${key.x + 5 + i * 6}" y2="${key.y + key.h - 4}" stroke="#050505" stroke-width="2.4"/>`).join('');
-    return `<g data-key="CANAL"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="14" fill="#232323" stroke="#000"/>${ridges}
+    // Sélecteur de canaux : dôme cranté (côtes arrondies)
+    const ridges = Array.from({ length: 8 }, (_, i) =>
+      `<rect x="${key.x + 4 + i * 5.2}" y="${key.y + 6}" width="3" height="${key.h - 10}" rx="1.5" fill="#000" opacity=".8"/>`).join('');
+    return `<g data-key="CANAL"><path d="M${key.x} ${key.y + key.h} v-${key.h - 14} q0 -14 ${key.w / 2} -14 q${key.w / 2} 0 ${key.w / 2} 14 v${key.h - 14} z" fill="url(#p148-knob)" stroke="#000"/>${ridges}
       <text x="${key.x + key.w / 2}" y="${key.y - 4}" text-anchor="middle" class="rk-sub" style="fill:#aaa">CANAL</text></g>`;
   }
   if (key.side) {
-    return `<g data-key="${esc(key.id)}"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="4" fill="#1e1e1e" stroke="#000"/>
+    return `<g data-key="${esc(key.id)}"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="4" fill="url(#p148-knob)" stroke="#000"/>
+      ${key.id === 'PTT' ? Array.from({ length: 6 }, (_, i) => `<line x1="${key.x + 2}" y1="${key.y + 10 + i * 10}" x2="${key.x + key.w - 2}" y2="${key.y + 10 + i * 10}" stroke="#000" stroke-width="1.4"/>`).join('') : ''}
       <text transform="translate(${key.x - 7} ${key.y + key.h / 2}) rotate(-90)" class="rk-side" text-anchor="middle">${esc(key.label)}</text></g>`;
   }
+  const W = 'fill:#f4f4f4;font:700 11px Arial';
   if (key.round) {
     const cx = key.x + key.w / 2;
     const cy = key.y + key.h / 2;
-    return `<g data-key="ALT"><circle cx="${cx}" cy="${cy}" r="${key.w / 2}" fill="#0d0d0d"/><circle cx="${cx}" cy="${cy}" r="${key.w / 2 - 3}" fill="#3a3a3a" stroke="#555"/>
-      <text x="${cx}" y="${cy + 4}" text-anchor="middle" class="rk-blue">ALT</text></g>`;
+    return `<g data-key="ALT"><circle cx="${cx}" cy="${cy}" r="${key.w / 2 + 1}" fill="#050505"/><circle cx="${cx}" cy="${cy}" r="${key.w / 2 - 2}" fill="url(#p148-key)" stroke="#4a4a4a" stroke-width=".8"/>
+      <text x="${cx}" y="${cy + 4}" text-anchor="middle" style="${W}">ALT</text></g>`;
   }
   const cx = key.x + key.w / 2;
+  const cy = key.y + key.h / 2;
+  const label = key.label === '▲' || key.label === '▼'
+    ? `<path d="${key.label === '▲' ? `M${cx - 7} ${cy + 4} L${cx} ${cy - 5} L${cx + 7} ${cy + 4} Z` : `M${cx - 7} ${cy - 4} L${cx} ${cy + 5} L${cx + 7} ${cy - 4} Z`}" fill="#f4f4f4"/>`
+    : `<text x="${cx}" y="${key.y + 17}" text-anchor="middle" style="${W}">${esc(key.label)}</text>`;
   return `<g data-key="${esc(key.id)}">
-    ${key.top ? `<text x="${cx}" y="${key.y - 3}" text-anchor="middle" class="rk-sub">${esc(key.top)}</text>` : ''}
-    <rect x="${key.x - 2}" y="${key.y - 2}" width="${key.w + 4}" height="${key.h + 4}" rx="13" fill="#0d0d0d"/>
-    <rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="11" fill="#3a3a3a" stroke="#555"/>
-    <text x="${cx}" y="${key.y + 17}" text-anchor="middle" class="rk-blue">${esc(key.label)}</text>
-    ${key.bottom ? `<text x="${cx}" y="${key.y + key.h + 11}" text-anchor="middle" class="rk-sub">${esc(key.bottom)}</text>` : ''}</g>`;
+    ${key.top ? `<text x="${cx}" y="${key.y - 4}" text-anchor="middle" class="rk-sub" style="fill:#9a9a9a">${esc(key.top)}</text>` : ''}
+    <rect x="${key.x - 2.5}" y="${key.y - 2.5}" width="${key.w + 5}" height="${key.h + 5}" rx="14" fill="#050505"/>
+    <rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="11.5" fill="url(#p148-key)" stroke="#4a4a4a" stroke-width=".8"/>
+    <rect x="${key.x + 6}" y="${key.y + 2}" width="${key.w - 12}" height="${key.h / 2 - 3}" rx="5" fill="#fff" opacity=".08"/>
+    ${label}
+    ${key.bottom ? `<text x="${cx}" y="${key.y + key.h + 11}" text-anchor="middle" class="rk-sub" style="fill:#9a9a9a">${esc(key.bottom)}</text>` : ''}</g>`;
 }
 
 function nested(screen) {
   return screenSvg(screen).replace('<svg ', `<svg x="${LCD.x}" y="${LCD.y}" width="${LCD.w}" height="${LCD.h}" `);
 }
 
-const vis = (x, y) => `<circle cx="${x}" cy="${y}" r="5" fill="#2a2a2a" stroke="#111"/><path d="M${x - 3} ${y} h6" stroke="#111" stroke-width="1.5"/>`;
+const vis = (x, y) => `<circle cx="${x}" cy="${y}" r="5" fill="#2c2c2c" stroke="#111"/><circle cx="${x}" cy="${y}" r="3.4" fill="#4a4a4a"/>
+  <path d="M${x - 2.6} ${y} h5.2 M${x} ${y - 2.6} v5.2" stroke="#111" stroke-width="1.2"/>`;
 
 /** Dessin commun aux PRC-148 TCA et TRI (radios quasi identiques). */
 export function figureSvg(lcd, { brand = 'TCA', keys = KEYS } = {}) {
-  const fentes = Array.from({ length: 13 }, (_, i) =>
-    `<rect x="${i % 2 ? 74 : 70}" y="${118 + i * 8.2}" width="${i % 2 ? 166 : 174}" height="4" rx="2" fill="#151515"/>`).join('');
+  // Ailettes du haut-parleur : rainures pleine largeur, extrémités crantées
+  const fentes = Array.from({ length: 12 }, (_, i) => {
+    const y = 122 + i * 8.6;
+    return `<path d="M${i % 2 ? 76 : 70} ${y} h${i % 2 ? 160 : 172} v4 h-${i % 2 ? 160 : 172} z" fill="#141414"/>
+      <path d="M${i % 2 ? 76 : 70} ${y + 4.6} h${i % 2 ? 160 : 172}" stroke="#555" stroke-width=".8"/>`;
+  }).join('');
   return `<svg viewBox="0 0 300 700" xmlns="http://www.w3.org/2000/svg" class="radio-svg" aria-label="${brand} PRC-148">
-    <!-- Dessus : connecteur d'antenne TNC, prise audio à capuchon et cordon -->
-    <rect x="98" y="88" width="134" height="16" rx="4" fill="#202020"/>
-    <rect x="106" y="40" width="24" height="48" rx="3" fill="#b4b4ae" stroke="#555"/>
-    ${[46, 54, 62, 70].map((y) => `<line x1="106" y1="${y}" x2="130" y2="${y}" stroke="#7a7a74"/>`).join('')}
-    <rect x="182" y="40" width="44" height="50" rx="8" fill="#1c1c1c" stroke="#000"/>
-    <path d="M190 40 q6 -26 22 -30 l10 6" fill="none" stroke="#1c1c1c" stroke-width="6"/>
-    <path d="M226 52 q40 0 36 30 q-4 24 -26 14" fill="none" stroke="#1c1c1c" stroke-width="3"/>
-    <!-- Corps -->
-    <rect x="62" y="100" width="188" height="333" rx="4" fill="#2e2e2e" stroke="#151515" stroke-width="2"/>
-    ${vis(72, 112)}${vis(240, 112)}${vis(72, 224)}${vis(240, 224)}
+    ${DEFS}
+    <!-- Dessus : plateau trapézoïdal, connecteur d'antenne TNC, prise audio à capuchon et cordon -->
+    <path d="M72 100 L84 86 H228 L240 100 Z" fill="#2a2a2a" stroke="#111"/>
+    <rect x="98" y="86" width="134" height="16" rx="6" fill="#151515"/>
+    <rect x="106" y="44" width="24" height="44" rx="3" fill="url(#p148-metal)" stroke="#555"/>
+    ${[50, 56, 62, 68, 74].map((y) => `<line x1="106" y1="${y}" x2="130" y2="${y}" stroke="#77776f"/>`).join('')}
+    <rect x="102" y="80" width="32" height="10" rx="2" fill="url(#p148-metal)" stroke="#555"/>
+    <rect x="184" y="42" width="40" height="48" rx="9" fill="url(#p148-knob)" stroke="#000"/>
+    <path d="M194 42 q4 -24 20 -30 l12 6" fill="none" stroke="#151515" stroke-width="7" stroke-linecap="round"/>
+    <path d="M224 54 q44 -2 38 30 q-6 24 -28 12" fill="none" stroke="#151515" stroke-width="3"/>
+    <rect x="224" y="90" width="12" height="6" rx="1" fill="#222" transform="rotate(30 230 93)"/>
+    <!-- Corps alu anodisé gris -->
+    <rect x="62" y="100" width="188" height="333" rx="5" fill="url(#p148-body)" stroke="#111" stroke-width="2"/>
+    <path d="M64 102 h184" stroke="#6a6a6a" stroke-width="1.2"/>
+    ${vis(72, 112)}${vis(240, 112)}${vis(72, 230)}${vis(240, 230)}
     ${fentes}
-    <!-- Panneau clavier / écran -->
-    <rect x="76" y="238" width="160" height="188" rx="16" fill="#262626" stroke="#161616" stroke-width="2"/>
-    ${vis(72, 300)}${vis(240, 300)}${vis(72, 366)}${vis(240, 366)}${vis(72, 418)}${vis(240, 418)}
-    <rect x="${LCD.x - 6}" y="${LCD.y - 6}" width="${LCD.w + 12}" height="${LCD.h + 12}" rx="6" fill="#151515"/>
+    <!-- Panneau clavier / écran, en creux -->
+    <rect x="76" y="238" width="160" height="188" rx="18" fill="#2c2c2c" stroke="#141414" stroke-width="2"/>
+    <rect x="80" y="242" width="152" height="180" rx="15" fill="none" stroke="#454545" stroke-width=".8"/>
+    ${vis(70, 300)}${vis(242, 300)}${vis(70, 366)}${vis(242, 366)}${vis(70, 420)}${vis(242, 420)}
+    <rect x="${LCD.x - 7}" y="${LCD.y - 7}" width="${LCD.w + 14}" height="${LCD.h + 14}" rx="6" fill="#0d0d0d" stroke="#444"/>
     <g id="lcd-slot">${lcd}</g>
+    <rect x="${LCD.x}" y="${LCD.y}" width="${LCD.w}" height="${LCD.h}" fill="url(#p148-glass)" pointer-events="none"/>
     ${keys.map(keySvg).join('')}
-    <!-- Batterie (4 × 18650) -->
-    <rect x="62" y="433" width="188" height="254" rx="4" fill="#2b2b2b" stroke="#151515" stroke-width="2"/>
-    <rect x="62" y="433" width="188" height="44" fill="#262626"/><rect x="112" y="440" width="88" height="18" rx="3" fill="#333"/>
-    <text x="156" y="560" text-anchor="middle" class="rk-brand">${brand}</text>
-    <text x="156" y="578" text-anchor="middle" class="rk-model">PRC-148</text>
+    <!-- Batterie (4 × 18650) avec verrou en haut -->
+    <rect x="62" y="433" width="188" height="254" rx="4" fill="url(#p148-batt)" stroke="#111" stroke-width="2"/>
+    <rect x="62" y="433" width="188" height="46" fill="#333" stroke="#1a1a1a"/>
+    <rect x="80" y="438" width="14" height="14" rx="2" fill="#222"/><rect x="218" y="438" width="14" height="14" rx="2" fill="#222"/>
+    <rect x="108" y="440" width="96" height="20" rx="3" fill="#2a2a2a" stroke="#151515"/><rect x="114" y="445" width="84" height="8" rx="2" fill="#444"/>
+    <path d="M62 479 h188" stroke="#1a1a1a" stroke-width="2"/>
+    <text x="156" y="560" text-anchor="middle" class="rk-brand" style="fill:#5a5a5a">${brand}</text>
+    <text x="156" y="578" text-anchor="middle" class="rk-model" style="fill:#555">PRC-148</text>
     <g id="rk-hl"></g>
   </svg>`;
 }

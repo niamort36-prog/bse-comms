@@ -80,23 +80,33 @@ export const KEYS = [
 ];
 const LCD = { x: 62, y: 274, w: 176, h: 73 };
 const GLOW = '#86f24c';
-const OLIVE = '#3f4b34';
+
+const DEFS = `<defs>
+  <linearGradient id="p152-body" x1="0" x2="1"><stop offset="0" stop-color="#2a3322"/><stop offset=".08" stop-color="#4a573d"/>
+    <stop offset=".5" stop-color="#3f4b34"/><stop offset=".92" stop-color="#465339"/><stop offset="1" stop-color="#283020"/></linearGradient>
+  <linearGradient id="p152-batt" x1="0" x2="1"><stop offset="0" stop-color="#2e3725"/><stop offset=".1" stop-color="#4b583e"/>
+    <stop offset=".9" stop-color="#44513a"/><stop offset="1" stop-color="#2c3524"/></linearGradient>
+  <linearGradient id="p152-knob" x1="0" x2="1"><stop offset="0" stop-color="#050505"/><stop offset=".4" stop-color="#363636"/><stop offset="1" stop-color="#050505"/></linearGradient>
+  <linearGradient id="p152-metal" x1="0" x2="1"><stop offset="0" stop-color="#8a8a84"/><stop offset=".4" stop-color="#e6e6e0"/><stop offset="1" stop-color="#85857f"/></linearGradient>
+  <linearGradient id="p152-key" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22261e"/><stop offset="1" stop-color="#0a0c09"/></linearGradient>
+</defs>`;
 
 function keySvg(key) {
   if (key.knob) {
     const ridges = Array.from({ length: 8 }, (_, i) =>
       `<line x1="${key.x + 5 + i * 6.5}" y1="${key.y + 8}" x2="${key.x + 5 + i * 6.5}" y2="${key.y + 44}" stroke="#050505" stroke-width="2.6"/>`).join('');
-    return `<g data-key="VOL"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h - 8}" rx="12" fill="#1d1d1d" stroke="#000"/>${ridges}
+    return `<g data-key="VOL"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h - 8}" rx="12" fill="url(#p152-knob)" stroke="#000"/>${ridges}
       <text x="${key.x + 9}" y="${key.y + 30}" class="rk-sub" style="fill:#ddd;font-size:8px" transform="rotate(-90 ${key.x + 9} ${key.y + 30})">OFF</text>
       <text x="${key.x + 24}" y="${key.y + 28}" class="rk-sub" style="fill:#ddd;font-size:9px">1</text><text x="${key.x + 38}" y="${key.y + 30}" class="rk-sub" style="fill:#ddd;font-size:9px">2</text>
       <rect x="${key.x + 10}" y="${key.y + key.h - 10}" width="${key.w - 20}" height="12" fill="#151515"/></g>`;
   }
   if (key.sel) {
-    return `<g data-key="SEL"><path d="M${key.x} ${key.y + 6} h${key.w + 14} a5 5 0 0 1 0 12 h-${key.w + 14} z" fill="#1a1a1a" stroke="#000"/>
+    return `<g data-key="SEL"><path d="M${key.x} ${key.y + 6} h${key.w + 14} a5 5 0 0 1 0 12 h-${key.w + 14} z" fill="url(#p152-knob)" stroke="#000"/>
       <text x="${key.x + 14}" y="${key.y - 3}" text-anchor="middle" class="rk-sub" style="fill:#aaa">PT·LD·CT</text></g>`;
   }
   if (key.side) {
-    return `<g data-key="${esc(key.id)}"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="4" fill="#1d2219" stroke="#000"/>
+    return `<g data-key="${esc(key.id)}"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="4" fill="url(#p152-knob)" stroke="#000"/>
+      ${key.id === 'PTT' ? Array.from({ length: 8 }, (_, i) => `<line x1="${key.x + 2}" y1="${key.y + 12 + i * 11}" x2="${key.x + key.w - 2}" y2="${key.y + 12 + i * 11}" stroke="#000" stroke-width="1.4"/>`).join('') : ''}
       <text transform="translate(${key.x + key.w + 9} ${key.y + key.h / 2}) rotate(-90)" class="rk-side" text-anchor="middle">${esc(key.label)}</text></g>`;
   }
   if (key.pre) {
@@ -106,7 +116,8 @@ function keySvg(key) {
       ${top ? `<text x="${key.x + key.w / 2}" y="${key.y + 40}" text-anchor="middle" class="rk-fn" style="fill:${GLOW};font-size:11px">PRE</text>` : ''}</g>`;
   }
   const word = key.label.length > 1;
-  return `<g data-key="${esc(key.id)}"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="12" fill="#121410" stroke="${GLOW}" stroke-width="2" style="filter:drop-shadow(0 0 2px ${GLOW})"/>
+  return `<g data-key="${esc(key.id)}"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="12" fill="url(#p152-key)" stroke="${GLOW}" stroke-width="2" style="filter:drop-shadow(0 0 2px ${GLOW})"/>
+    <rect x="${key.x + 5}" y="${key.y + 3}" width="${key.w - 10}" height="${key.h / 2 - 5}" rx="6" fill="#fff" opacity=".05"/>
     <text x="${word ? key.x + key.w / 2 : key.x + 11}" y="${key.y + (word ? 23 : 21)}" text-anchor="middle" class="${word ? 'rk-blue' : 'rk-digit'}" style="fill:${GLOW}">${esc(key.label)}</text>
     ${key.letters ? `<text x="${key.x + 26}" y="${key.y + 14}" text-anchor="middle" class="rk-fn" style="fill:${GLOW}">${esc(key.letters)}</text>` : ''}
     ${key.fn ? `<text x="${key.x + 19}" y="${key.y + 29}" text-anchor="middle" class="rk-fn" style="fill:${GLOW}">${esc(key.fn)}</text>` : ''}</g>`;
@@ -124,7 +135,7 @@ function figure(screen) {
   const grille = GRILLE.map(([c, r, t]) => {
     const x = 58 + c * 30;
     const y = 108 + r * 32;
-    const base = `<rect x="${x}" y="${y}" width="24" height="24" rx="5" fill="#36412c" stroke="#252d1e" stroke-width="1.5"/>`;
+    const base = `<rect x="${x}" y="${y}" width="24" height="24" rx="5" fill="#36412c" stroke="#252d1e" stroke-width="1.5"/><path d="M${x + 1} ${y + 23} h22 v-22" fill="none" stroke="#56644a" stroke-width="1"/>`;
     if (t === 's') return base + [6, 12, 18].map((d) => `<rect x="${x + 3}" y="${y + d - 2}" width="18" height="3.5" rx="1.5" fill="#131610"/>`).join('');
     if (t === 'p') return `<rect x="${x + 2}" y="${y + 2}" width="20" height="20" rx="6" fill="#36412c" stroke="#252d1e"/><rect x="${x + 5}" y="${y + 9}" width="14" height="6" rx="3" fill="#c9c9bd"/>`;
     return base;
@@ -132,12 +143,14 @@ function figure(screen) {
   const body = `M48 84 Q40 84 40 96 L40 372 Q40 392 54 402 L54 590 Q42 600 42 616 L258 616 Q258 600 246 590 L246 402 Q260 392 260 372 L260 96 Q260 84 252 84 Z`;
   return `<svg viewBox="0 0 300 780" xmlns="http://www.w3.org/2000/svg" class="radio-svg" aria-label="TCA AN/PRC-152A">
     <!-- Dessus : antenne, bouton volume, connecteur audio à capuchon -->
-    <rect x="218" y="0" width="30" height="86" rx="5" fill="#141414" stroke="#3a3a3a"/><rect x="214" y="70" width="38" height="16" rx="3" fill="#1c1c1c"/>
-    <rect x="98" y="44" width="40" height="42" rx="4" fill="#a7a7a0" stroke="#555"/>
-    <rect x="94" y="16" width="48" height="36" rx="8" fill="#1a1a1a" stroke="#000"/>
+    <path d="M220 0 h26 l3 86 h-32 z" fill="url(#p152-knob)"/><rect x="212" y="70" width="42" height="16" rx="3" fill="url(#p152-knob)" stroke="#000"/>
+    <rect x="98" y="44" width="40" height="42" rx="4" fill="url(#p152-metal)" stroke="#555"/><line x1="98" y1="58" x2="138" y2="58" stroke="#777"/><line x1="98" y1="72" x2="138" y2="72" stroke="#888"/>
+    <rect x="94" y="16" width="48" height="36" rx="10" fill="url(#p152-knob)" stroke="#000"/><ellipse cx="118" cy="19" rx="20" ry="3.5" fill="#2a2a2a"/>
     <!-- Corps et batterie -->
-    <path d="${body}" fill="${OLIVE}" stroke="#262e20" stroke-width="2"/>
-    <rect x="46" y="612" width="208" height="164" rx="10" fill="#414d36" stroke="#262e20" stroke-width="2"/>
+    ${DEFS}
+    <path d="${body}" fill="url(#p152-body)" stroke="#262e20" stroke-width="2"/>
+    <path d="M48 90 h204" stroke="#5f6e50" stroke-width="1.4"/>
+    <rect x="46" y="612" width="208" height="164" rx="10" fill="url(#p152-batt)" stroke="#262e20" stroke-width="2"/>
     <rect x="74" y="616" width="152" height="18" rx="3" fill="#353f2c"/><line x1="46" y1="666" x2="254" y2="666" stroke="#2f3828"/>
     <text x="58" y="100" class="rk-model" style="fill:#d9d9d2;font-style:italic;font-size:15px">AN/PRC-152A</text>
     ${grille}

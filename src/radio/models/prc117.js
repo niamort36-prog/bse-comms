@@ -78,13 +78,23 @@ export const KEYS = [
 ];
 const LCD = { x: 246, y: 80, w: 168, h: 70 };
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
-const KEYFILL = '#4a4f46';
+const KEYFILL = 'url(#p117-key)';
+const DEFS = `<defs>
+  <linearGradient id="p117-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a684e"/><stop offset=".1" stop-color="#4e5b44"/>
+    <stop offset=".9" stop-color="#46523c"/><stop offset="1" stop-color="#353f2d"/></linearGradient>
+  <linearGradient id="p117-face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46513b"/><stop offset="1" stop-color="#394331"/></linearGradient>
+  <linearGradient id="p117-key" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#60665a"/><stop offset=".5" stop-color="#4a4f46"/><stop offset="1" stop-color="#363a33"/></linearGradient>
+  <radialGradient id="p117-knob" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#4a4a4a"/><stop offset="1" stop-color="#0c0c0c"/></radialGradient>
+  <linearGradient id="p117-handle" x1="0" x2="1"><stop offset="0" stop-color="#0c0c0c"/><stop offset=".5" stop-color="#2e2e2e"/><stop offset="1" stop-color="#0c0c0c"/></linearGradient>
+  <linearGradient id="p117-metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8d8d0"/><stop offset="1" stop-color="#85867e"/></linearGradient>
+</defs>`;
 
 function keySvg(key) {
   if (key.sel) {
     const cx = key.x + key.w / 2;
     const cy = key.y + key.h / 2;
-    return `<g data-key="KNOB"><circle cx="${cx}" cy="${cy}" r="22" fill="#151515" stroke="#000" stroke-width="2"/>
+    return `<g data-key="KNOB"><circle cx="${cx}" cy="${cy}" r="22" fill="url(#p117-knob)" stroke="#000" stroke-width="2"/>
+      ${Array.from({ length: 12 }, (_, i) => `<line x1="${cx + 19 * Math.cos(i * Math.PI / 6)}" y1="${cy + 19 * Math.sin(i * Math.PI / 6)}" x2="${cx + 22 * Math.cos(i * Math.PI / 6)}" y2="${cy + 22 * Math.sin(i * Math.PI / 6)}" stroke="#000" stroke-width="2"/>`).join('')}
       <circle cx="${cx}" cy="${cy}" r="15" fill="#2a2a2a"/><rect x="${cx - 3}" y="${cy - 17}" width="6" height="20" rx="2" fill="#0c0c0c"/></g>`;
   }
   if (key.tall) {
@@ -95,6 +105,7 @@ function keySvg(key) {
   }
   const word = key.label.length > 1;
   return `<g data-key="${esc(key.id)}"><rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="7" fill="${KEYFILL}" stroke="#1d1f1b" stroke-width="1.5"/>
+    <rect x="${key.x + 4}" y="${key.y + 2}" width="${key.w - 8}" height="${key.h / 2 - 3}" rx="4" fill="#fff" opacity=".08"/>
     <text x="${word ? key.x + key.w / 2 : key.x + 9}" y="${key.y + (word ? 18 : 17)}" text-anchor="middle" class="rk-fn" style="fill:#f2f2ee;font-size:${word ? 9 : 12}px">${esc(key.label)}</text>
     ${key.letters ? `<text x="${key.x + 23}" y="${key.y + 11}" text-anchor="middle" class="rk-fn" style="fill:#e6e6e0;font-size:6px">${esc(key.letters)}</text>` : ''}
     ${key.fn ? `<text x="${key.x + 21}" y="${key.y + 23}" text-anchor="middle" class="rk-fn" style="fill:#e6e6e0;font-size:6px">${esc(key.fn)}</text>` : ''}</g>`;
@@ -106,22 +117,24 @@ function nested(screen) {
 
 /** Connecteur rond (vue de face). */
 const conn = (cx, cy, r, inner = '#b9b9b0') =>
-  `<circle cx="${cx}" cy="${cy}" r="${r + 6}" fill="#343b2d" stroke="#232820"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="${inner}" stroke="#555"/>`;
+  `<circle cx="${cx}" cy="${cy}" r="${r + 6}" fill="#343b2d" stroke="#232820"/><circle cx="${cx}" cy="${cy}" r="${r + 3}" fill="none" stroke="#59654c" stroke-width="1.5"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="${inner === '#b9b9b0' ? 'url(#p117-metal)' : inner}" stroke="#555"/>`;
 const label = (x, y, t, size = 10, anchor = 'middle') =>
   `<text x="${x}" y="${y}" text-anchor="${anchor}" class="rk-sub" style="fill:#f0f0ea;font-size:${size}px;font-weight:700">${t}</text>`;
 
 function figure(screen) {
   const hd = (x, dir) => `M${x} 70 q${-dir * 40} 0 ${-dir * 40} 40 l0 150 q0 40 ${dir * 40} 40`;
-  const handle = (x, dir) => `<path d="${hd(x, dir)}" fill="none" stroke="#5a5a55" stroke-width="15" stroke-linecap="round"/>`
-    + `<path d="${hd(x, dir)}" fill="none" stroke="#161616" stroke-width="11" stroke-linecap="round"/>`;
+  const handle = (x, dir) => `<path d="${hd(x, dir)}" fill="none" stroke="#000" stroke-width="16" stroke-linecap="round"/>`
+    + `<path d="${hd(x, dir)}" fill="none" stroke="#262626" stroke-width="12" stroke-linecap="round"/>`
+    + `<path d="${hd(x, dir)}" fill="none" stroke="#4a4a4a" stroke-width="3" stroke-linecap="round" transform="translate(${-dir * 2} -2)"/>`;
   const j1pins = [[0, -8], [7, -3], [5, 6], [-5, 6], [-7, -3], [0, 0]].map(([dx, dy]) => `<circle cx="${478 + dx}" cy="${212 + dy}" r="2.6" fill="#ddd"/>`).join('');
   return `<svg viewBox="0 0 600 340" xmlns="http://www.w3.org/2000/svg" class="radio-svg" aria-label="FCS AN/PRC-117G">
+    ${DEFS}
     <!-- Dessus : plaque et grilles -->
     <rect x="118" y="6" width="364" height="44" rx="8" fill="#4a5640" stroke="#2c3326"/>
     <rect x="150" y="18" width="90" height="12" rx="6" fill="#2f3729"/><rect x="330" y="18" width="90" height="12" rx="6" fill="#2f3729"/>
-    <rect x="200" y="0" width="200" height="12" rx="3" fill="#8b8d85"/>
+    <rect x="200" y="0" width="200" height="12" rx="3" fill="url(#p117-metal)" stroke="#666"/>
     <!-- Corps -->
-    <rect x="62" y="40" width="476" height="290" rx="22" fill="#4b5741" stroke="#2c3326" stroke-width="2"/>
+    <rect x="62" y="40" width="476" height="290" rx="22" fill="url(#p117-body)" stroke="#2c3326" stroke-width="2"/>
     <rect x="72" y="52" width="456" height="10" rx="5" fill="#56634b"/>
     ${handle(64, 1)}${handle(536, -1)}
     <!-- Connecteurs de gauche -->
@@ -133,7 +146,8 @@ function figure(screen) {
     ${label(150, 250, '30-512MHz', 9)}
     ${conn(150, 286, 14)}<circle cx="150" cy="286" r="6" fill="#555"/>${label(196, 302, 'J5', 9)}
     <!-- Face avant (KDU) -->
-    <rect x="232" y="68" width="202" height="232" rx="12" fill="#3f4936" stroke="#262c21" stroke-width="2"/>
+    <rect x="232" y="68" width="202" height="232" rx="12" fill="url(#p117-face)" stroke="#262c21" stroke-width="2"/>
+    <rect x="236" y="72" width="194" height="224" rx="10" fill="none" stroke="#56634a" stroke-width=".8"/>
     <rect x="${LCD.x - 6}" y="${LCD.y - 5}" width="${LCD.w + 12}" height="${LCD.h + 10}" rx="5" fill="#0c0c0c"/>
     <g id="lcd-slot">${nested(screen)}</g>
     <text x="333" y="162" text-anchor="middle" class="rk-model" style="fill:#f0f0ea;font-size:10px;font-style:italic">AN/PRC-117G</text>
