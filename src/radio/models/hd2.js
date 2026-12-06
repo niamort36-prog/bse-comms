@@ -350,6 +350,26 @@ export const ACTIONS = [
     }, init),
   },
   {
+    id: 'dmrinfo', groupe: 'Bases', titre: '📘 Le numérique (DMR) : comment ça marche',
+    note: 'Oui, la HD2 fait du numérique : DMR Tier II, en plus de l’analogique FM. Les deux modes coexistent canal par canal.',
+    steps: () => build((sc) => {
+      sc.step('La HD2 a deux modes : analogique FM (compatible avec tous les talkies : Baofeng, PMR446…) et numérique DMR '
+        + '(voix codée, compatible avec les autres radios DMR : Motorola, Hytera, Retevis, Anytone…). L’écran indique « FM » (analogique) ou « DMR » (numérique) sur chaque bande.');
+      sc.step('Le DMR découpe une fréquence en 2 créneaux de temps (slot 1 et slot 2) : deux conversations à la fois sur la même fréquence. '
+        + 'Tout le groupe doit être sur le même slot (Band A / B Set → DMR Slot).');
+      sc.step('Le code couleur (CC, de 0 à 15) joue le rôle d’une sous-tonalité numérique : il doit être identique sur toutes les radios '
+        + 'du réseau (Band A / B Set → Color Code).');
+      sc.step('Chaque radio a un identifiant (Radio ID). On appelle un contact : un groupe (Group Call, tout le groupe entend) '
+        + 'ou une radio (Private Call). Le contact du canal se choisit dans Band A / B Set → Contacts. Option Promiscuous : recevoir tous les groupes et codes couleur.');
+      sc.step('Pour s’entendre en DMR : même fréquence + même code couleur + même slot + même groupe d’appel. '
+        + 'Les canaux numériques se préparent plutôt au logiciel (CPS). Sur la radio, en mode fréquence, appui long sur EXIT : passage en numérique.')
+        .key('EXIT', (x) => { x.digital = true; }, 'long');
+      sc.step('Avantages : son clair jusqu’en limite de portée (puis coupure nette), batterie plus économe, chiffrement possible (Encrypt). '
+        + 'Limite : une radio analogique n’entend pas un canal DMR, et inversement. Appui long sur EXIT : retour en analogique.')
+        .key('EXIT', (x) => { x.digital = false; }, 'long');
+    }, vfoInit),
+  },
+  {
     id: 'mode', groupe: 'Bases', titre: 'Analogique ↔ numérique (DMR)',
     note: 'En mode fréquence uniquement. En mode canal, le type est fixé par la programmation du canal.',
     steps: () => build((sc) => {
@@ -552,7 +572,7 @@ export const HD2 = {
   id: 'hd2',
   marque: 'Ailunce',
   nom: 'HD2',
-  description: 'Portatif DMR + analogique bibande VHF / UHF, 5 W, double veille, 3000 canaux, Bluetooth, GPS, bouton d\'alerte.',
+  description: 'Numérique DMR (Tier II) + analogique FM, bibande VHF / UHF, 5 W, double veille, 3000 canaux, Bluetooth, GPS, bouton d\'alerte.',
   keys: KEYS,
   actions: ACTIONS,
   figure,
