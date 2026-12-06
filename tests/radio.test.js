@@ -296,3 +296,49 @@ describe('Baofeng UV-25', () => {
     expect(m.join(' ')).toContain('MENU 3 0 MENU 0 0 5 MENU EXIT');
   });
 });
+
+import { PRC148 } from '../src/radio/models/prc148.js';
+
+describe('PRC-148 (TCA)', () => {
+  const ids = new Set(PRC148.keys.map((k) => k.id));
+  const keysOf = (steps) => steps.flatMap((s) => s.actions);
+  const lastScreen = (steps) => keysOf(steps).at(-1)?.screen ?? steps.at(-1).before;
+
+  it('toutes les procédures sont cohérentes (touches, textes, écran)', () => {
+    for (const a of PRC148.actions) {
+      const steps = a.steps();
+      expect(steps.length, a.id).toBeGreaterThan(0);
+      for (const s of steps) {
+        expect(s.texte, a.id).toBeTruthy();
+        for (const act of s.actions) {
+          expect(ids.has(act.key), `${a.id} : touche ${act.key}`).toBe(true);
+          expect(PRC148.nested(act.screen)).toContain('<svg');
+        }
+      }
+    }
+    expect(PRC148.figure(lastScreen(PRC148.actions[0].steps()))).toContain('lcd-slot');
+  });
+
+  it('fréquence sans clavier : RX et TX à 446.00625', () => {
+    const steps = PRC148.actions.find((a) => a.id === 'frequence').steps({ freq: '446.00625' });
+    expect(keysOf(steps)[0]).toMatchObject({ key: 'ENT', press: 'long' });
+    const s = lastScreen(steps);
+    expect(s.a.freq).toBe('446.00625');
+    expect(s.fn).toBe(null);
+  });
+
+  it('menu 32 ZONE : MODE, ▼ ×31, ENT', () => {
+    const k = keysOf(PRC148.actions.find((a) => a.id === 'zone').steps({ zone: '3' }));
+    expect(k[0].key).toBe('MODE');
+    expect(k[1]).toMatchObject({ key: '▼', repeat: 31 });
+    expect(lastScreen(PRC148.actions.find((a) => a.id === 'zone').steps({ zone: '3' })).zone).toBe(3);
+  });
+
+  it('puissance 0.5W et portée : 5 niveaux', async () => {
+    const steps = PRC148.actions.find((a) => a.id === 'puissance').steps({ power: '0.5W' });
+    expect(lastScreen(steps).power).toBe('0.5W');
+    const { niveaux, watts } = await import('../src/radio/portee.js');
+    expect(niveaux('prc148')).toEqual(['5W', '3W', '2W', '0.5W', '0.1W']);
+    expect(watts('prc148', '5W', 446)).toBeLessThan(5);
+  });
+});

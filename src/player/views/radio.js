@@ -198,11 +198,12 @@ function drawParams(main, model, action) {
       if (p.type === 'freq') {
         const f = analyse(values[p.id]);
         // Chiffres à taper : UV-5R = 6 chiffres arrondis ; DM-32 = tous les chiffres significatifs
-        const typed = model.id === 'uv25' ? (f.ok ? f.label.padEnd(9, '0').slice(0, 9).replace('.', '') : '')
+        const typed = model.id === 'prc148' ? (f.ok ? `▲▼ ${f.label.slice(0, 6)} puis ${f.label.slice(6)}` : '')
+          : model.id === 'uv25' ? (f.ok ? f.label.padEnd(9, '0').slice(0, 9).replace('.', '') : '')
           : model.id === 'uv5r'
           ? `${f.typed.join('')}${f.step !== '6.25K' ? ` (pas ${f.step})` : ''}`
           : (f.ok ? f.label.replace('.', '').replace(/0+$/, '').padEnd(4, '0') : '');
-        msg.textContent = f.ok ? `✓ ${f.label} MHz — ${f.band}, à taper : ${typed}` : `✗ ${f.error}`;
+        msg.textContent = f.ok ? `✓ ${f.label} MHz — ${f.band}, ${model.id === 'prc148' ? 'à régler' : 'à taper'} : ${typed}` : `✗ ${f.error}`;
         msg.classList.toggle('bad', !f.ok);
         ok &&= f.ok;
       }
