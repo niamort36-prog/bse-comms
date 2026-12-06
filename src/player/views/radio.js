@@ -55,7 +55,7 @@ function drawActions(main, model) {
       <h2 class="step-title">${esc(g)}</h2>
       <div class="choices">${model.actions.filter((a) => a.groupe === g).map((a) => `
         <button class="btn-choice radio-action" data-action="${a.id}">${esc(a.titre)}</button>`).join('')}</div>`).join('')}
-    ${model.id === 'uv5r' ? `
+    ${['uv5r', 'uv82'].includes(model.id) ? `
       <h2 class="step-title">Fréquences PMR446</h2>
       <table class="pmr-table"><tr><th>Canal</th>${PMR446.map((_, i) => `<th>${i + 1}</th>`).join('')}</tr>
         <tr><td>MHz</td>${PMR446.map(([f, m]) => `<td>${f}${m}</td>`).join('')}</tr>
@@ -201,7 +201,7 @@ function drawParams(main, model, action) {
         const typed = model.id === 'prc148tri' ? (f.ok ? `chiffre par chiffre au bouton rotatif, ${f.label}` : '')
           : model.id === 'prc148' ? (f.ok ? `▲▼ ${f.label.slice(0, 6)} puis ${f.label.slice(6)}` : '')
           : model.id === 'uv25' ? (f.ok ? f.label.padEnd(9, '0').slice(0, 9).replace('.', '') : '')
-          : model.id === 'uv5r'
+          : ['uv5r', 'uv82'].includes(model.id)
           ? `${f.typed.join('')}${f.step !== '6.25K' ? ` (pas ${f.step})` : ''}`
           : (f.ok ? f.label.replace('.', '').replace(/0+$/, '').padEnd(4, '0') : '');
         msg.textContent = f.ok ? `✓ ${f.label} MHz — ${f.band}, ${model.id.startsWith('prc148') ? 'à régler' : 'à taper'} : ${typed}` : `✗ ${f.error}`;

@@ -10,7 +10,7 @@ import { analyse, offset, entryDisplay } from '../freq.js';
 import { radioSvg, lcdNested } from '../radio-svg.js';
 
 // ------------------------------------------------------------------ menus
-const MENUS = {
+export const MENUS = {
   0: { name: 'SQL', values: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'] },
   1: { name: 'STEP', values: ['2.50K', '5.00K', '6.25K', '10.00K', '12.50K', '25.00K'] },
   2: { name: 'TXP', values: ['HIGH', 'LOW'] },
@@ -35,6 +35,10 @@ const MENUS = {
   28: { name: 'DEL-CH', values: [] },
   39: { name: 'ROGER', values: ['OFF', 'ON'] },
   40: { name: 'RESET', values: ['VFO', 'ALL'] },
+  // UV-82 (même firmware, menus décalés en fin de liste)
+  33: { name: 'BAND', values: ['VHF', 'UHF'] },
+  34: { name: 'TX-AB', values: ['OFF', 'A', 'B'] },
+  41: { name: 'RESET', values: ['VFO', 'ALL'] },
 };
 
 /** Fréquences PMR446 (8 canaux analogiques historiques) : affichage « 446.006 » + petits chiffres « 25 ». */
@@ -44,7 +48,7 @@ export const PMR446 = [
 ];
 
 // ------------------------------------------------------------------ écran
-function screen(st) {
+export function screen(st) {
   const base = { icons: [...st.icons], bars: st.bars ?? 0, battery: 3, light: st.light ?? 'orange' };
   if (st.mode === 'menu' && st.menu) {
     const m = MENUS[st.menu.num] ?? { name: '', values: [''] };
@@ -94,12 +98,12 @@ const KEYS = [
 ];
 
 // ------------------------------------------------------------------ procédures
-const vfoInit = () => ({
+export const vfoInit = () => ({
   mode: 'vfo', prevMode: 'vfo', active: 'a', entry: null, bars: 0,
   a: { f: '446.006', m: '25', ch: '' }, b: { f: '446.018', m: '75', ch: '' },
   icons: [], settings: { 0: '5', 1: '6.25K', 2: 'HIGH', 5: 'WIDE', 7: 'OFF', 8: 'ON', 11: 'OFF', 13: 'OFF', 14: 'ENG' },
 });
-const mrInit = () => ({
+export const mrInit = () => ({
   ...vfoInit(), mode: 'mr', prevMode: 'mr',
   a: { f: '446.006', m: '25', ch: '1' }, b: { f: '446.018', m: '75', ch: '2' },
 });
@@ -107,7 +111,7 @@ const model = { screen };
 const S = (init) => scenario(model, init);
 
 /** Réglage d'un menu à liste : MENU, numéro, MENU, ▲ jusqu'à la valeur, MENU, EXIT. */
-function menuSetting(sc, num, target, { from, intro, after, effect, confirmText } = {}) {
+export function menuSetting(sc, num, target, { from, intro, after, effect, confirmText } = {}) {
   const m = MENUS[num];
   const start = from ?? sc.state.settings[num] ?? m.values[0];
   sc.set((s) => { s.settings[num] = start; });
@@ -129,7 +133,7 @@ function menuSetting(sc, num, target, { from, intro, after, effect, confirmText 
 }
 
 /** Saisie d'une tonalité CTCSS au clavier, menu déjà sélectionné (ex. 88.5 Hz → 8 8 5). */
-function typeTone(sc, num, tone) {
+export function typeTone(sc, num, tone) {
   const digits = tone.replace('.', '').split('');
   sc.step('Appuyez sur MENU pour modifier la valeur (flèche sur la ligne du bas).').menuEnter();
   let typed = '';
@@ -143,7 +147,7 @@ function typeTone(sc, num, tone) {
 }
 
 /** MENU + numéro du menu de tonalité, puis saisie de la tonalité. */
-function ctcss(sc, num, tone) {
+export function ctcss(sc, num, tone) {
   sc.set((s) => { s.prevMode = 'vfo'; });
   sc.step(`Appuyez sur MENU puis tapez ${String(num).split('').join(' ')} : « ${MENUS[num].name} » s'affiche.`).menuOpen(num);
   typeTone(sc, num, tone);
@@ -151,11 +155,11 @@ function ctcss(sc, num, tone) {
 }
 
 /** Fusionne les valeurs saisies par le joueur avec les valeurs par défaut des paramètres. */
-function withDefaults(params = [], values = {}) {
+export function withDefaults(params = [], values = {}) {
   return Object.fromEntries(params.map((p) => [p.id, values[p.id] ?? p.default]));
 }
 
-function build(fn, init, p = {}) {
+export function build(fn, init, p = {}) {
   const sc = S(init());
   fn(sc, p);
   return sc.build();
@@ -165,7 +169,7 @@ function build(fn, init, p = {}) {
 const bandOf = (line) => analyse(`${line.f}${line.m ?? ''}`).band ?? null;
 
 /** Règle le pas si la fréquence l'exige (ex. 6.25K pour le PMR446). */
-function ensureStep(sc, f) {
+export function ensureStep(sc, f) {
   if (sc.state.settings[1] === f.step) return;
   menuSetting(sc, 1, f.step, {
     intro: `Cette fréquence demande un pas de ${f.step.replace('K', ' kHz')} : MENU puis 1, « STEP » s'affiche.`,
@@ -174,8 +178,8 @@ function ensureStep(sc, f) {
 }
 
 /** Saisie d'une fréquence sur la ligne A en mode Fréquence (BAND si besoin, puis 6 chiffres). */
-function typeFreq(sc, f, prefix = '') {
-  if (bandOf(sc.state.a) !== f.band) {
+export function typeFreq(sc, f, prefix = '', { bandKey = true } = {}) {
+  if (bandKey && bandOf(sc.state.a) !== f.band) {
     sc.step(`${prefix}Appuyez sur BAND pour passer en ${f.band} (${f.band === 'UHF' ? '400-520' : '136-174'} MHz).`)
       .key('BAND', (s) => { s.a = { f: f.band === 'UHF' ? '400.025' : '136.025', m: '', ch: '' }; });
   }
@@ -191,7 +195,7 @@ function typeFreq(sc, f, prefix = '') {
 }
 
 /** Enregistre la ligne A dans un canal (MEM-CH, menu 27). */
-function memStore(sc, ch, { intro, confirm } = {}) {
+export function memStore(sc, ch, { intro, confirm } = {}) {
   const n = String(ch).padStart(3, '0');
   sc.set((s) => { s.settings[27] = 'CH-000'; });
   sc.step(intro ?? 'Appuyez sur MENU puis tapez 2 7 : « MEM-CH » (menu 27).').menuOpen(27);
@@ -213,7 +217,7 @@ function nameSteps(sc, name, ch) {
 }
 
 /** Paramètres réutilisables. */
-const P = {
+export const P = {
   freq: (def = '446.00625') => ({ id: 'freq', type: 'freq', label: 'Fréquence', default: def }),
   ch: (def = 1, label = 'Numéro de canal (0-127)') => ({ id: 'ch', type: 'channel', label, default: def }),
   tone: (def = 'OFF', label = 'CTCSS') => ({ id: 'tone', type: 'tone', label, default: def }),

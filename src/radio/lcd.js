@@ -63,6 +63,7 @@ const THEMES = {
   bleu: { bg: '#4f8fd6', on: '#0a1630', off: 'rgba(10,22,48,.10)' },
   orange: { bg: '#f47a36', on: '#1c0700', off: 'rgba(40,10,0,.09)' },
   violet: { bg: '#a77ad8', on: '#1d0b33', off: 'rgba(29,11,51,.10)' },
+  gris: { bg: '#bcc4b6', on: '#1d2219', off: 'rgba(29,34,25,.07)' }, // UV-82 rétroéclairage éteint
   eteint: { bg: '#8f9a86', on: '#1b2016', off: 'rgba(27,32,22,.08)' },
 };
 

@@ -383,3 +383,34 @@ describe('PRC-148 (TRI)', () => {
     expect(lastScreen(p).power).toBe('LOW');
   });
 });
+
+import { UV82 } from '../src/radio/models/uv82.js';
+
+describe('UV-82', () => {
+  const ids = new Set(UV82.keys.map((k) => k.id));
+  const keysOf = (steps) => steps.flatMap((s) => s.actions);
+  const lastScreen = (steps) => keysOf(steps).at(-1)?.screen ?? steps.at(-1).before;
+
+  it('toutes les procédures sont cohérentes (touches, textes, écran)', () => {
+    for (const a of UV82.actions) {
+      const steps = a.steps();
+      expect(steps.length, a.id).toBeGreaterThan(0);
+      for (const s of steps) {
+        expect(s.texte, a.id).toBeTruthy();
+        for (const act of s.actions) {
+          expect(ids.has(act.key), `${a.id} : touche ${act.key}`).toBe(true);
+          expect(UV82.nested(act.screen)).toContain('<svg');
+        }
+      }
+    }
+    expect(UV82.figure(lastScreen(UV82.actions[0].steps()))).toContain('lcd-slot');
+  });
+
+  it('pas de VFO/MR ni BAND : MENU maintenu à l\'allumage, fréquence tapée directement', () => {
+    const k = keysOf(UV82.actions.find((a) => a.id === 'vfomr').steps()).map((a) => a.key);
+    expect(k.slice(0, 3)).toEqual(['VOL', 'MENU', 'VOL']);
+    const f = keysOf(UV82.actions.find((a) => a.id === 'frequence').steps({ freq: '145.500' })).map((a) => a.key);
+    expect(f).not.toContain('BAND');
+    expect(f.slice(-6).join('')).toBe('145500');
+  });
+});

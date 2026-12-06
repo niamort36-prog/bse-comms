@@ -19,6 +19,8 @@ export const SPECS = {
   uv5r: { vhf: { High: 4.3, Low: 1.6 }, uhf: { High: 3, Low: 1 }, sens: -118 },
   // Annoncé « 10 W » (5 / 10 W), 3 niveaux H / M / L ; aucune mesure publiée du modèle de base
   // (UV-25 Plus mesuré à 12 W en VHF par un vendeur) : ≈ 2/3 de l'annonce ; 0,25 µV à 12 dB SINAD
+  // Manuel UV-82 : 5 / 1 W ; même étage que l'UV-5R (mesures UV-82 « HP » 8 W : 6-7 W), 0,2 µV
+  uv82: { vhf: { High: 4.5, Low: 1.5 }, uhf: { High: 3.5, Low: 1 }, sens: -118 },
   uv25: { vhf: { HIGH: 7, MIDDLE: 3.5, LOW: 1 }, uhf: { HIGH: 6, MIDDLE: 3, LOW: 1 }, sens: -116 },
   // Annoncé 10 / 4 / 1 W ; mesuré (miklor) ≈ 7,6 / 4,7 / 3,1 W VHF, 7,1 / 4,5 / 3,0 W UHF
   dm32: { vhf: { High: 7.6, Middle: 4.7, Low: 3.1 }, uhf: { High: 7.1, Middle: 4.5, Low: 3 }, sens: -117 },
@@ -74,6 +76,7 @@ export const ANTENNES = [
 /** Antenne fournie avec chaque radio (gain réel estimé, dBi). */
 const ORIGINE = {
   uv5r: { cm: 15, vhf: -8, uhf: -4 }, // « boudin » court
+  uv82: { cm: 19, vhf: -7, uhf: -3.5 }, // antenne d'origine un peu plus longue que l'UV-5R
   uv25: { cm: 17, vhf: -7.5, uhf: -3.5 }, // antenne courte d'origine
   dm32: { cm: 17, vhf: -7, uhf: -3 },
   ar152: { cm: 48, vhf: -1.5, uhf: 0 }, // livrée avec l'antenne tactique repliable 48 cm
