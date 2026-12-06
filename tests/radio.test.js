@@ -414,3 +414,42 @@ describe('UV-82', () => {
     expect(f.slice(-6).join('')).toBe('145500');
   });
 });
+
+import { FCS152 } from '../src/radio/models/fcs152.js';
+
+describe('FCS PRC-152 + KDU', () => {
+  const keysOf = (steps) => steps.flatMap((s) => s.actions);
+  const devices = { radio: FCS152, kdu: FCS152.kdu };
+
+  it('chaque procédure est cohérente sur chaque appareil (touches, écrans)', () => {
+    for (const a of FCS152.actions) {
+      for (const via of a.supports) {
+        const dev = devices[via];
+        const ids = new Set(dev.keys.map((k) => k.id));
+        const steps = a.steps(undefined, via);
+        expect(steps.length, `${a.id}/${via}`).toBeGreaterThan(0);
+        for (const s of steps) {
+          expect(s.texte, a.id).toBeTruthy();
+          for (const act of s.actions) {
+            expect(ids.has(act.key), `${a.id}/${via} : touche ${act.key}`).toBe(true);
+            expect(dev.nested(act.screen)).toContain('<svg');
+          }
+        }
+        expect(dev.figure(steps[0].before)).toContain('lcd-slot');
+      }
+    }
+  });
+
+  it('◄ / ► de la radio deviennent le joystick sur le KDU', () => {
+    const a = FCS152.actions.find((x) => x.id === 'vfochan');
+    expect(keysOf(a.steps(undefined, 'radio'))[0].key).toBe('◄');
+    expect(keysOf(a.steps(undefined, 'kdu'))[0].key).toBe('J◄');
+    expect(a.steps(undefined, 'kdu')[0].texte).toContain('joystick');
+  });
+
+  it('fréquence rapide : 7 chiffres puis ENT', () => {
+    const k = keysOf(FCS152.actions.find((x) => x.id === 'frequence').steps({ freq: '438.00000' }));
+    expect(k.map((x) => x.key).join('')).toBe('4380000ENT');
+    expect(k.at(-1).screen.freq).toBe('438.0000');
+  });
+});

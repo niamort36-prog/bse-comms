@@ -808,3 +808,13 @@
 @keyframes dictee-pulse { 50% { box-shadow: 0 0 0 8px rgba(192, 57, 43, .25); } }
 .pt-ht { background: repeating-linear-gradient(90deg, #c050ff 0 6px, transparent 6px 10px); height: 4px !important; margin-top: 7px; }
 .pt-mat { background: #ff3b6b; border-radius: 50% !important; margin-left: 8px; }
+
+/* Panneau déporté KDU (PRC-152 FCS) : dessin en largeur, et choix radio / KDU */
+.radio-figure.kdu-figure { height: auto; width: 46%; max-width: 46%; align-self: center; }
+.radio-figure.kdu-figure + .radio-side { min-width: 0; flex: 1; }
+.radio-figure.kdu-figure svg { width: 100%; height: auto; }
+@media (max-width: 760px) { .radio-figure.kdu-figure { width: 100%; max-width: 100%; height: auto; } }
+.support-choices { grid-template-columns: 1fr 1fr; }
+.support-btn { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 8px; }
+.sp-fig { display: flex; justify-content: center; align-items: center; height: 180px; max-width: 100%; }
+.sp-fig svg { height: 100%; width: auto; max-width: 100%; }

@@ -8,7 +8,7 @@ import { analyse, offset, CTCSS } from '../../radio/freq.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const tap = () => navigator.vibrate?.(15);
-const KEY_NAMES = { '*': '✱', '#': '#', VOL: 'VOLUME', CH: 'SÉLECTEUR', MENU: 'MENU / OK', BACK: '↩ RETOUR', '▲': '▲', '▼': '▼', 'PRE+': 'PRE +', 'PRE-': 'PRE −', 'VOL+': 'VOL +', 'VOL-': 'VOL −', KNOB: 'BOUTON MULTIFONCTION', CHK: 'BOUTON CANAL', 'A▲': '▲ (côté)', 'B▼': '▼ (côté)' };
+const KEY_NAMES = { 'J◄': 'JOYSTICK ◄', 'J►': 'JOYSTICK ►', 'J▲': 'JOYSTICK ▲', 'J▼': 'JOYSTICK ▼', 'J●': 'JOYSTICK (appui)', 'PRE▲': 'PRE ▲', 'PRE▼': 'PRE ▼', 'VOL▲': 'VOL ▲', 'VOL▼': 'VOL ▼', '*': '✱', '#': '#', VOL: 'VOLUME', CH: 'SÉLECTEUR', MENU: 'MENU / OK', BACK: '↩ RETOUR', '▲': '▲', '▼': '▼', 'PRE+': 'PRE +', 'PRE-': 'PRE −', 'VOL+': 'VOL +', 'VOL-': 'VOL −', KNOB: 'BOUTON MULTIFONCTION', CHK: 'BOUTON CANAL', 'A▲': '▲ (côté)', 'B▼': '▼ (côté)' };
 
 let run = 0; // jeton d'animation : toute nouvelle action annule la précédente
 const lastValues = {}; // derniers paramètres saisis, par action
@@ -17,8 +17,9 @@ export function renderRadio(main, view = { screen: 'modeles' }) {
   run++;
   if (view.screen === 'modeles') return drawModels(main);
   if (view.screen === 'actions') return drawActions(main, view.model);
-  if (view.screen === 'params') return drawParams(main, view.model, view.action);
-  return drawPlayer(main, view.model, view.action, view.step ?? 0, view.values ?? {});
+  if (view.screen === 'support') return drawSupport(main, view.model, view.action);
+  if (view.screen === 'params') return drawParams(main, view.model, view.action, view.via ?? 'radio');
+  return drawPlayer(main, view.model, view.action, view.step ?? 0, view.values ?? {}, view.via ?? 'radio');
 }
 
 /** Vignette de la radio (écran d'accueil de sa première procédure). */
@@ -68,9 +69,32 @@ function drawActions(main, model) {
   $$('[data-action]', main).forEach((b) => b.addEventListener('click', () => {
     tap();
     const action = model.actions.find((a) => a.id === b.dataset.action);
-    renderRadio(main, action.params ? { screen: 'params', model, action } : { screen: 'player', model, action, step: 0 });
+    const sup = action.supports ?? ['radio'];
+    if (model.kdu && sup.includes('radio') && sup.includes('kdu')) renderRadio(main, { screen: 'support', model, action });
+    else openAction(main, model, action, sup[0]);
   }));
   $('[data-back]', main).addEventListener('click', () => renderRadio(main, { screen: 'modeles' }));
+}
+
+function openAction(main, model, action, via) {
+  renderRadio(main, action.params ? { screen: 'params', model, action, via } : { screen: 'player', model, action, step: 0, via });
+}
+
+/** Réglage possible sur la radio ou sur le panneau déporté (KDU) : choix de l'appareil. */
+function drawSupport(main, model, action) {
+  const fig = (dev, via) => {
+    try { return dev.figure(action.steps(undefined, via)[0].before); } catch { return ''; }
+  };
+  main.innerHTML = `
+    <h1 class="screen-title">${esc(model.nom)} — ${esc(action.titre)}</h1>
+    <p class="hint">Ce réglage se fait sur la radio ou sur le panneau déporté KDU. Sur quoi voulez-vous le faire ?</p>
+    <div class="choices support-choices">
+      <button class="btn-choice support-btn" data-via="radio"><span class="sp-fig" style="aspect-ratio:${model.ratio}">${fig(model, 'radio')}</span>📻 SUR LA RADIO</button>
+      <button class="btn-choice support-btn" data-via="kdu"><span class="sp-fig" style="aspect-ratio:${model.kdu.ratio}">${fig(model.kdu, 'kdu')}</span>🎛 SUR LE KDU</button>
+    </div>
+    <div class="actions"><button class="act act-back" data-back>← Actions</button></div>`;
+  $$('[data-via]', main).forEach((b) => b.addEventListener('click', () => { tap(); openAction(main, model, action, b.dataset.via); }));
+  $('[data-back]', main).addEventListener('click', () => renderRadio(main, { screen: 'actions', model }));
 }
 
 /** Chiffres à taper : 3 décimales, arrondies au-dessus (ex. 446.00625 → 446.007). */
@@ -79,17 +103,18 @@ function roundUp(f, m) {
   return m && m !== '00' ? `${mhz}.${String(Number(dec) + 1).padStart(3, '0')}` : f;
 }
 
-function drawPlayer(main, model, action, index, values) {
-  const steps = action.steps(values);
+function drawPlayer(main, model, action, index, values, via = 'radio') {
+  const steps = action.steps(values, via);
+  const dev = via === 'kdu' && model.kdu ? model.kdu : model; // appareil dessiné
   const step = steps[index];
   const last = index === steps.length - 1;
   const myRun = ++run;
 
   main.innerHTML = `
     <div class="radio-player">
-      <div class="radio-figure" style="aspect-ratio:${model.ratio}">${model.figure(step.before)}</div>
+      <div class="radio-figure ${dev === model ? '' : 'kdu-figure'}" style="aspect-ratio:${dev.ratio}">${dev.figure(step.before)}</div>
       <div class="radio-side">
-        <div class="radio-head">${esc(model.nom)} · ${esc(action.titre)}</div>
+        <div class="radio-head">${esc(model.nom)}${dev === model ? '' : ' · KDU'} · ${esc(action.titre)}</div>
         ${action.note && index === 0 ? `<p class="hint">ℹ ${esc(action.note)}</p>` : ''}
         <div class="radio-count">ÉTAPE ${index + 1} / ${steps.length}</div>
         <p class="radio-text">${esc(step.texte)}</p>
@@ -110,7 +135,7 @@ function drawPlayer(main, model, action, index, values) {
 
   async function play() {
     const token = ++run;
-    slot.innerHTML = model.nested(step.before);
+    slot.innerHTML = dev.nested(step.before);
     hl.innerHTML = '';
     $$('.radio-key', main).forEach((k) => k.classList.remove('done', 'now'));
     await sleep(500);
@@ -118,12 +143,12 @@ function drawPlayer(main, model, action, index, values) {
       if (token !== run || !svg.isConnected) return;
       const chip = $(`.radio-key[data-i="${i}"]`, main);
       chip?.classList.add('now');
-      hl.innerHTML = highlightSvg(model, a.key, a.press, a.repeat);
+      hl.innerHTML = highlightSvg(dev, a.key, a.press, a.repeat);
       $(`[data-key="${CSS.escape(a.key)}"]`, svg)?.classList.add('pressed');
       await sleep(a.press === 'long' ? 2000 : a.press === 'tourner' ? 1300 : 600 + 220 * Math.min((a.repeat ?? 1) - 1, 10));
       if (token !== run) return;
       $(`[data-key="${CSS.escape(a.key)}"]`, svg)?.classList.remove('pressed');
-      slot.innerHTML = model.nested(a.screen);
+      slot.innerHTML = dev.nested(a.screen);
       navigator.vibrate?.(10);
       chip?.classList.replace('now', 'done');
       await sleep(step.actions.length > 3 ? 420 : 650);
@@ -131,7 +156,7 @@ function drawPlayer(main, model, action, index, values) {
     // Dernière touche laissée en évidence pour mémoire
     if (token === run && step.actions.length) {
       const lastA = step.actions.at(-1);
-      hl.innerHTML = highlightSvg(model, lastA.key, lastA.press, lastA.repeat).replace('hl-ring', 'hl-ring hl-static');
+      hl.innerHTML = highlightSvg(dev, lastA.key, lastA.press, lastA.repeat).replace('hl-ring', 'hl-ring hl-static');
     }
   }
   if (myRun === run) play();
@@ -140,13 +165,13 @@ function drawPlayer(main, model, action, index, values) {
   $('[data-next]', main).addEventListener('click', () => {
     tap();
     if (last) renderRadio(main, { screen: 'actions', model });
-    else renderRadio(main, { screen: 'player', model, action, step: index + 1, values });
+    else renderRadio(main, { screen: 'player', model, action, step: index + 1, values, via });
   });
   $('[data-quit]', main).addEventListener('click', () => { tap(); renderRadio(main, { screen: 'actions', model }); });
 }
 
 /** Paramètres de l'action (fréquence, canal, CTCSS, nom…) avant l'animation. */
-function drawParams(main, model, action) {
+function drawParams(main, model, action, via = 'radio') {
   const values = { ...Object.fromEntries(action.params.map((p) => [p.id, p.default])), ...lastValues[action.id] };
   const field = (p) => {
     const v = values[p.id];
@@ -200,6 +225,7 @@ function drawParams(main, model, action) {
         // Chiffres à taper : UV-5R = 6 chiffres arrondis ; DM-32 = tous les chiffres significatifs
         const typed = model.id === 'prc148tri' ? (f.ok ? `chiffre par chiffre au bouton rotatif, ${f.label}` : '')
           : model.id === 'prc148' ? (f.ok ? `▲▼ ${f.label.slice(0, 6)} puis ${f.label.slice(6)}` : '')
+          : model.id === 'fcs152' ? (f.ok ? `${f.label.slice(0, f.label.indexOf('.') + 5).replace('.', '')} puis ENT` : '')
           : model.id === 'uv25' ? (f.ok ? f.label.padEnd(9, '0').slice(0, 9).replace('.', '') : '')
           : ['uv5r', 'uv82'].includes(model.id)
           ? `${f.typed.join('')}${f.step !== '6.25K' ? ` (pas ${f.step})` : ''}`
@@ -210,8 +236,9 @@ function drawParams(main, model, action) {
       }
       if (p.type === 'channel') {
         const n = Number(values[p.id]);
-        const good = Number.isInteger(n) && n >= 0 && n <= 127;
-        msg.textContent = good ? '' : '✗ Canal de 0 à 127';
+        const max = model.id === 'fcs152' ? 99 : 127;
+        const good = Number.isInteger(n) && n >= 0 && n <= max;
+        msg.textContent = good ? '' : `✗ Canal de 0 à ${max}`;
         msg.classList.toggle('bad', !good);
         ok &&= good;
       }
@@ -255,7 +282,7 @@ function drawParams(main, model, action) {
     const clean = { ...values };
     for (const p of action.params) if (p.type === 'channel') clean[p.id] = Number(values[p.id]);
     lastValues[action.id] = clean;
-    renderRadio(main, { screen: 'player', model, action, step: 0, values: clean });
+    renderRadio(main, { screen: 'player', model, action, step: 0, values: clean, via });
   });
   validate();
 }
