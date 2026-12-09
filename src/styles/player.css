@@ -752,6 +752,9 @@
 .gr-table { width: 100%; border-collapse: collapse; font-size: 16px; margin: 8px 0; }
 .gr-table th, .gr-table td { border: 1px solid #3a3a3a; padding: 6px 8px; text-align: left; vertical-align: top; }
 .gr-table th { color: var(--gold); font-size: 14px; letter-spacing: .06em; text-transform: uppercase; }
+.gr-table-dep { font-size: 14px; }
+.gr-table-dep th, .gr-table-dep td { padding: 5px 6px; }
+.gr-table-dep td:first-child, .gr-table-dep td:nth-child(2), .gr-table-dep td:nth-child(3) { white-space: nowrap; }
 .gr-table-4 td { font-size: 14px; white-space: nowrap; }
 .gr-details { margin: 10px 0; border: 1px solid #3a3a3a; border-radius: 8px; padding: 8px 10px; }
 .gr-details summary { cursor: pointer; font-weight: 700; color: var(--gold); min-height: 32px; }
@@ -835,6 +838,10 @@
 .gr-mount { fill: #1a1a17; }
 .gr-goggle { fill: #111; }
 .gr-goggle-r { stroke: var(--gold); stroke-width: 1.2; opacity: .8; }
+.gr-coax { fill: none; stroke: #0c0c0a; stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 2px rgba(227, 178, 60, .6)); }
+.gr-mount-b { fill: #2a2f20; stroke: var(--gold); stroke-width: 1; }
+.gr-racc circle { fill: #111; stroke: var(--gold); stroke-width: 1.5; }
+.gr-svg .gr-racc-n { fill: var(--gold); font-size: 10px; font-weight: 800; stroke-width: 0; }
 .gr-cable { fill: none; stroke: var(--gold); stroke-width: 1.5; stroke-dasharray: 3 2; }
 .gr-ptt { fill: #111; stroke: var(--gold); stroke-width: 1.2; }
 .gr-man-leg { fill: #cfc6a6; }

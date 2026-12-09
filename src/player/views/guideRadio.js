@@ -163,6 +163,18 @@ const SVG_PORT = svg(400, 200, 'topo', `
   <text x="146" y="147" class="gr-s gr-ko" text-anchor="start">✗ antenne pliée / collée au corps</text>
   <text x="146" y="167" class="gr-s gr-ko" text-anchor="start">✗ corps entre vous et l'autre poste</text>`);
 
+const raccord = (x, y, n) => `<g class="gr-racc"><circle cx="${x}" cy="${y}" r="7"/><text x="${x}" y="${y + 3.5}" class="gr-racc-n">${n}</text></g>`;
+const SVG_DEPORT = svg(320, 150, 'topo', `
+  <path d="M68 112 C 68 96, 150 120, 170 80 S 222 46, 230 50" class="gr-coax"/>
+  ${radio(60, 140, 0.9)}${raccord(84, 104, 1)}
+  <rect x="226" y="46" width="24" height="10" rx="2" class="gr-mount-b"/>${raccord(218, 66, 2)}
+  <line x1="240" y1="46" x2="240" y2="8" class="gr-ico-ant"/><circle cx="240" cy="8" r="2.5" class="gr-ico-tip"/>${raccord(256, 34, 3)}
+  <text x="100" y="140" class="gr-s" text-anchor="start">radio basse / dans le dos</text>
+  <text x="140" y="76" class="gr-s gr-tag">câble ≈ 1 m</text>
+  <text x="256" y="70" class="gr-s" text-anchor="start">support</text><text x="256" y="82" class="gr-s" text-anchor="start">d’épaule</text>
+  <text x="312" y="16" class="gr-s gr-ok" text-anchor="end">antenne</text><text x="312" y="28" class="gr-s gr-ok" text-anchor="end">dégagée</text>
+  <text x="12" y="18" class="gr-s" text-anchor="start">① ② ③ raccords :</text><text x="12" y="31" class="gr-s" text-anchor="start">≈ 0,1 dB chacun</text>`);
+
 const SVG_CORPS = svg(320, 110, 'topo', `
   <path d="M46 55 L2 18 V92 Z" fill="url(#gr-g-shadow)"/>
   <path d="M40 55 q-6 -8 -12 0 t-12 0" class="gr-wave gr-weak"/>
@@ -287,11 +299,30 @@ const SECTIONS = [
       ${card('Où placer la radio sur le gilet', 'En haut du gilet (épaule, poche radio haute ou « wing » côté main faible), antenne verticale et qui dépasse de l\'épaule. Le PTT déporté se fixe devant, accessible de la main faible : la main forte reste sur la réplique. Les câbles passent dans le MOLLE sans gêner l\'épaulement, les chargeurs ni la sangle.', SVG_PORT)}
       ${card('Le corps bloque l\'onde', 'Le corps humain (surtout en UHF) absorbe le signal : quand l\'autre poste est derrière vous, vous perdez 10 à 20 dB, soit la moitié de la portée ou plus. Pour une liaison difficile, tournez-vous face à la direction de l\'autre poste, ou sortez la radio du gilet et tenez-la haute.', SVG_CORPS)}
       ${card('Comment rayonne l\'antenne', 'L\'antenne envoie l\'onde tout autour d\'elle, pas par sa pointe. Antenne verticale chez les deux joueurs = meilleure liaison. Pointer l\'antenne vers l\'autre poste est la PIRE position. Une antenne couchée à l\'horizontale perd beaucoup face à une antenne verticale.', SVG_LOBE)}
+      ${card('Câble de déport d\'antenne', 'Pour que l\'antenne dépasse de l\'épaule sans porter la radio en haut du gilet, il existe des câbles de déport (kits « antenna relocation ») : la radio reste en poche basse ou dans le dos, l\'antenne se fixe sur la bretelle ou l\'épaule. On sort l\'antenne du masque du corps (10 à 20 dB), mais chaque mètre de câble et chaque raccord perdent un peu de puissance, à l\'émission ET à la réception.', SVG_DEPORT)}
+      <table class="gr-table gr-table-dep">
+        <tr><th>Câble (50 Ω)</th><th>UHF 446<br>dB / m</th><th>VHF 145<br>dB / m</th><th>Remarque</th></tr>
+        <tr><td><b>RG-174</b></td><td>≈ 0,6-0,8</td><td>≈ 0,35</td><td>très fin et souple, le plus de pertes</td></tr>
+        <tr><td><b>RG-316</b></td><td>≈ 0,55</td><td>≈ 0,3</td><td>fin, souple, courant dans les kits</td></tr>
+        <tr><td><b>RG-58</b></td><td>≈ 0,35</td><td>≈ 0,2</td><td>plus gros, bon compromis</td></tr>
+        <tr><td><b>LMR-195</b></td><td>≈ 0,25</td><td>≈ 0,15</td><td>« faibles pertes », assez souple</td></tr>
+        <tr><td><b>LMR-240</b></td><td>≈ 0,17</td><td>≈ 0,1</td><td>trop rigide pour un gilet</td></tr>
+      </table>
+      <div class="gr-grid">
+        ${mini('Raccords', 'Un raccord SMA, BNC ou TNC de qualité perd environ 0,1 dB. Chaque adaptateur ajouté en ajoute un autre : évitez de les empiler.')}
+        ${mini('Fiches à éviter', 'PL-259 / SO-239 (« UHF ») : impédance non constante, faites pour moins de 300 MHz. RP-SMA (Wi-Fi) : ne se raccorde pas correctement à une SMA.')}
+        ${mini('Mâle ou femelle ?', 'Baofeng, Abbree, Ailunce : radio SMA mâle, antenne SMA femelle. Répliques PRC : TNC. Le câble doit avoir la bonne fiche de chaque côté.')}
+        ${mini('Mauvais raccord', 'Mal serré, oxydé, humide ou bas de gamme : la perte grimpe vite et la radio peut chauffer en émission. Serrez à la main et gardez les caches.')}
+      </div>
+      <div class="gr-tip"><b>Exemple :</b> 1 m de RG-316 + 3 raccords ≈ 0,55 + 0,3 ≈ <b>0,9 dB</b>, environ 5 à 10 % de portée en moins,
+        contre 10 à 20 dB récupérés en sortant l'antenne du masque du corps : largement gagnant.</div>
+      <div class="gr-warn"><b>À l'inverse :</b> 3 m de RG-174 + 5 adaptateurs ≈ 2,1 + 0,5 ≈ <b>2,6 dB</b>, plus encore avec des raccords bas de gamme ;
+        à 3 dB, la moitié de la puissance est perdue. Câble le plus court possible, sans pli serré ni écrasement, et le moins de raccords possible.
+        Sans le boîtier de la radio, l'antenne perd son plan de masse : préférez un kit prévu pour (support métallique) ou ajoutez un contrepoids.</div>
       <div class="gr-grid">
         ${mini('Distance au corps', 'Une antenne qui touche le corps se désaccorde : la portée peut s\'effondrer. Gardez quelques cm entre l\'antenne et vous.')}
         ${mini('Ne la tenez pas', 'Ne serrez pas l\'antenne dans la main pour émettre : tenez le boîtier.')}
         ${mini('Antenne plus longue', 'Une antenne de 40 à 50 cm (ex. NA-771, Abbree 48 cm) gagne beaucoup sur l\'antenne d\'origine, surtout en VHF. Voir Docu → CARTE DE PORTÉE.')}
-        ${mini('Déport d\'antenne', 'Un câble de déport permet de mettre la radio dans le dos et l\'antenne en haut de l\'épaule : le meilleur des deux.')}
         ${mini('Contrepoids', 'Un fil d\'environ 50 cm (VHF) ou 17 cm (UHF) relié à la masse de l\'antenne (« tiger tail ») améliore nettement une antenne de portatif.')}
         ${mini('Micro', 'Parlez à 3-5 cm du micro, sur le côté, sans crier : une voix saturée est moins compréhensible.')}
         ${mini('Oreillette', 'Une oreillette évite que l\'adversaire entende votre radio et vous permet d\'entendre en plein échange de tirs.')}
