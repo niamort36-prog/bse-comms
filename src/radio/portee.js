@@ -154,9 +154,20 @@ export function clutterLoss(mForet, mVille, mhz, veg = { g: 1, a: 1 }) {
 
 /** Affaiblissement maximal admissible (dB) : [fiable, limite]. */
 export function budget(w, mhz, sens, ant = ORIGINE.uv5r, contrepoids = false) {
-  const pDbm = 10 * Math.log10(w * 1000);
-  const g = (mhz < 300 ? ant.vhf : ant.uhf) + (contrepoids ? gainContrepoids(mhz) : 0);
-  const max = pDbm + 2 * (g - perteCorps(mhz, ant.cm)) - sens;
+  return budgetLiaison(w, mhz, { ant, contrepoids }, { ant, contrepoids, sens });
+}
+
+/** Gain net d'un poste porté sur le gilet (dBi) : antenne + contrepoids − masque du corps. */
+const gainPoste = (mhz, { ant = ORIGINE.uv5r, contrepoids = false }) =>
+  (mhz < 300 ? ant.vhf : ant.uhf) + (contrepoids ? gainContrepoids(mhz) : 0) - perteCorps(mhz, ant.cm);
+
+/**
+ * Bilan d'une liaison entre deux postes différents (émetteur → récepteur), dB : [fiable, limite].
+ * @param {{ant:object, contrepoids?:boolean}} tx poste émetteur
+ * @param {{ant:object, contrepoids?:boolean, sens:number}} rx poste récepteur (sensibilité utile, dBm)
+ */
+export function budgetLiaison(w, mhz, tx, rx) {
+  const max = 10 * Math.log10(w * 1000) + gainPoste(mhz, tx) + gainPoste(mhz, rx) - rx.sens;
   return [max - MARGE, max];
 }
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeLoss, budget, knifeEdge, watts, SPECS, ANTENNES, antenne, facteurVegetation, saisonDuJour, clutterLoss } from '../src/radio/portee.js';
+import { computeLoss, budget, knifeEdge, watts, SPECS, ANTENNES, antenne, budgetLiaison, facteurVegetation, saisonDuJour, clutterLoss } from '../src/radio/portee.js';
 import { RADIOS } from '../src/radio/models/index.js';
 
 const at = (r, a, d) => r.loss[a * r.n + Math.round(d / r.pas) - 1];
@@ -108,5 +108,17 @@ describe('saison / humidité du feuillage', () => {
   it('saison d\'après le mois', () => {
     expect(saisonDuJour(new Date(2026, 11, 9))).toBe('hiver');
     expect(saisonDuJour(new Date(2026, 6, 1))).toBe('ete');
+  });
+});
+
+describe('liaison entre deux postes différents', () => {
+  const poste = (id, ant = 'origine') => ({ ant: antenne(id, ant), sens: SPECS[id].sens });
+  it('deux postes identiques = budget symétrique', () => {
+    expect(budgetLiaison(3, 446, poste('uv5r'), poste('uv5r'))).toEqual(budget(3, 446, -118, antenne('uv5r')));
+  });
+  it('une meilleure antenne / sensibilité en réception allonge la portée', () => {
+    const [, a] = budgetLiaison(3, 446, poste('uv5r'), poste('uv5r'));
+    expect(budgetLiaison(3, 446, poste('uv5r'), poste('uv5r', 'abbree108'))[1]).toBeGreaterThan(a);
+    expect(budgetLiaison(3, 446, poste('uv5r'), poste('hd2', 'rhd701'))[1]).toBeGreaterThan(a);
   });
 });

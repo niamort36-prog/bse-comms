@@ -703,11 +703,12 @@
 .pt-wrap2 { flex-wrap: wrap; }
 .pt-wrap2 .btn-choice { flex: 1 1 45%; }
 .pt-tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--gold); margin-top: 4px; }
-.pt-tab { flex: 1; min-height: 44px; font: inherit; font-weight: 700; font-size: 16px; color: var(--text-dim); background: var(--panel-light);
+.pt-tab { flex: 1; min-width: 0; min-height: 44px; padding: 2px 4px; font: inherit; font-weight: 700; font-size: 15px; color: var(--text-dim); background: var(--panel-light);
   border: 1px solid var(--border); border-bottom: none; border-radius: 8px 8px 0 0; cursor: pointer; }
 .pt-tab.selected { color: #000; background: var(--gold); }
 .pt-pane { display: flex; flex-direction: column; gap: 6px; }
-.pt-pane[hidden] { display: none; }
+.pt-pane[hidden], .pt-rxbox[hidden] { display: none; }
+.pt-rxbox { display: flex; flex-direction: column; gap: 6px; }
 .pt-row .btn-choice { flex: 1; }
 .pt-row .btn-choice small { font-size: 13px; }
 .pt-go { background: var(--act-ok); border-color: var(--act-ok); color: #fff; }

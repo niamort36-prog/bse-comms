@@ -4,12 +4,13 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { $, $$, esc } from '../../lib/dom.js';
 import { RADIOS } from '../../radio/models/index.js';
-import { SPECS, ANTENNES, antenne, niveaux, watts, budget, computeLoss, loadElevation, loadClutter, projector, HAUTEUR,
+import { SPECS, ANTENNES, antenne, niveaux, watts, budgetLiaison, computeLoss, loadElevation, loadClutter, projector, HAUTEUR,
   SAISONS, HUMIDITES, HUMIDITE_SAISON, saisonDuJour, facteurVegetation } from '../../radio/portee.js';
 
 const BANDES = [['VHF 145', 145], ['UHF 446', 446]];
 let state = { radio: 'uv5r', niveau: null, mhz: 446, antenne: 'origine', contrepoids: false,
-  saison: saisonDuJour(), humidite: HUMIDITE_SAISON[saisonDuJour()] };
+  saison: saisonDuJour(), humidite: HUMIDITE_SAISON[saisonDuJour()],
+  rx: { meme: true, radio: 'uv5r', antenne: 'origine', contrepoids: false, niveau: null } };
 const dbi = (v) => `${v > 0 ? '+' : ''}${String(v).replace('.', ',')} dBi`;
 
 /**
@@ -58,7 +59,8 @@ export function renderPortee(main) {
         <button class="btn-choice pt-gps" id="pt-gps">📍 ME LOCALISER</button>
         <p class="hint" id="pt-pos">…ou touchez la carte pour placer l'émetteur.</p>
         <div class="pt-tabs" role="tablist">
-          <button class="pt-tab selected" data-tab="radio" role="tab">📻 Radio</button>
+          <button class="pt-tab selected" data-tab="radio" role="tab">📻 Émission</button>
+          <button class="pt-tab" data-tab="rx" role="tab">📡 Réception</button>
           <button class="pt-tab" data-tab="saison" role="tab">🍂 Saison</button>
         </div>
         <div class="pt-pane" data-pane="radio">
@@ -72,6 +74,21 @@ export function renderPortee(main) {
         <div class="pt-row" id="pt-pw"></div>
         <div class="pt-label">Fréquence</div>
         <div class="pt-row" id="pt-band">${BANDES.map(([l, f]) => `<button class="btn-choice" data-mhz="${f}">${l}</button>`).join('')}</div>
+        </div>
+        <div class="pt-pane" data-pane="rx" hidden>
+          <label class="pt-check"><input type="checkbox" id="pt-meme"> Même poste qu’en émission</label>
+          <div class="pt-rxbox" id="pt-rxbox">
+            <div class="pt-label">Radio en réception</div>
+            ${dropdownHtml('pt-rxradio', radios.map((r) => ({ value: r.id, label: `${r.marque} ${r.nom}` })))}
+            <div class="pt-label">Antenne en réception</div>
+            ${dropdownHtml('pt-rxant', ANTENNES.map((a) => ({ value: a.id, label: a.nom })))}
+            <p class="hint pt-antinfo" id="pt-rxantinfo"></p>
+            <label class="pt-check"><input type="checkbox" id="pt-rxcp"> Contrepoids (« tiger tail »)</label>
+            <div class="pt-label">Puissance pour répondre</div>
+            <div class="pt-row" id="pt-rxpw"></div>
+          </div>
+          <p class="hint pt-note">La carte montre où ce poste reçoit l’émetteur placé. Avec deux radios différentes, la portée du retour
+            (le récepteur qui répond) n’est pas la même : elle est indiquée dans le résultat.</p>
         </div>
         <div class="pt-pane" data-pane="saison" hidden>
           <div class="pt-label">Saison</div>
@@ -147,6 +164,30 @@ export function renderPortee(main) {
     $('#pt-antinfo', main).textContent = `Gain réel estimé : VHF ${dbi(a.vhf)} · UHF ${dbi(a.uhf)} · ${a.cm} cm`
       + (a.annonce ? ` (annoncé ${a.annonce})` : '');
   };
+  const rxRadioDd = bindDropdown($('#pt-rxradio', main), (v) => { state.rx.radio = v; drawRx(); });
+  const rxAntDd = bindDropdown($('#pt-rxant', main), (v) => { state.rx.antenne = v; drawRx(); });
+  const drawRx = () => {
+    const rx = state.rx;
+    $('#pt-meme', main).checked = rx.meme;
+    $('#pt-rxcp', main).checked = rx.contrepoids;
+    $('#pt-rxbox', main).hidden = rx.meme;
+    const nv = niveaux(rx.radio);
+    if (!nv.includes(rx.niveau)) rx.niveau = nv[0];
+    $('#pt-rxpw', main).innerHTML = nv.map((n) => `<button class="btn-choice ${n === rx.niveau ? 'selected' : ''}" data-rxpw="${n}">
+      ${n}<small>${String(watts(rx.radio, n, state.mhz)).replace('.', ',')} W</small></button>`).join('');
+    rxRadioDd.set(rx.radio);
+    rxAntDd.set(rx.antenne);
+    const a = antenne(rx.radio, rx.antenne);
+    $('#pt-rxantinfo', main).textContent = `Gain réel estimé : VHF ${dbi(a.vhf)} · UHF ${dbi(a.uhf)} · ${a.cm} cm · sensibilité ${SPECS[rx.radio].sens} dBm`
+      + (a.annonce ? ` (annoncé ${a.annonce})` : '');
+  };
+  $('#pt-meme', main).addEventListener('change', (e) => { state.rx.meme = e.target.checked; drawRx(); });
+  $('#pt-rxcp', main).addEventListener('change', (e) => { state.rx.contrepoids = e.target.checked; });
+  $('#pt-rxpw', main).addEventListener('click', (e) => {
+    const b = e.target.closest('[data-rxpw]');
+    if (b) { state.rx.niveau = b.dataset.rxpw; drawRx(); }
+  });
+  drawRx();
   const drawSaison = () => {
     $$('[data-saison]', main).forEach((b) => b.classList.toggle('selected', b.dataset.saison === state.saison));
     $$('[data-hum]', main).forEach((b) => b.classList.toggle('selected', b.dataset.hum === state.humidite));
@@ -176,7 +217,7 @@ export function renderPortee(main) {
   });
   $('#pt-band', main).addEventListener('click', (e) => {
     const b = e.target.closest('[data-mhz]');
-    if (b) { state.mhz = Number(b.dataset.mhz); drawPower(); }
+    if (b) { state.mhz = Number(b.dataset.mhz); drawPower(); drawRx(); }
   });
   drawPower();
 
@@ -187,9 +228,15 @@ export function renderPortee(main) {
     navigator.vibrate?.(15);
     const [lat, lon] = point;
     const w = watts(state.radio, state.niveau, state.mhz);
-    const [fiable, limite] = budget(w, state.mhz, SPECS[state.radio].sens, antenne(state.radio, state.antenne), state.contrepoids);
+    const tx = { ant: antenne(state.radio, state.antenne), contrepoids: state.contrepoids, sens: SPECS[state.radio].sens };
+    const r = state.rx.meme ? { radio: state.radio, antenne: state.antenne, contrepoids: state.contrepoids } : state.rx;
+    const rx = { ant: antenne(r.radio, r.antenne), contrepoids: r.contrepoids, sens: SPECS[r.radio].sens };
+    const [fiable, limite] = budgetLiaison(w, state.mhz, tx, rx);
+    // Retour : le poste en réception répond à l'émetteur (affaiblissement de trajet identique, bilan différent)
+    const wRetour = state.rx.meme ? w : watts(r.radio, state.rx.niveau, state.mhz);
+    const retour = budgetLiaison(wRetour, state.mhz, rx, tx)[1];
     // Rayon d'étude : 1,5 × la portée en terrain plat dégagé, entre 3 et 15 km
-    const rayon = Math.round(Math.min(15000, Math.max(3000, 1.5 * 10 ** ((limite + 20 * Math.log10(HAUTEUR ** 2)) / 40))));
+    const rayon = Math.round(Math.min(15000, Math.max(3000, 1.5 * 10 ** ((Math.max(limite, retour) + 20 * Math.log10(HAUTEUR ** 2)) / 40))));
     try {
       msg.textContent = 'Téléchargement du relief…';
       const elev = await loadElevation(lat, lon, rayon);
@@ -209,7 +256,16 @@ export function renderPortee(main) {
       marker.bringToFront();
       const { typique, max } = ranges(res, limite);
       const km = (v) => v.toFixed(1).replace('.', ',');
+      const nomRadio = (id) => { const m = RADIOS.find((x) => x.id === id); return `${m.marque} ${m.nom}`; };
+      let txtRetour = '';
+      if (!state.rx.meme) {
+        const rt = ranges(res, retour);
+        txtRetour = ` Réception : ${nomRadio(r.radio)}. Retour (${nomRadio(r.radio)} → émetteur, ${String(wRetour).replace('.', ',')} W) ≈ ${km(rt.typique)} km, jusqu’à ${km(rt.max)} km.`
+          + (rt.typique < typique * 0.9 ? ' ⚠ Le retour porte moins loin : la liaison dans les deux sens est limitée par lui.'
+            : rt.typique > typique * 1.1 ? ' Le retour porte plus loin que l’aller.' : '');
+      }
       msg.textContent = `Portée typique ≈ ${km(typique)} km, jusqu’à ${km(max)} km selon la direction (${String(w).replace('.', ',')} W, ${state.mhz} MHz, ${SAISONS[state.saison].nom.toLowerCase()}, feuillage ${HUMIDITES[state.humidite].nom.toLowerCase()}).`
+        + txtRetour
         + (sansVeg ? ' Forêts, villes, lignes et antennes indisponibles : relief seul.'
           : ` Brouillage pris en compte : ${osm.lignes.length} ligne(s) HT/THT, ${osm.mats.length} antenne(s) relais.`)
         + (osm.penalty(0, 0) >= 3 ? ` ⚠ Émetteur près d'une source de brouillage (−${Math.round(osm.penalty(0, 0))} dB) : éloignez-vous de quelques centaines de mètres.` : '');
