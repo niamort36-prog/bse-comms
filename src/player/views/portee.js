@@ -103,6 +103,7 @@ export function renderPortee(main) {
         <button class="btn-choice pt-go" id="pt-go" disabled>CALCULER LA PORTÉE</button>
         <p class="hint" id="pt-msg"></p>
         <div class="pt-legend"><span class="pt-ok"></span>Liaison fiable <span class="pt-lim"></span>Limite</div>
+        <div class="pt-legend pt-legrx" id="pt-legrx" hidden><span class="pt-sourd"></span>Entend, ne peut pas répondre <span class="pt-muet"></span>Répond, n’entend pas</div>
         <div class="pt-legend"><span class="pt-ht"></span>Ligne HT / THT <span class="pt-mat"></span>Antenne relais</div>
         <p class="hint pt-note">Théorique : postes identiques portés sur le gilet (même radio, même antenne, ${String(HAUTEUR).replace('.', ',')} m), puissances réelles mesurées,
           relief ~30 m, forêts, villes, lignes HT et antennes relais OpenStreetMap (une ligne ne bloque pas l’onde mais ajoute du bruit ; une antenne relais sature les radios proches). Gains d’antenne réels estimés sur portatif (les gains annoncés supposent un plan de sol idéal) ; vérifiez le connecteur SMA mâle / femelle de votre radio.</p>
@@ -234,7 +235,8 @@ export function renderPortee(main) {
     const [fiable, limite] = budgetLiaison(w, state.mhz, tx, rx);
     // Retour : le poste en réception répond à l'émetteur (affaiblissement de trajet identique, bilan différent)
     const wRetour = state.rx.meme ? w : watts(r.radio, state.rx.niveau, state.mhz);
-    const retour = budgetLiaison(wRetour, state.mhz, rx, tx)[1];
+    const retourB = budgetLiaison(wRetour, state.mhz, rx, tx);
+    const retour = retourB[1];
     // Rayon d'étude : 1,5 × la portée en terrain plat dégagé, entre 3 et 15 km
     const rayon = Math.round(Math.min(15000, Math.max(3000, 1.5 * 10 ** ((Math.max(limite, retour) + 20 * Math.log10(HAUTEUR ** 2)) / 40))));
     try {
@@ -251,7 +253,8 @@ export function renderPortee(main) {
       overlay?.remove();
       sources?.remove();
       sources = drawSources(osm).addTo(map);
-      overlay = drawCoverage(res, rayon, lat, lon, fiable, limite).addTo(map);
+      overlay = drawCoverage(res, rayon, lat, lon, fiable, limite, state.rx.meme ? null : retourB).addTo(map);
+      $('#pt-legrx', main).hidden = state.rx.meme;
       map.fitBounds(overlay.getBounds());
       marker.bringToFront();
       const { typique, max } = ranges(res, limite);
@@ -260,7 +263,10 @@ export function renderPortee(main) {
       let txtRetour = '';
       if (!state.rx.meme) {
         const rt = ranges(res, retour);
-        txtRetour = ` Réception : ${nomRadio(r.radio)}. Retour (${nomRadio(r.radio)} → émetteur, ${String(wRetour).replace('.', ',')} W) ≈ ${km(rt.typique)} km, jusqu’à ${km(rt.max)} km.`
+        const db = ranges(res, Math.min(limite, retour));
+        txtRetour = ` Réception : ${nomRadio(r.radio)}. Zone verte / orange = le poste récepteur entend ET peut répondre : ≈ ${km(db.typique)} km, jusqu’à ${km(db.max)} km.`
+          + `${retour < limite ? ' Zone rouge hachurée = il entend mais sa réponse n’arrive pas.' : retour > limite ? ' Zone bleue = sa réponse arriverait mais il n’entend pas l’émetteur.' : ''}`
+          + ` Retour (${nomRadio(r.radio)} → émetteur, ${String(wRetour).replace('.', ',')} W) ≈ ${km(rt.typique)} km, jusqu’à ${km(rt.max)} km.`
           + (rt.typique < typique * 0.9 ? ' ⚠ Le retour porte moins loin : la liaison dans les deux sens est limitée par lui.'
             : rt.typique > typique * 1.1 ? ' Le retour porte plus loin que l’aller.' : '');
       }
@@ -305,13 +311,18 @@ function ranges({ az, n, pas, loss }, limite) {
   return { typique: d[Math.floor(az / 2)], max: d[Math.floor(az * 0.9)] };
 }
 
-/** Image de couverture (vert = fiable, orange = limite) superposée à la carte. */
-function drawCoverage({ az, n, pas, loss }, rayon, lat, lon, fiable, limite) {
+/**
+ * Image de couverture superposée à la carte. Postes identiques : vert = fiable, orange = limite.
+ * Postes différents (retour = [fiable, limite] du sens récepteur → émetteur) : vert / orange = liaison dans
+ * les deux sens, rouge hachuré = le récepteur entend mais ne peut pas répondre, bleu = l'inverse.
+ */
+function drawCoverage({ az, n, pas, loss }, rayon, lat, lon, fiable, limite, retour = null) {
   const S = 600;
   const cv = Object.assign(document.createElement('canvas'), { width: S, height: S });
   const ctx = cv.getContext('2d');
   const img = ctx.createImageData(S, S);
   const m = (2 * rayon) / S;
+  const [fR, lR] = retour ?? [fiable, limite];
   for (let py = 0; py < S; py++) {
     for (let px = 0; px < S; px++) {
       const x = (px + 0.5) * m - rayon;
@@ -322,7 +333,15 @@ function drawCoverage({ az, n, pas, loss }, rayon, lat, lon, fiable, limite) {
       const a = Math.round(((Math.atan2(x, y) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI) * az) % az;
       const l = loss[a * n + j];
       const k = (py * S + px) * 4;
-      if (l <= fiable) { img.data.set([40, 200, 70, 120], k); } else if (l <= limite) { img.data.set([255, 150, 0, 110], k); }
+      const entend = l <= limite;
+      const repond = l <= lR;
+      if (entend && repond) {
+        if (l <= fiable && l <= fR) img.data.set([40, 200, 70, 120], k); else img.data.set([255, 150, 0, 110], k);
+      } else if (entend) {
+        img.data.set((px + py) % 10 < 4 ? [225, 30, 40, 200] : [225, 30, 40, 70], k);
+      } else if (repond) {
+        img.data.set([40, 120, 255, 110], k);
+      }
     }
   }
   ctx.putImageData(img, 0, 0);

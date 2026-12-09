@@ -717,6 +717,10 @@
 .pt-legend span { width: 18px; height: 18px; border-radius: 3px; display: inline-block; }
 .pt-ok { background: rgba(40, 200, 70, .7); }
 .pt-lim { background: rgba(255, 150, 0, .7); margin-left: 8px; }
+.pt-sourd { background: repeating-linear-gradient(45deg, rgba(225, 30, 40, .9) 0 3px, rgba(225, 30, 40, .3) 3px 7px); }
+.pt-muet { background: rgba(40, 120, 255, .7); margin-left: 8px; }
+.pt-legend[hidden] { display: none; }
+.pt-legrx { flex-wrap: wrap; }
 .pt-note { font-size: 13px; }
 .pt-back { display: grid; place-items: center; text-decoration: none; min-height: 48px; margin-top: auto; }
 @media (orientation: portrait) {
