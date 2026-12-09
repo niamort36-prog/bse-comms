@@ -700,6 +700,14 @@
 .pt-check { display: flex; align-items: center; gap: 8px; font-size: 16px; }
 .pt-check input { width: 24px; height: 24px; accent-color: var(--act-ok); }
 .pt-row { display: flex; gap: 6px; }
+.pt-wrap2 { flex-wrap: wrap; }
+.pt-wrap2 .btn-choice { flex: 1 1 45%; }
+.pt-tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--gold); margin-top: 4px; }
+.pt-tab { flex: 1; min-height: 44px; font: inherit; font-weight: 700; font-size: 16px; color: var(--text-dim); background: var(--panel-light);
+  border: 1px solid var(--border); border-bottom: none; border-radius: 8px 8px 0 0; cursor: pointer; }
+.pt-tab.selected { color: #000; background: var(--gold); }
+.pt-pane { display: flex; flex-direction: column; gap: 6px; }
+.pt-pane[hidden] { display: none; }
 .pt-row .btn-choice { flex: 1; }
 .pt-row .btn-choice small { font-size: 13px; }
 .pt-go { background: var(--act-ok); border-color: var(--act-ok); color: #fff; }

@@ -4,10 +4,12 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { $, $$, esc } from '../../lib/dom.js';
 import { RADIOS } from '../../radio/models/index.js';
-import { SPECS, ANTENNES, antenne, niveaux, watts, budget, computeLoss, loadElevation, loadClutter, projector, HAUTEUR } from '../../radio/portee.js';
+import { SPECS, ANTENNES, antenne, niveaux, watts, budget, computeLoss, loadElevation, loadClutter, projector, HAUTEUR,
+  SAISONS, HUMIDITES, HUMIDITE_SAISON, saisonDuJour, facteurVegetation } from '../../radio/portee.js';
 
 const BANDES = [['VHF 145', 145], ['UHF 446', 446]];
-let state = { radio: 'uv5r', niveau: null, mhz: 446, antenne: 'origine', contrepoids: false };
+let state = { radio: 'uv5r', niveau: null, mhz: 446, antenne: 'origine', contrepoids: false,
+  saison: saisonDuJour(), humidite: HUMIDITE_SAISON[saisonDuJour()] };
 const dbi = (v) => `${v > 0 ? '+' : ''}${String(v).replace('.', ',')} dBi`;
 
 /**
@@ -55,6 +57,11 @@ export function renderPortee(main) {
         <h1 class="screen-title">Portée radio</h1>
         <button class="btn-choice pt-gps" id="pt-gps">📍 ME LOCALISER</button>
         <p class="hint" id="pt-pos">…ou touchez la carte pour placer l'émetteur.</p>
+        <div class="pt-tabs" role="tablist">
+          <button class="pt-tab selected" data-tab="radio" role="tab">📻 Radio</button>
+          <button class="pt-tab" data-tab="saison" role="tab">🍂 Saison</button>
+        </div>
+        <div class="pt-pane" data-pane="radio">
         <div class="pt-label">Radio</div>
         ${dropdownHtml('pt-radio', radios.map((r) => ({ value: r.id, label: `${r.marque} ${r.nom}` })))}
         <div class="pt-label">Antenne (sur les deux postes)</div>
@@ -65,6 +72,17 @@ export function renderPortee(main) {
         <div class="pt-row" id="pt-pw"></div>
         <div class="pt-label">Fréquence</div>
         <div class="pt-row" id="pt-band">${BANDES.map(([l, f]) => `<button class="btn-choice" data-mhz="${f}">${l}</button>`).join('')}</div>
+        </div>
+        <div class="pt-pane" data-pane="saison" hidden>
+          <div class="pt-label">Saison</div>
+          <div class="pt-row pt-wrap2" id="pt-saison">${Object.entries(SAISONS).map(([k, s]) => `<button class="btn-choice" data-saison="${k}">${s.nom}</button>`).join('')}</div>
+          <div class="pt-label">Humidité du feuillage</div>
+          <div class="pt-row" id="pt-hum">${Object.entries(HUMIDITES).map(([k, h]) => `<button class="btn-choice" data-hum="${k}">${h.nom}</button>`).join('')}</div>
+          <p class="hint pt-antinfo" id="pt-veginfo"></p>
+          <p class="hint pt-note">Les feuilles absorbent les ondes, surtout en UHF : en hiver les feuillus sont nus et la forêt gêne moins
+            (les résineux gardent leurs aiguilles). L’eau sur les feuilles (rosée, brouillard, pluie) absorbe davantage : jusqu’à +30 % de pertes en forêt UHF.
+            La pluie elle-même ne gêne pas la VHF / UHF. Sans forêt sur le trajet, la saison ne change rien.</p>
+        </div>
         <button class="btn-choice pt-go" id="pt-go" disabled>CALCULER LA PORTÉE</button>
         <p class="hint" id="pt-msg"></p>
         <div class="pt-legend"><span class="pt-ok"></span>Liaison fiable <span class="pt-lim"></span>Limite</div>
@@ -129,6 +147,28 @@ export function renderPortee(main) {
     $('#pt-antinfo', main).textContent = `Gain réel estimé : VHF ${dbi(a.vhf)} · UHF ${dbi(a.uhf)} · ${a.cm} cm`
       + (a.annonce ? ` (annoncé ${a.annonce})` : '');
   };
+  const drawSaison = () => {
+    $$('[data-saison]', main).forEach((b) => b.classList.toggle('selected', b.dataset.saison === state.saison));
+    $$('[data-hum]', main).forEach((b) => b.classList.toggle('selected', b.dataset.hum === state.humidite));
+    const pct = (f) => `${f.g >= 1 ? '+' : '−'}${Math.round(Math.abs(f.g - 1) * 100)} %`;
+    $('#pt-veginfo', main).textContent = `${SAISONS[state.saison].txt}, ${HUMIDITES[state.humidite].txt} · pertes en forêt vs été sec : `
+      + `VHF ${pct(facteurVegetation(state.saison, state.humidite, 145))} · UHF ${pct(facteurVegetation(state.saison, state.humidite, 446))}`;
+  };
+  $('.pt-tabs', main).addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tab]');
+    if (!b) return;
+    $$('[data-tab]', main).forEach((x) => x.classList.toggle('selected', x === b));
+    $$('[data-pane]', main).forEach((p) => { p.hidden = p.dataset.pane !== b.dataset.tab; });
+  });
+  $('#pt-saison', main).addEventListener('click', (e) => {
+    const b = e.target.closest('[data-saison]');
+    if (b) { state.saison = b.dataset.saison; state.humidite = HUMIDITE_SAISON[state.saison]; drawSaison(); }
+  });
+  $('#pt-hum', main).addEventListener('click', (e) => {
+    const b = e.target.closest('[data-hum]');
+    if (b) { state.humidite = b.dataset.hum; drawSaison(); }
+  });
+  drawSaison();
   $('#pt-cp', main).addEventListener('change', (e) => { state.contrepoids = e.target.checked; });
   $('#pt-pw', main).addEventListener('click', (e) => {
     const b = e.target.closest('[data-pw]');
@@ -159,7 +199,8 @@ export function renderPortee(main) {
       try { osm = await loadClutter(lat, lon, rayon, state.mhz); } catch { sansVeg = true; }
       msg.textContent = 'Calcul…';
       await new Promise((r) => setTimeout(r, 30));
-      const res = computeLoss({ elev, clutter: osm.clutter, penalty: osm.penalty, mhz: state.mhz, rayon });
+      const res = computeLoss({ elev, clutter: osm.clutter, penalty: osm.penalty, mhz: state.mhz, rayon,
+        veg: facteurVegetation(state.saison, state.humidite, state.mhz) });
       overlay?.remove();
       sources?.remove();
       sources = drawSources(osm).addTo(map);
@@ -168,7 +209,7 @@ export function renderPortee(main) {
       marker.bringToFront();
       const { typique, max } = ranges(res, limite);
       const km = (v) => v.toFixed(1).replace('.', ',');
-      msg.textContent = `Portée typique ≈ ${km(typique)} km, jusqu’à ${km(max)} km selon la direction (${String(w).replace('.', ',')} W, ${state.mhz} MHz).`
+      msg.textContent = `Portée typique ≈ ${km(typique)} km, jusqu’à ${km(max)} km selon la direction (${String(w).replace('.', ',')} W, ${state.mhz} MHz, ${SAISONS[state.saison].nom.toLowerCase()}, feuillage ${HUMIDITES[state.humidite].nom.toLowerCase()}).`
         + (sansVeg ? ' Forêts, villes, lignes et antennes indisponibles : relief seul.'
           : ` Brouillage pris en compte : ${osm.lignes.length} ligne(s) HT/THT, ${osm.mats.length} antenne(s) relais.`)
         + (osm.penalty(0, 0) >= 3 ? ` ⚠ Émetteur près d'une source de brouillage (−${Math.round(osm.penalty(0, 0))} dB) : éloignez-vous de quelques centaines de mètres.` : '');

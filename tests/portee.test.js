@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeLoss, budget, knifeEdge, watts, SPECS, ANTENNES, antenne } from '../src/radio/portee.js';
+import { computeLoss, budget, knifeEdge, watts, SPECS, ANTENNES, antenne, facteurVegetation, saisonDuJour, clutterLoss } from '../src/radio/portee.js';
 import { RADIOS } from '../src/radio/models/index.js';
 
 const at = (r, a, d) => r.loss[a * r.n + Math.round(d / r.pas) - 1];
@@ -84,5 +84,29 @@ describe('brouillage : lignes HT et antennes relais', () => {
     expect(at(r, 2, 1000) - at(base, 2, 1000)).toBeCloseTo(0, 3);
     const r0 = computeLoss({ elev: () => 0, penalty: (x, y) => (Math.hypot(x, y) < 100 ? 6 : 0), mhz: 446, rayon: 2000, az: 4 });
     expect(at(r0, 2, 1500) - at(base, 2, 1500)).toBeCloseTo(6, 3);
+  });
+});
+
+describe('saison / humidité du feuillage', () => {
+  it('hiver < été sec < été mouillé en forêt', () => {
+    const l = (s, h) => clutterLoss(300, 0, 446, facteurVegetation(s, h, 446));
+    expect(l('hiver', 'sec')).toBeLessThan(l('ete', 'sec'));
+    expect(l('ete', 'sec')).toBeLessThan(l('ete', 'mouille'));
+    expect(l('ete', 'sec')).toBeCloseTo(clutterLoss(300, 0, 446), 6);
+  });
+  it('l\'humidité pèse plus en UHF qu\'en VHF', () => {
+    expect(facteurVegetation('ete', 'mouille', 446).g).toBeGreaterThan(facteurVegetation('ete', 'mouille', 145).g);
+  });
+  it('sans forêt, la saison ne change rien', () => {
+    const a = computeLoss({ elev: () => 0, mhz: 446, rayon: 2000, az: 2, veg: facteurVegetation('hiver', 'sec', 446) });
+    const b = computeLoss({ elev: () => 0, mhz: 446, rayon: 2000, az: 2 });
+    expect(Array.from(a.loss)).toEqual(Array.from(b.loss));
+    const c = computeLoss({ elev: () => 0, clutter: () => 1, mhz: 446, rayon: 2000, az: 2, veg: facteurVegetation('ete', 'mouille', 446) });
+    const d = computeLoss({ elev: () => 0, clutter: () => 1, mhz: 446, rayon: 2000, az: 2 });
+    expect(c.loss[5]).toBeGreaterThan(d.loss[5]);
+  });
+  it('saison d\'après le mois', () => {
+    expect(saisonDuJour(new Date(2026, 11, 9))).toBe('hiver');
+    expect(saisonDuJour(new Date(2026, 6, 1))).toBe('ete');
   });
 });

@@ -109,11 +109,45 @@ export function knifeEdge(v) {
   return 6.9 + 20 * Math.log10(Math.sqrt((v - 0.1) ** 2 + 1) + v - 0.1);
 }
 
+// ---------------------------------------------------------------- saison et humidité de la végétation
+// UIT-R P.833 : l'affaiblissement linéique d'une forêt feuillue est nettement plus faible sans feuilles
+// (hiver : ~60 % de la valeur en feuilles pour un peuplement mixte feuillus / résineux, les résineux gardant leurs aiguilles).
+// L'eau sur les feuilles (rosée, pluie, brouillard) augmente encore l'absorption, davantage en UHF qu'en VHF.
+// La pluie elle-même est négligeable en VHF / UHF : seul compte l'état du feuillage.
+export const SAISONS = {
+  printemps: { nom: 'Printemps', feuilles: 0.85, txt: 'feuilles en pousse' },
+  ete: { nom: 'Été', feuilles: 1, txt: 'feuillage complet' },
+  automne: { nom: 'Automne', feuilles: 0.8, txt: 'feuilles en chute' },
+  hiver: { nom: 'Hiver', feuilles: 0.6, txt: 'feuillus sans feuilles, résineux garnis' },
+};
+export const HUMIDITES = {
+  sec: { nom: 'Sec', vhf: 1, uhf: 1, txt: 'feuillage sec' },
+  humide: { nom: 'Humide', vhf: 1.08, uhf: 1.15, txt: 'rosée / brouillard' },
+  mouille: { nom: 'Mouillé', vhf: 1.15, uhf: 1.3, txt: 'feuilles mouillées (pluie)' },
+};
+/** Humidité la plus probable par saison (climat tempéré : rosée et brouillards hors été). */
+export const HUMIDITE_SAISON = { printemps: 'humide', ete: 'sec', automne: 'humide', hiver: 'humide' };
+/** Saison d'après la date (mois). */
+export function saisonDuJour(d = new Date()) {
+  const m = d.getMonth();
+  return m <= 1 || m === 11 ? 'hiver' : m <= 4 ? 'printemps' : m <= 7 ? 'ete' : 'automne';
+}
+/**
+ * Facteurs appliqués à la forêt : g = affaiblissement par mètre traversé, a = plafond (l'onde passe au-dessus,
+ * moins sensible au feuillage). Été sec = 1.
+ */
+export function facteurVegetation(saison = 'ete', humidite = 'sec', mhz = 446) {
+  const f = SAISONS[saison]?.feuilles ?? 1;
+  const h = HUMIDITES[humidite]?.[mhz >= 300 ? 'uhf' : 'vhf'] ?? 1;
+  return { g: f * h, a: 0.5 + 0.5 * f * h };
+}
+
 /** Végétation / bâti traversés (m) → dB, saturant à Am (l'onde passe au-dessus). */
-function clutterLoss(mForet, mVille, mhz) {
+export function clutterLoss(mForet, mVille, mhz, veg = { g: 1, a: 1 }) {
   const uhf = mhz >= 300;
   // Antennes à hauteur d'homme, sous la canopée / entre les murs : plafonds élevés
-  const foret = (uhf ? 32 : 24) * (1 - Math.exp((-(uhf ? 0.12 : 0.06) * mForet) / (uhf ? 32 : 24)));
+  const am = (uhf ? 32 : 24) * veg.a;
+  const foret = am * (1 - Math.exp((-(uhf ? 0.12 : 0.06) * veg.g * mForet) / am));
   const ville = (uhf ? 35 : 28) * (1 - Math.exp((-(uhf ? 0.15 : 0.1) * mVille) / (uhf ? 35 : 28)));
   return foret + ville;
 }
@@ -132,9 +166,10 @@ export function budget(w, mhz, sens, ant = ORIGINE.uv5r, contrepoids = false) {
  * @param {(x:number, y:number) => number} o.elev altitude (m) au point (x, y) en mètres depuis l'émetteur (x = est, y = nord)
  * @param {(x:number, y:number) => number} [o.clutter] 0 = dégagé, 1 = forêt, 2 = ville
  * @param {(x:number, y:number) => number} [o.penalty] brouillage (dB) : lignes HT, antennes relais
+ * @param {{g:number, a:number}} [o.veg] facteurs saison / humidité de la forêt (facteurVegetation)
  * @returns {{ az:number, pas:number, n:number, loss:Float32Array }} loss[a * n + j] = affaiblissement (dB) au pas j+1 de la radiale a
  */
-export function computeLoss({ elev, clutter = () => 0, penalty = () => 0, mhz, rayon, pas = 40, az = 180 }) {
+export function computeLoss({ elev, clutter = () => 0, penalty = () => 0, mhz, rayon, pas = 40, az = 180, veg = { g: 1, a: 1 } }) {
   const pen0 = penalty(0, 0); // brouillage subi à l'emplacement de l'émetteur (la liaison est dans les deux sens)
   const n = Math.floor(rayon / pas);
   const lambda = 300 / mhz;
@@ -196,7 +231,7 @@ export function computeLoss({ elev, clutter = () => 0, penalty = () => 0, mhz, r
       const he2 = HAUTEUR + Math.max(0, z[j] - moy);
       const fspl = 32.45 + 20 * Math.log10(mhz) + 20 * Math.log10(D / 1000);
       const plan = 40 * Math.log10(D) - 20 * Math.log10(he1 * he2);
-      loss[a * n + j - 1] = Math.max(fspl, plan) + diff + clutterLoss(forets[j], villes[j], mhz)
+      loss[a * n + j - 1] = Math.max(fspl, plan) + diff + clutterLoss(forets[j], villes[j], mhz, veg)
         + Math.max(pen0, penalty(d * sx, d * sy));
     }
   }
