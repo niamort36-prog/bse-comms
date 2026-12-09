@@ -2,7 +2,9 @@
 // réglages recommandés pour l'airsoft, porter la radio, antenne, ligne de vue, procédure radio.
 // Sources : tableaux PMR446 (Wikipedia, ETSI), définitions des menus UV-5R (miklor, manuels),
 // guides airsoft (Redwolf, forums airsoft-forums.uk / airsoftcanada), notes techniques (VK4MSL, Urgent Comms).
-import { $, $$ } from '../../lib/dom.js';
+import { $, $$, esc } from '../../lib/dom.js';
+import { RADIOS } from '../../radio/models/index.js';
+import { EQUIPEMENT, DUREES, items, bilanBatterie, heures } from '../../radio/checklist.js';
 
 const mhz = (v, d) => v.toFixed(d).replace('.', ',');
 const PMR = Array.from({ length: 16 }, (_, i) => 446.00625 + i * 0.0125);
@@ -330,7 +332,108 @@ const SECTIONS = [
         ${mini('Urgence réelle', 'Blessé, danger réel : dites « URGENCE RÉELLE » puis utilisez le triangle rouge de l\'app.')}
       </div>`,
   },
+  {
+    id: 'check', titre: 'Check-list',
+    html: () => checklistHtml(),
+    bind: (body) => bindChecklist(body),
+  },
 ];
+
+// ------------------------------------------------------------------ check-list (cases mémorisées, impression A4)
+
+const CK_KEY = 'bse-checklist-v1';
+const ckLoad = () => {
+  try { return { radio: '', duree: 8, mah: {}, coche: {}, ...JSON.parse(localStorage.getItem(CK_KEY) || '{}') }; } catch { return { radio: '', duree: 8, mah: {}, coche: {} }; }
+};
+const ckSave = (s) => localStorage.setItem(CK_KEY, JSON.stringify(s));
+const nomRadio = (id) => { const m = RADIOS.find((x) => x.id === id); return m ? `${m.marque} ${m.nom}` : 'Général (toutes radios)'; };
+const ckMah = (s) => s.mah[s.radio] || EQUIPEMENT[s.radio]?.mah || 0;
+
+function battHtml(s) {
+  if (!s.radio) return '<p class="ck-batt">Choisissez votre radio pour une estimation d\'autonomie et du nombre de batteries de rechange.</p>';
+  const b = bilanBatterie(s.radio, ckMah(s), s.duree);
+  return `<div class="ck-batt"><b>🔋 Autonomie estimée</b> : ≈ ${heures(b.mieux)} h en puissance basse et trafic calme,
+    ≈ ${heures(b.moyen)} h en basse et trafic intense, ≈ ${heures(b.pire)} h en haute et trafic intense.
+    <br><b>${b.rechanges ? `→ ${b.rechanges} batterie${b.rechanges > 1 ? 's' : ''} de rechange conseillée${b.rechanges > 1 ? 's' : ''} pour ${s.duree} h.` : `→ Une batterie suffit pour ${s.duree} h (rechange conseillée par sécurité).`}</b>
+    <small>Estimation (batterie de ${ckMah(s)} mAh, froid et vieillissement inclus) ; les capacités annoncées sont souvent optimistes.</small></div>`;
+}
+
+function checklistHtml() {
+  const s = ckLoad();
+  const phases = items(s.radio || null, s.duree, ckMah(s));
+  const total = phases.reduce((n, p) => n + p.items.length, 0);
+  const faits = phases.reduce((n, p) => n + p.items.filter((it) => s.coche[`${p.id}.${it.id}`]).length, 0);
+  return `
+    <p>Tout ce qu'il faut préparer avec sa radio, de la veille au rangement. Les cases restent cochées sur ce téléphone.</p>
+    <div class="ck-bar">
+      <label>Radio <select id="ck-radio"><option value="">Général (toutes radios)</option>
+        ${RADIOS.map((m) => `<option value="${m.id}" ${m.id === s.radio ? 'selected' : ''}>${esc(m.marque)} ${esc(m.nom)}</option>`).join('')}</select></label>
+      <label>Durée de la partie <select id="ck-duree">${DUREES.map(([v, l]) => `<option value="${v}" ${v === s.duree ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      ${s.radio ? `<label>Batterie <span class="ck-unit">(mAh)</span> <input id="ck-mah" type="number" inputmode="numeric" min="500" max="30000" step="100" value="${ckMah(s)}"></label>` : ''}
+    </div>
+    ${battHtml(s)}
+    <div class="ck-actions">
+      <span class="ck-prog"><b>${faits}</b> / ${total} fait${faits > 1 ? 's' : ''}</span>
+      <button class="btn-choice" id="ck-print">🖨 Imprimer (A4)</button>
+      <button class="btn-choice" id="ck-reset">↺ Tout décocher</button>
+    </div>
+    ${phases.map((p) => `<section class="ck-phase"><h3>${p.titre}</h3>
+      ${p.items.map((it) => `<label class="ck-item"><input type="checkbox" data-ck="${p.id}.${it.id}" ${s.coche[`${p.id}.${it.id}`] ? 'checked' : ''}><span>${esc(it.txt)}</span></label>`).join('')}
+    </section>`).join('')}`;
+}
+
+function bindChecklist(body) {
+  const redraw = () => { const y = body.scrollTop; body.innerHTML = checklistHtml(); bindChecklist(body); body.scrollTop = y; };
+  const maj = (f) => { const s = ckLoad(); f(s); ckSave(s); redraw(); };
+  $('#ck-radio', body).addEventListener('change', (e) => maj((s) => { s.radio = e.target.value; }));
+  $('#ck-duree', body).addEventListener('change', (e) => maj((s) => { s.duree = Number(e.target.value); }));
+  $('#ck-mah', body)?.addEventListener('change', (e) => maj((s) => {
+    const v = Math.round(Number(e.target.value));
+    if (v >= 500 && v <= 30000) s.mah[s.radio] = v; else delete s.mah[s.radio];
+  }));
+  $('#ck-reset', body).addEventListener('click', () => {
+    if (confirm('Décocher toutes les cases de la check-list ?')) maj((s) => { s.coche = {}; });
+  });
+  $('#ck-print', body).addEventListener('click', imprimer);
+  if (body.dataset.ckBound) return;
+  body.dataset.ckBound = '1';
+  body.addEventListener('change', (e) => {
+    const c = e.target.closest('[data-ck]');
+    if (!c) return;
+    navigator.vibrate?.(10);
+    maj((s) => { if (c.checked) s.coche[c.dataset.ck] = true; else delete s.coche[c.dataset.ck]; });
+  });
+}
+
+/** Feuille A4 : bandeau noir avec le logo BSE, bilan batterie, 4 phases à cocher. */
+function imprimer() {
+  const s = ckLoad();
+  const phases = items(s.radio || null, s.duree, ckMah(s));
+  const base = import.meta.env.BASE_URL;
+  document.getElementById('gr-print')?.remove();
+  const el = document.createElement('div');
+  el.id = 'gr-print';
+  el.innerHTML = `
+    <header class="ckp-head">
+      <img src="${base}logo.png" onerror="this.onerror=null;this.src='${base}logo.svg'" alt="Bravo Sierra Events">
+      <div><h1>Check-list radio</h1>
+        <p>${esc(nomRadio(s.radio))} · partie de ${s.duree} h · Nom : ________________ · Date : ___ / ___ / ______</p></div>
+    </header>
+    ${s.radio ? `<div class="ckp-batt">${battHtml(s).replace(/<\/?div[^>]*>/g, '')}</div>` : ''}
+    <div class="ckp-cols">${phases.map((p) => `<section><h2>${p.titre}</h2><ul>
+      ${p.items.map((it) => `<li><span class="ckp-box">${s.coche[`${p.id}.${it.id}`] ? '✔' : ''}</span>${esc(it.txt)}</li>`).join('')}</ul></section>`).join('')}</div>
+    <footer>BSE COMMS · Bravo Sierra Events — à garder dans le sac radio</footer>`;
+  document.body.appendChild(el);
+  document.body.classList.add('ck-printing');
+  const fin = () => { document.body.classList.remove('ck-printing'); el.remove(); window.removeEventListener('afterprint', fin); };
+  window.addEventListener('afterprint', fin);
+  // Attendre le logo (ou son repli) avant d'ouvrir l'impression
+  const img = el.querySelector('img');
+  let fait = false;
+  const go = () => { if (!fait) { fait = true; window.print(); } };
+  if (img.complete && img.naturalWidth) go();
+  else { img.addEventListener('load', go); setTimeout(go, 1500); }
+}
 
 function card(titre, texte, svg) {
   return `<div class="gr-card"><div class="gr-card-txt"><h3>${titre}</h3><p>${texte}</p></div>${svg ? `<div class="gr-card-fig">${svg}</div>` : ''}</div>`;
@@ -354,7 +457,9 @@ export function renderGuideRadio(main) {
   const draw = () => {
     $$('[data-sec]', main).forEach((b) => b.classList.toggle('selected', b.dataset.sec === current));
     const body = $('#gr-body', main);
-    body.innerHTML = SECTIONS.find((s) => s.id === current).html();
+    const sec = SECTIONS.find((s) => s.id === current);
+    body.innerHTML = sec.html();
+    sec.bind?.(body);
     body.scrollTop = 0;
   };
   $('.gr-tabs', main).addEventListener('click', (e) => {
