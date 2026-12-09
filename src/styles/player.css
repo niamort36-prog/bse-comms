@@ -764,37 +764,85 @@
 .gr-step p { margin: 0; font-size: 15px; }
 @media (orientation: portrait), (max-width: 700px) { .gr-card { flex-direction: column; align-items: stretch; } }
 
-/* Schémas */
-.gr-svg { width: 100%; height: auto; display: block; color: #ddd; }
-.gr-svg text { fill: currentColor; }
+/* Schémas (style Bravo Sierra : fond sombre texturé, or, kaki) */
+.gr-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.gr-svg { width: 100%; height: auto; display: block; color: #e9e4d2; border-radius: 8px; border: 1px solid #3b3522;
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, .6); }
+.gr-svg text { fill: currentColor; font-family: var(--font-display, 'Bahnschrift', 'Rajdhani', sans-serif); font-weight: 600; letter-spacing: .02em;
+  paint-order: stroke; stroke: rgba(8, 9, 6, .85); stroke-width: 3px; stroke-linejoin: round; }
 .gr-svg text:not([text-anchor]) { text-anchor: middle; }
 .gr-s { font-size: 12px; }
 .gr-t { font-size: 20px; }
-.gr-t2 { font-size: 14px; font-weight: 700; }
-.gr-svg .gr-ok { fill: #5fd37a; }
+.gr-t2 { font-size: 14px; font-weight: 700; letter-spacing: .12em !important; text-transform: uppercase; }
+.gr-svg .gr-ok { fill: #6fe08a; }
 .gr-svg .gr-ko { fill: #ff7b6b; }
-.gr-axis { stroke: #888; stroke-width: 1.5; fill: none; }
-.gr-zone { fill: rgba(242, 194, 48, .12); stroke: var(--gold); stroke-dasharray: 4 3; }
-.gr-zone-l { fill: rgba(242, 194, 48, .25); }
-.gr-noise { fill: none; stroke: #888; stroke-width: 1.5; }
-.gr-signal { fill: rgba(95, 211, 122, .35); stroke: #5fd37a; }
+.gr-svg .gr-tag { fill: var(--gold); font-weight: 700; letter-spacing: .1em; }
+.gr-coins { fill: none; stroke: var(--gold); stroke-width: 2; opacity: .85; }
+.gr-axis { stroke: #7d7a6a; stroke-width: 1.5; fill: none; }
+.gr-zone { fill: rgba(227, 178, 60, .08); stroke: var(--gold); stroke-dasharray: 4 3; }
+.gr-zone-l { fill: rgba(227, 178, 60, .2); }
+.gr-noise { fill: none; stroke: #8fbf5a; stroke-width: 1.5; opacity: .8; filter: drop-shadow(0 0 2px #8fbf5a); }
+.gr-signal { fill: rgba(95, 211, 122, .28); stroke: #6fe08a; filter: drop-shadow(0 0 4px rgba(95, 211, 122, .6)); }
 .gr-thr { stroke: #ff7b6b; stroke-width: 2; stroke-dasharray: 6 4; }
-.gr-wave { fill: none; stroke: var(--gold); stroke-width: 2.5; stroke-dasharray: 10 6; }
-.gr-weak { stroke: #ff7b6b; opacity: .5; }
-.gr-bell { fill: rgba(95, 211, 122, .2); stroke: #5fd37a; stroke-width: 2; }
-.gr-bell-w { fill: rgba(255, 123, 107, .2); stroke: #ff7b6b; }
-.gr-box { fill: #222; stroke: #666; stroke-width: 2; }
-.gr-ant { stroke: #ddd; stroke-width: 4; stroke-linecap: round; }
-.gr-lobe { fill: rgba(242, 194, 48, .2); stroke: var(--gold); stroke-width: 1.5; }
-.gr-body { fill: #555; }
-.gr-vest { fill: #4a5a3a; }
-.gr-radio { fill: #111; stroke: var(--gold); stroke-width: 1.5; }
-.gr-ground { fill: #4a5a3a; }
-.gr-los { stroke-width: 2; stroke-dasharray: 6 4; stroke: #ddd; }
+.gr-wave { fill: none; stroke: var(--gold); stroke-width: 2.5; stroke-dasharray: 10 6; filter: drop-shadow(0 0 3px rgba(227, 178, 60, .7)); }
+.gr-weak { stroke: #ff7b6b; opacity: .6; filter: none; }
+.gr-bell { fill: rgba(95, 211, 122, .2); stroke: #6fe08a; stroke-width: 2; filter: drop-shadow(0 0 3px rgba(95, 211, 122, .5)); }
+.gr-bell-w { fill: rgba(255, 123, 107, .2); stroke: #ff7b6b; filter: drop-shadow(0 0 3px rgba(255, 123, 107, .5)); }
+.gr-box { fill: #10160d; stroke: #4c5a3a; stroke-width: 2; }
+.gr-arrow { fill: none; stroke: #666; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.gr-ant { stroke: #1a1a17; stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 3px rgba(227, 178, 60, .8)); }
+.gr-lobe { stroke: var(--gold); stroke-width: 1.5; }
+.gr-lobe-in { fill: none; stroke: var(--gold); stroke-width: 1; stroke-dasharray: 3 3; opacity: .7; }
+.gr-cone { stroke: #ff7b6b; stroke-width: 1.5; stroke-dasharray: 3 3; fill: none; }
+.gr-ground { stroke: none; }
+.gr-crest { fill: none; stroke: #7f8f55; stroke-width: 1.5; }
+.gr-tree { fill: #1b2113; }
+.gr-stars { stroke: #e9e4d2; stroke-width: 1.5; stroke-linecap: round; opacity: .6; }
+.gr-sol { fill: rgba(0, 0, 0, .5); }
+.gr-los { stroke-width: 2; stroke-dasharray: 6 4; stroke: #e9e4d2; }
 .gr-ko-line { stroke: #ff7b6b; }
-.gr-ok-line { stroke: #5fd37a; }
-.gr-fresnel { fill: rgba(95, 211, 122, .15); stroke: #5fd37a; stroke-dasharray: 5 4; }
-.gr-bush { fill: #2f6b2f; }
+.gr-ok-line { stroke: #6fe08a; filter: drop-shadow(0 0 3px rgba(95, 211, 122, .7)); }
+.gr-fresnel { stroke: #6fe08a; stroke-dasharray: 5 4; }
+.gr-bush { fill: #2d4a22; stroke: #1a2c14; stroke-width: 1.5; }
+.gr-ko-box { fill: rgba(255, 90, 70, .07); stroke: rgba(255, 123, 107, .45); stroke-dasharray: 4 3; }
+.gr-lead { fill: none; stroke: rgba(111, 224, 138, .6); stroke-width: 1; stroke-dasharray: 2 2; }
+.gr-batt rect { fill: none; stroke: #7d7a6a; stroke-width: 1.5; }
+.gr-batt .gr-batt-lvl { fill: #ff7b6b; stroke: none; }
+/* Radio dessinée */
+.gr-ico-ant { stroke: #141412; stroke-width: 3; stroke-linecap: round; }
+.gr-ico-tip { fill: var(--gold); }
+.gr-ico-knob { fill: #2a2a26; }
+.gr-ico-body { stroke: #8c7a3e; stroke-width: 1; }
+.gr-ico-lcd { fill: #b5c26a; opacity: .9; }
+.gr-ico-keys { stroke: #77745f; stroke-width: 1.6; }
+.gr-off .gr-ico-lcd { fill: #3a3d2a; }
+.gr-hp { fill: #cfc9b4; }
+.gr-hp-w { fill: none; stroke-width: 1.8; stroke-linecap: round; }
+.gr-hp-ok .gr-hp-w { stroke: #6fe08a; }
+.gr-hp-ko .gr-hp-w { stroke: #ff7b6b; }
+/* Joueur (profil et vue de dessus) */
+.gr-pant { fill: #3a4129; }
+.gr-pad, .gr-belt { fill: #23271a; }
+.gr-boot { fill: #141412; }
+.gr-shirt { fill: #434a32; }
+.gr-vest { stroke: #222619; stroke-width: 1; }
+.gr-molle { stroke: #2b331d; stroke-width: 2; }
+.gr-pouch { fill: #55623c; stroke: #222619; }
+.gr-arm { fill: none; stroke: #434a32; stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; }
+.gr-glove, .gr-earpro { fill: #1a1a17; }
+.gr-neck, .gr-head { fill: #2c2c27; }
+.gr-helm { fill: #545d3b; stroke: #2b311e; stroke-width: 1; }
+.gr-mount { fill: #1a1a17; }
+.gr-goggle { fill: #111; }
+.gr-goggle-r { stroke: var(--gold); stroke-width: 1.2; opacity: .8; }
+.gr-cable { fill: none; stroke: var(--gold); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.gr-ptt { fill: #111; stroke: var(--gold); stroke-width: 1.2; }
+.gr-man-leg { fill: #cfc6a6; }
+.gr-man-vest { fill: #8a9660; }
+.gr-man-arm { fill: none; stroke: #cfc6a6; stroke-width: 2.5; stroke-linecap: round; }
+.gr-man-head { fill: #cfc6a6; }
+.gr-man-helm { fill: #6b7548; }
+.gr-man-ant { stroke: var(--gold); stroke-width: 1.5; }
 
 /* Animations */
 .gr-anim-wave { animation: gr-flow 1.2s linear infinite; }
@@ -803,15 +851,15 @@
 @keyframes gr-thr { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-26px); } }
 .gr-anim-a { animation: gr-blink 2s steps(1) infinite; }
 .gr-anim-b { animation: gr-blink 2s steps(1) infinite 1s; }
-@keyframes gr-blink { 0% { stroke: var(--gold); fill: rgba(242, 194, 48, .25); } 50% { stroke: #666; fill: #222; } }
+@keyframes gr-blink { 0% { stroke: var(--gold); fill: rgba(227, 178, 60, .22); } 50% { stroke: #4c5a3a; fill: #10160d; } }
+.gr-arrow.gr-anim-a, .gr-arrow.gr-anim-b { fill: none !important; }
 .gr-anim-climb { animation: gr-climb 5s ease-in-out infinite; }
 @keyframes gr-climb { 0%, 20% { transform: translate(-60px, 52px); } 50%, 100% { transform: translate(0, 0); } }
 .gr-anim-show { animation: gr-show 5s ease-in-out infinite; }
 @keyframes gr-show { 0%, 50% { opacity: 0; } 60%, 100% { opacity: 1; } }
+.gr-anim-pulse { transform-box: fill-box; transform-origin: center; animation: gr-pulse 2.4s ease-out infinite; }
+@keyframes gr-pulse { from { transform: scale(.5); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .gr-svg * { animation: none !important; } }
-.gr-man circle { fill: #ddd; }
-.gr-man path { stroke: #ddd; stroke-width: 2.5; fill: none; stroke-linecap: round; }
-.gr-man-ant { stroke: var(--gold); stroke-width: 1.5; }
 
 /* ================= Saisie : clavier ou dictée ================= */
 .saisie-modes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }

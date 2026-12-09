@@ -9,3 +9,4 @@ supabase/.branches
 
 # Secrets des notifications push (envoyés à Supabase, jamais commités)
 supabase/.env.push
+.env.gemini
