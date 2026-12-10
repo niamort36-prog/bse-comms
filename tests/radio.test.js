@@ -165,7 +165,7 @@ describe('PRC-152A', () => {
   const lastScreen = (steps) => keysOf(steps).at(-1)?.screen ?? steps.at(-1).before;
 
   it('toutes les procédures sont cohérentes (touches, textes, écran)', () => {
-    for (const a of PRC152.actions) {
+    for (const a of PRC152.actions.filter((x) => x.supports.includes('radio'))) {
       const steps = a.steps();
       expect(steps.length, a.id).toBeGreaterThan(0);
       for (const s of steps) {
@@ -510,5 +510,41 @@ describe('FAQ des radios', () => {
       expect(FAQ[r.id]?.length, r.id).toBeGreaterThanOrEqual(5);
       for (const [q, a] of FAQ[r.id]) { expect(q, r.id).toBeTruthy(); expect(a, r.id).toBeTruthy(); }
     }
+  });
+});
+
+describe('TCA PRC-152 + KDU', () => {
+  const devices = { radio: PRC152, kdu: PRC152.kdu };
+  it('chaque procédure est cohérente sur chaque appareil (touches, écrans)', () => {
+    for (const a of PRC152.actions) {
+      for (const via of a.supports) {
+        const dev = devices[via];
+        const ids = new Set(dev.keys.map((k) => k.id));
+        const steps = a.steps(undefined, via);
+        expect(steps.length, `${a.id}/${via}`).toBeGreaterThan(0);
+        for (const s of steps) for (const act of s.actions) {
+          expect(ids.has(act.key), `${a.id}/${via} : touche ${act.key}`).toBe(true);
+          expect(dev.nested(act.screen)).toContain('<svg');
+        }
+        expect(dev.figure(steps[0].before)).toContain('lcd-slot');
+      }
+    }
+  });
+  it('les procédures au clavier se font aussi sur le KDU, pas celles du volume / PTT', () => {
+    const sup = (id) => PRC152.actions.find((a) => a.id === id).supports;
+    expect(sup('sql')).toEqual(['radio', 'kdu']);
+    expect(sup('memoire')).toContain('kdu');
+    expect(sup('allumer')).toEqual(['radio']);
+    expect(sup('voie')).toEqual(['radio']);
+    expect(sup('kdu')).toEqual(['kdu']);
+  });
+  it('sur le KDU : PRE + → PRE ▲, ◄ ► → joystick, chiffres inchangés', () => {
+    const k = (id, via) => PRC152.actions.find((a) => a.id === id).steps(undefined, via);
+    const flat = (s) => s.flatMap((x) => x.actions.map((a) => a.key));
+    expect(flat(k('sql', 'kdu'))).toContain('PRE▲');
+    expect(flat(k('sql', 'radio'))).toContain('PRE+');
+    expect(k('sql', 'kdu')[0].texte).toContain('PRE ▲');
+    expect(flat(k('opt', 'kdu'))).toContain('J►');
+    expect(flat(k('frequence', 'kdu')).join('')).toBe('44600625');
   });
 });

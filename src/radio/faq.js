@@ -74,6 +74,9 @@ export const FAQ = {
     ['Comment fonctionnent les raccourcis ?', 'Appui long (~2 s) sur une touche du clavier : la fonction écrite dessous (CALL, LT, MODE, ZERO, OPT, PGM…).'],
     ['Que veut dire le sélecteur PT / LD / CT ?', 'Il reproduit celui de la vraie radio (texte clair, chargement, chiffré). Sur la réplique, utilisez PT pour un usage normal.'],
     ['Combien de canaux ?', '128 canaux en 8 zones (A à H).'],
+    ['À quoi sert le KDU ?', 'C\'est un panneau déporté (option) : il reproduit exactement l\'écran et le clavier de la radio, avec les mêmes menus et raccourcis. La radio peut rester dans le dos, on la règle depuis la poitrine.'],
+    ['Comment brancher le KDU ?', 'Sur le port de données du flanc droit de la radio, capot retiré. Il n\'a pas de batterie : il s\'allume avec la radio.'],
+    ['Que reste-t-il sur la radio avec le KDU ?', 'Le bouton marche / volume, le sélecteur PT / LD / CT, le PTT et les touches latérales ▲ ▼.'],
     ENTENDS_RIEN, CTCSS, NARROW, PORTEE,
   ],
   fcs152: [

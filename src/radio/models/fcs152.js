@@ -221,15 +221,16 @@ export const KDU_KEYS = [
   { id: 'TOOLS', label: 'TOOLS', x: 98, y: 110, w: 14, h: 36, tools: true },
   { id: 'VOL▼', label: '▼', sub: 'VOL', x: 68, y: 152, w: 44, h: 38, coin: 'bg' },
   { id: 'PRE▲', label: '▲', sub: 'PRE', x: 287, y: 64, w: 44, h: 38, coin: 'hd' },
-  { id: 'CLR', label: 'CLR', x: 319, y: 112, w: 15, h: 15, small: true },
-  { id: 'ENT', label: 'ENT', x: 319, y: 140, w: 15, h: 15, small: true },
+  { id: 'CLR', label: 'CLR', x: 324, y: 109, w: 16, h: 15, small: true },
+  { id: 'ENT', label: 'ENT', x: 324, y: 130, w: 16, h: 15, small: true },
   { id: 'PRE▼', label: '▼', sub: 'PRE', x: 287, y: 152, w: 44, h: 38, coin: 'bd' },
   // Joystick : appui (●) et 4 directions
-  { id: 'J●', label: '●', x: 289, y: 127, w: 20, h: 20, joy: true },
-  { id: 'J▲', label: '▲', x: 293, y: 116, w: 12, h: 10, joyDir: true },
-  { id: 'J▼', label: '▼', x: 293, y: 148, w: 12, h: 10, joyDir: true },
-  { id: 'J◄', label: '◄', x: 277, y: 131, w: 11, h: 12, joyDir: true },
-  { id: 'J►', label: '►', x: 309, y: 131, w: 4, h: 12, joyDir: true },
+  // Centré entre PRE ▲ et PRE ▼ (axe des flèches x = 303), CLR / ENT alignés à sa droite
+  { id: 'J●', label: '●', x: 293, y: 117, w: 20, h: 20, joy: true },
+  { id: 'J▲', label: '▲', x: 297, y: 104, w: 12, h: 10, joyDir: true },
+  { id: 'J▼', label: '▼', x: 297, y: 140, w: 12, h: 10, joyDir: true },
+  { id: 'J◄', label: '◄', x: 280, y: 121, w: 10, h: 12, joyDir: true },
+  { id: 'J►', label: '►', x: 316, y: 121, w: 6, h: 12, joyDir: true },
 ];
 const KDU_LCD = { x: 133, y: 82, w: 134, h: 85 };
 
@@ -276,7 +277,7 @@ function kduKeySvg(key) {
       <text transform="translate(${key.x + 9.5} ${key.y + key.h / 2}) rotate(-90)" text-anchor="middle" style="font: 700 6px Arial; fill: #f2f2f2">TOOLS</text></g>`;
   }
   if (key.small) {
-    return `<g data-key="${key.id}"><g transform="rotate(${key.id === 'CLR' ? -20 : 20} ${key.x + key.w / 2} ${key.y + key.h / 2})">
+    return `<g data-key="${key.id}"><g>
       <rect x="${key.x}" y="${key.y}" width="${key.w}" height="${key.h}" rx="3.5" fill="url(#kd-frame)" stroke="#7e8374" stroke-width=".8"/>
       <rect x="${key.x + 2}" y="${key.y + 2}" width="${key.w - 4}" height="${key.h - 4}" rx="2.5" fill="url(#kd-key)"/>
       <text x="${key.x + key.w / 2}" y="${key.y + 9.8}" text-anchor="middle" style="font: 700 5px Arial; fill: #f2f2f2">${key.label}</text></g></g>`;
@@ -294,9 +295,10 @@ function kduKeySvg(key) {
 
 const kduNested = (s) => kduScreenSvg(s).replace('<svg ', `<svg x="${KDU_LCD.x}" y="${KDU_LCD.y}" width="${KDU_LCD.w}" height="${KDU_LCD.h}" `);
 
-function kduFigure(s) {
+/** Boîtier du KDU (réplique du KDU Harris), partagé avec la TCA : nestedFn dessine l'écran dans KDU_LCD. */
+export function dessinKdu(s, nestedFn = kduNested, label = 'KDU FCS PRC-152') {
   const L = KDU_LCD;
-  return `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg" class="radio-svg" aria-label="KDU FCS PRC-152">
+  return `<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg" class="radio-svg" aria-label="${label}">
     ${DEFS_KDU}
     <!-- Barres de fixation (haut et bas) -->
     <rect x="92" y="18" width="216" height="9" rx="4.5" fill="#56633f" stroke="#414c2f"/>
@@ -316,12 +318,14 @@ function kduFigure(s) {
     <!-- Écran -->
     <rect x="${L.x - 6}" y="${L.y - 6}" width="${L.w + 12}" height="${L.h + 12}" rx="5" fill="url(#kd-frame)" stroke="#7e8374"/>
     <rect x="${L.x - 2}" y="${L.y - 2}" width="${L.w + 4}" height="${L.h + 4}" rx="2" fill="#1e2a12"/>
-    <g id="lcd-slot">${kduNested(s)}</g>
+    <g id="lcd-slot">${nestedFn(s)}</g>
     ${KDU_KEYS.map(kduKeySvg).join('')}
     <g id="rk-hl"></g>
   </svg>`;
 }
 
+export const KDU_LCD_ZONE = KDU_LCD;
+const kduFigure = (s) => dessinKdu(s);
 export const KDU = { id: 'fcs152-kdu', nom: 'KDU', keys: KDU_KEYS, figure: kduFigure, nested: kduNested, ratio: '400 / 250' };
 
 // ------------------------------------------------------------------ état

@@ -7,6 +7,7 @@
 // verrouillage du clavier (appui long sur CLR), présentation exacte des menus.
 import { scenario } from '../builder.js';
 import { analyse, offset } from '../freq.js';
+import { dessinKdu, KDU_KEYS as KDU_KEYS_HARRIS, KDU_LCD_ZONE } from './fcs152.js';
 
 // ------------------------------------------------------------------ menu (p. 18-19)
 export const MENU = ['SCAN-FH', 'VOX', 'VOT', 'VOL-MD', 'SQL', 'D.WAIT', 'LED', 'BEEP', 'CT/PT', 'COMP', 'WNBAND',
@@ -166,6 +167,42 @@ function figure(screen) {
     <g id="rk-hl"></g>
   </svg>`;
 }
+
+// ------------------------------------------------------------------ KDU (Keypad Display Unit, option)
+// Même boîtier que le KDU Harris (et sa réplique FCS) : chiffres 0-9 = touches au-dessus et au-dessous de l'écran,
+// joystick = ◄ ►, PRE ▲ ▼ = PRE + / −, CLR et ENT à droite. L'écran reprend celui de la radio (déport synchrone).
+const KDU_KEY = { '◄': 'J◄', '►': 'J►', 'PRE+': 'PRE▲', 'PRE-': 'PRE▼' };
+const KDU_IDS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'CLR', 'ENT', 'PRE+', 'PRE-', '◄', '►'];
+// Touches programmables écrites en haut et en bas de l'écran (mêmes repères que le clavier de la radio)
+const HAUT = [['0', '', '⟲'], ['1', 'ABC', 'CALL'], ['2', 'DEF', 'LT'], ['3', 'GHI', 'MODE'], ['4', 'JKL', '']];
+const BAS = [['5', 'MNO', 'ZERO'], ['6', 'PQR', '▲'], ['7', 'STU', 'OPT'], ['8', 'VWX', 'PGM'], ['9', 'YZ?', '▼']];
+// Rangées fines : l'écran de la radio garde ses proportions exactes (240 × 100) au centre.
+const softRow = (row, y) => row.map(([n, a, b], i) => {
+  const x = 4 + i * 49;
+  return `<text x="${x}" y="${y + 20}" font-family="${MONO}" font-size="20" font-weight="900" fill="${INK}">${n}</text>
+    <text x="${x + 15}" y="${y + 10}" font-family="${MONO}" font-size="8" font-weight="700" fill="${INK}">${esc(a)}</text>
+    <text x="${x + 15}" y="${y + 20}" font-family="${MONO}" font-size="8" font-weight="700" fill="${INK}">${esc(b)}</text>
+    <line x1="${x + 45}" y1="${y + 3}" x2="${x + 45}" y2="${y + 21}" stroke="${INK}" stroke-width="1.2"/>`;
+}).join('');
+/** Écran du KDU : l'écran de la radio à l'identique, encadré des repères des touches programmables. */
+export function kduScreenSvg(s) {
+  const centre = screenSvg(s).replace('<svg ', '<svg x="5" y="29" width="240" height="100" ');
+  const sep = (y) => `<line x1="0" y1="${y}" x2="250" y2="${y}" stroke="${INK}" opacity=".45"/>`;
+  const body = s.off ? '' : softRow(HAUT, 1) + sep(27) + centre + sep(131) + softRow(BAS, 134);
+  return `<svg viewBox="0 0 250 158" xmlns="http://www.w3.org/2000/svg" class="lcd152kdu"><rect width="250" height="158" rx="3" fill="${s.off ? '#46523a' : '#97e25a'}"/>${body}</svg>`;
+}
+const kduNested = (s) => kduScreenSvg(s).replace('<svg ', `<svg x="${KDU_LCD_ZONE.x}" y="${KDU_LCD_ZONE.y}" width="${KDU_LCD_ZONE.w}" height="${KDU_LCD_ZONE.h}" `);
+export const KDU = {
+  id: 'prc152-kdu', nom: 'KDU', keys: KDU_KEYS_HARRIS, ratio: '400 / 250', nested: kduNested,
+  figure: (s) => dessinKdu(s, kduNested, 'KDU TCA PRC-152'),
+};
+const NOMS_KDU = [[/PRE \+ \/ [−-]/g, 'PRE ▲ / ▼'], [/PRE \+/g, 'PRE ▲'], [/PRE [−-]/g, 'PRE ▼'], [/◄/g, 'joystick ◄'], [/►/g, 'joystick ►']];
+/** Étapes de la radio traduites pour le KDU (touches et textes). */
+const versKdu = (steps) => steps.map((s) => ({
+  ...s,
+  texte: NOMS_KDU.reduce((txt, [re, v]) => txt.replace(re, v), s.texte),
+  actions: s.actions.map((a) => ({ ...a, key: KDU_KEY[a.key] ?? a.key })),
+}));
 
 // ------------------------------------------------------------------ état
 export const init = () => ({
@@ -399,6 +436,7 @@ export const ACTIONS = [
   },
   {
     id: 'sql', groupe: 'Réglages', titre: 'Squelch (silencieux)',
+    note: 'Recommandé : 3 à 5. Raccourci possible : 4 (long), d\'après les guides utilisateurs (à vérifier).',
     params: [P.sel('sql', 'Niveau', SQL, '3')],
     steps: (v) => build((sc, p) => {
       menuGo(sc, 5);
@@ -449,19 +487,63 @@ export const ACTIONS = [
       sc.step('Réinitialisation effectuée : la radio redémarre.').set(() => {});
     }, init, withDefaults([P.sel('lvl', '', ['VFO', 'FULL'], 'VFO')], v)),
   },
+  {
+    id: 'kdu', groupe: 'Bases', titre: 'Brancher le KDU (panneau déporté)', supports: ['kdu'],
+    note: 'Option vendue à part. Le KDU reproduit exactement l\'écran et le clavier de la radio : mêmes touches, mêmes menus, mêmes raccourcis.',
+    steps: () => build((sc) => {
+      sc.set((x) => { x.off = true; });
+      sc.step('Retirez le capot de protection du port de données (flanc droit de la radio) et branchez-y le câble du KDU, bien serré.');
+      sc.step('Le KDU n\'a pas de batterie : il s\'allume avec la radio. Tournez le bouton marche / volume de la radio : l\'écran du KDU affiche la même chose que la radio.')
+        .set((x) => { x.off = false; });
+      sc.step('Sur le KDU, les chiffres 0-9 sont les touches au-dessus et au-dessous de l\'écran, le joystick remplace ◄ ►, PRE ▲ ▼ remplacent PRE + / −, CLR et ENT sont à droite.')
+        .key('ENT', () => {});
+      sc.step('Toutes les procédures « clavier » de cette radio se font aussi sur le KDU : choisissez « SUR LE KDU » quand l\'appli le propose.');
+      sc.step('Le volume, le sélecteur PT / LD / CT, le PTT et les touches latérales ▲ ▼ restent sur la radio.');
+    }, init),
+  },
+  {
+    id: 'rotation', groupe: 'Réglages', titre: 'Retourner l\'affichage du KDU (flip)', supports: ['kdu'],
+    note: 'À vérifier sur votre KDU : la touche ou le menu exact n\'est pas publié par TCA.',
+    steps: () => build((sc) => {
+      sc.step('Selon le côté où le KDU est porté (droitier / gaucher, à l\'envers sur le gilet), l\'affichage peut être retourné de 180°.');
+      sc.step('TOOLS (petite touche à gauche de l\'écran) : sur les KDU de ce modèle, elle retourne l\'affichage. Sinon, cherchez le réglage dans le menu d\'affichage du KDU.')
+        .key('TOOLS', () => {});
+    }, init),
+  },
+  {
+    id: 'scan', groupe: 'Fréquences et canaux', titre: 'Balayage (scan) vers le haut / le bas',
+    note: 'Raccourcis 6 (▲) et 9 (▼) en appui long, d\'après les guides utilisateurs : à vérifier sur votre radio. Menu 21 SCANMD : mode d\'arrêt du balayage.',
+    steps: () => build((sc) => {
+      sc.step('6 (long) : balayage vers le haut. La radio s\'arrête sur un signal reçu.').key('6', (x) => { x.l3 = 'SCAN'; x.l3v = '▲'; }, 'long');
+      sc.step('CLR : arrêt du balayage.').key('CLR', (x) => { x.l3 = null; x.l3v = null; });
+      sc.step('9 (long) : balayage vers le bas.').key('9', (x) => { x.l3 = 'SCAN'; x.l3v = '▼'; }, 'long');
+      sc.step('CLR : arrêt du balayage.').key('CLR', (x) => { x.l3 = null; x.l3v = null; });
+    }, canalInit),
+  },
 ];
+
+// Radio ou KDU : une procédure qui n'utilise que des touches du clavier se fait aussi sur le KDU.
+for (const a of ACTIONS) {
+  if (a.supports) continue; // procédures propres au KDU : déjà écrites pour lui
+  const radio = a.steps;
+  a.steps = (v, via = 'radio') => (via === 'kdu' ? versKdu(radio(v)) : radio(v));
+  const used = radio().flatMap((s) => s.actions.map((x) => x.key));
+  a.supports = used.length && used.every((id) => KDU_IDS.includes(id)) ? ['radio', 'kdu'] : ['radio'];
+}
 
 export const PRC152 = {
   id: 'prc152',
   marque: 'TCA',
   nom: 'PRC-152A (2023)',
-  description: 'Réplique AN/PRC-152A bibande VHF / UHF, double réception, 128 canaux en 8 zones.',
+  description: 'Réplique AN/PRC-152A bibande VHF / UHF, double réception, 128 canaux en 8 zones ; pilotable depuis le panneau déporté KDU (option).',
   keys: KEYS,
   actions: ACTIONS,
   figure,
   nested,
   ratio: '300 / 780',
+  kdu: KDU,
   avertissement: 'D\'après le guide TCA de mai 2023. Non précisés par le manuel, donc à vérifier sur votre radio : nombre de chiffres '
-    + 'd\'une fréquence (8 supposés), saisie de la valeur du décalage, verrouillage par CLR (appui long), affichage exact des menus. '
+    + 'd\'une fréquence (8 supposés), saisie de la valeur du décalage, verrouillage par CLR (appui long), affichage exact des menus, '
+    + 'raccourcis 6 / 9 (balayage) et réglage du retournement d\'écran du KDU. '
     + 'Ce n\'est pas un talkie-walkie PMR446 en libre usage : renseignez-vous avant d\'émettre (ANFR).',
 };
