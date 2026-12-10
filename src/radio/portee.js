@@ -33,6 +33,8 @@ export const SPECS = {
   // Annoncé 5-20 W, aucune mesure publiée : ≈ 2/3 de l'annonce
   // Notice TRI : 10 / 5 / 1 W, 0,2 µV à 12 dB SINAD ; aucune mesure publiée : ≈ 2/3 de l'annonce
   prc148tri: { vhf: { HIGH: 6.5, MIDDLE: 3.5, LOW: 1 }, uhf: { HIGH: 6.5, MIDDLE: 3.5, LOW: 1 }, sens: -117 },
+  // Notice TRI PRC-152 : 10 / 5 / 1 W, 0,2 µV à 12 dB SINAD ; aucune mesure publiée : ≈ 2/3 de l'annonce
+  prc152tri: { vhf: { HIGH: 6.5, MOD: 3.5, LOW: 1 }, uhf: { HIGH: 6.5, MOD: 3.5, LOW: 1 }, sens: -117 },
   // Guide FCS : 0,7 à 4,5 W (2 niveaux), -120 dBm annoncés
   fcs152: { vhf: { HIGH: 4.5, LOW: 0.7 }, uhf: { HIGH: 4, LOW: 0.7 }, sens: -117 },
   prc117: { vhf: { HIGH: 13, LOW: 3.5 }, uhf: { HIGH: 13, LOW: 3.5 }, sens: -117 },
@@ -86,6 +88,7 @@ const ORIGINE = {
   prc152: { cm: 40, vhf: -2.5, uhf: -0.5 }, // fouet souple
   prc148: { cm: 40, vhf: -2.5, uhf: -0.5 }, // fouet souple TNC
   prc148tri: { cm: 40, vhf: -2.5, uhf: -0.5 }, // fouet souple TNC
+  prc152tri: { cm: 40, vhf: -2.5, uhf: -0.5 }, // fouet souple TNC
   fcs152: { cm: 40, vhf: -2.5, uhf: -0.5 }, // fouet souple TNC
   prc117: { cm: 70, vhf: -0.5, uhf: 0.5 }, // fouet long
   hd1: { cm: 18, vhf: -7, uhf: -3 },

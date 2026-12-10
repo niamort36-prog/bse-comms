@@ -23,6 +23,8 @@ export const EQUIPEMENT = {
   ar152: { mah: 12000, v: 3.7, charge: 'chargeur fourni', prog: 'CHIRP / logiciel Abbree', ptt: 'Kenwood 2 broches (K1)', ant: SMA_M, fort: true },
   // Réplique : boîtier 4 × 18650 (8,4 V), antenne TNC comme l'original
   prc152: { mah: 5000, v: 7.4, charge: 'chargeur d’accus 18650', prog: 'logiciel TCA', ptt: '6 broches (NATO / U-229)', ant: 'TNC', accus: true },
+  // Notice TRI : 12,6 V ou 8,4 V ; boîtier 6 × 18650 (3S), ≈ 60-70 Wh estimés (longview.be), capacité non publiée
+  prc152tri: { mah: 5000, v: 11.1, charge: 'chargeur fourni', prog: 'logiciel TRI (port de données)', ptt: '6 broches (NATO / U-229)', ant: 'TNC' },
   // Livrée avec station d'accueil, boîtier batterie et 4 accus 18650
   fcs152: { mah: 5000, v: 7.4, charge: 'station d’accueil fournie', prog: 'KDU ou logiciel FCS', ptt: '6 broches (NATO / U-229)', ant: 'TNC', accus: true },
   prc148: { mah: 5000, v: 7.4, charge: 'chargeur d’accus 18650', prog: 'logiciel TCA', ptt: '6 broches (NATO / U-229)', ant: 'TNC', accus: true },

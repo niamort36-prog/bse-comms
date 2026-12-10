@@ -95,6 +95,15 @@ export const FAQ = {
     ['Comment sont rangées les mémoires ?', '8 zones de 16 canaux, affichées G0X-00X.'],
     ENTENDS_RIEN, CTCSS, NARROW, PORTEE,
   ],
+  prc152tri: [
+    ['Est-ce une vraie PRC-152 ?', 'Non : la TRI PRC-152 « Falcon III » est une réplique analogique VHF / UHF (152A), ou HF 25-30 MHz en plus (152H). Elle n\'a pas de modes militaires.'],
+    ['Comment entrer dans le menu ?', 'ENT : « ---MENU--- » s\'affiche, ◄ ► pour choisir le réglage (33 au total), puis ENT, PRE + / − et ENT. CLR pour sortir.'],
+    ['À quoi servent les raccourcis ENT + chiffre ?', 'ENT puis 1 = fréquence / canal / nom, 2 = éclairage, 3 = FM / AM, 4 = radio FM, 5 = balayage, 7 = puissance, 8 = pas, 9 = inversion, 0 = squelch.'],
+    ['À quoi sert MONI A/B ?', 'Appui court : change la voie de travail (A en haut, B en bas). Appui long (3 s) : ouvre le squelch pour écouter un signal faible.'],
+    ['Que veut dire le sélecteur LD / CT / PT ?', 'LD = normal, CT = brouillage vocal (option), PT = compression vocale. Utilisez LD pour jouer avec d\'autres radios.'],
+    ['Pourquoi le volume ne change pas avec VOL+ / VOL− ?', 'Par défaut, le volume se règle au bouton (« VULOS »). Menu 30 VOL-SW sur ELECT pour utiliser VOL+ / VOL−.'],
+    ENTENDS_RIEN, CTCSS, NARROW, PORTEE,
+  ],
   prc148tri: [
     ['Quelle différence avec la PRC-148 TCA ?', 'Même boîtier, mais la TRI règle la fréquence au bouton rotatif (« band knob »), a VOL+ / VOL− sur le côté, 3 puissances (10 / 5 / 1 W) et reçoit l\'AM aviation.'],
     ['Comment régler une fréquence ?', 'Au bouton rotatif, chiffre par chiffre (procédure « Saisir une fréquence »).'],

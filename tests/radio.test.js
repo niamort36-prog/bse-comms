@@ -548,3 +548,42 @@ describe('TCA PRC-152 + KDU', () => {
     expect(flat(k('frequence', 'kdu')).join('')).toBe('44600625');
   });
 });
+
+import { PRC152TRI } from '../src/radio/models/prc152tri.js';
+
+describe('TRI PRC-152', () => {
+  const ids = new Set(PRC152TRI.keys.map((k) => k.id));
+  const keysOf = (steps) => steps.flatMap((s) => s.actions);
+  const last = (steps) => keysOf(steps).at(-1)?.screen ?? steps.at(-1).before;
+  const act = (id, v) => PRC152TRI.actions.find((a) => a.id === id).steps(v);
+
+  it('toutes les procédures sont cohérentes (touches, textes, écran)', () => {
+    for (const a of PRC152TRI.actions) {
+      const steps = a.steps();
+      expect(steps.length, a.id).toBeGreaterThan(0);
+      for (const s of steps) {
+        expect(s.texte, a.id).toBeTruthy();
+        for (const k of s.actions) {
+          expect(ids.has(k.key), `${a.id} : touche ${k.key}`).toBe(true);
+          expect(PRC152TRI.nested(k.screen)).toContain('<svg');
+        }
+      }
+      expect(PRC152TRI.figure(steps[0].before)).toContain('lcd-slot');
+    }
+  });
+  it('menu 26 SQL : ENT, ► ×25, ENT', () => {
+    const k = keysOf(act('sql', { sql: '3' }));
+    expect(k[0].key).toBe('ENT');
+    expect(k[1]).toMatchObject({ key: '►', repeat: 25 });
+    expect(last(act('sql', { sql: '3' })).sql).toBe(3);
+  });
+  it('puissance par ENT + 7 en boucle MOD → LOW → HIGH', () => {
+    expect(keysOf(act('puissance', { power: 'LOW' })).map((a) => a.key).join(' ')).toBe('ENT 7');
+    expect(keysOf(act('puissance', { power: 'HIGH' })).map((a) => a.key).join(' ')).toBe('ENT 7 ENT 7');
+    expect(last(act('puissance', { power: 'HIGH' })).power).toBe('HIGH');
+  });
+  it('fréquence 446.00625 → 8 chiffres ; relais −8 MHz', () => {
+    expect(keysOf(act('frequence', { freq: '446.00625' })).map((a) => a.key).join('')).toBe('44600625');
+    expect(last(act('relais', { rx: '438.75000', tx: '430.75000' })).type).toBe('TYPE-');
+  });
+});

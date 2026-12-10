@@ -9,7 +9,7 @@ import { analyse, offset, CTCSS } from '../../radio/freq.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const tap = () => navigator.vibrate?.(15);
-const KEY_NAMES = { 'J◄': 'JOYSTICK ◄', 'J►': 'JOYSTICK ►', 'J▲': 'JOYSTICK ▲', 'J▼': 'JOYSTICK ▼', 'J●': 'JOYSTICK (appui)', 'PRE▲': 'PRE ▲', 'PRE▼': 'PRE ▼', 'VOL▲': 'VOL ▲', 'VOL▼': 'VOL ▼', '*': '✱', '#': '#', VOL: 'VOLUME', CH: 'SÉLECTEUR', MENU: 'MENU / OK', BACK: '↩ RETOUR', '▲': '▲', '▼': '▼', 'PRE+': 'PRE +', 'PRE-': 'PRE −', 'VOL+': 'VOL +', 'VOL-': 'VOL −', KNOB: 'BOUTON MULTIFONCTION', CHK: 'BOUTON CANAL', 'A▲': '▲ (côté)', 'B▼': '▼ (côté)' };
+const KEY_NAMES = { 'J◄': 'JOYSTICK ◄', 'J►': 'JOYSTICK ►', 'J▲': 'JOYSTICK ▲', 'J▼': 'JOYSTICK ▼', 'J●': 'JOYSTICK (appui)', 'PRE▲': 'PRE ▲', 'PRE▼': 'PRE ▼', 'VOL▲': 'VOL ▲', 'VOL▼': 'VOL ▼', '*': '✱', '#': '#', VOL: 'VOLUME', CH: 'SÉLECTEUR', MENU: 'MENU / OK', BACK: '↩ RETOUR', '▲': '▲', '▼': '▼', 'PRE+': 'PRE +', 'PRE-': 'PRE −', 'VOL+': 'VOL +', 'VOL-': 'VOL −', KNOB: 'BOUTON MULTIFONCTION', CHK: 'BOUTON CANAL', 'A▲': '▲ (côté)', 'B▼': '▼ (côté)', MONI: 'MONI A/B' };
 
 let run = 0; // jeton d'animation : toute nouvelle action annule la précédente
 const lastValues = {}; // derniers paramètres saisis, par action
@@ -231,7 +231,7 @@ function drawParams(main, model, action, via = 'radio') {
         const typed = model.id === 'prc148tri' ? (f.ok ? `chiffre par chiffre au bouton rotatif, ${f.label}` : '')
           : model.id === 'prc148' ? (f.ok ? `▲▼ ${f.label.slice(0, 6)} puis ${f.label.slice(6)}` : '')
           : model.id === 'fcs152' ? (f.ok ? `${f.label.slice(0, f.label.indexOf('.') + 5).replace('.', '')} puis ENT` : '')
-          : ['hd1', 'hd2'].includes(model.id) ? (f.ok ? f.label.replace('.', '').padEnd(8, '0').slice(0, 8) : '')
+          : ['hd1', 'hd2', 'prc152tri'].includes(model.id) ? (f.ok ? f.label.replace('.', '').padEnd(8, '0').slice(0, 8) : '')
           : model.id === 'uv25' ? (f.ok ? f.label.padEnd(9, '0').slice(0, 9).replace('.', '') : '')
           : ['uv5r', 'uv82'].includes(model.id)
           ? `${f.typed.join('')}${f.step !== '6.25K' ? ` (pas ${f.step})` : ''}`
@@ -242,7 +242,7 @@ function drawParams(main, model, action, via = 'radio') {
       }
       if (p.type === 'channel') {
         const n = Number(values[p.id]);
-        const max = model.id === 'fcs152' ? 99 : 127;
+        const max = model.id === 'fcs152' ? 99 : model.id === 'prc152tri' ? 128 : 127;
         const good = Number.isInteger(n) && n >= 0 && n <= max;
         msg.textContent = good ? '' : `✗ Canal de 0 à ${max}`;
         msg.classList.toggle('bad', !good);
