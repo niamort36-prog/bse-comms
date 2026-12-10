@@ -122,3 +122,43 @@ describe('liaison entre deux postes différents', () => {
     expect(budgetLiaison(3, 446, poste('uv5r'), poste('hd2', 'rhd701'))[1]).toBeGreaterThan(a);
   });
 });
+
+import { hauteurSol, SOLS, bruitAmbiant, combineObstacles, POSITIONS, MARGE } from '../src/radio/portee.js';
+
+describe('affinages : sol, bruit, position, obstacles réels', () => {
+  it('onde de sol : h0 ≈ 1,3 m en VHF, < 0,5 m en UHF, plus forte sur sol humide', () => {
+    expect(hauteurSol(146)).toBeGreaterThan(1.1);
+    expect(hauteurSol(146)).toBeLessThan(1.5);
+    expect(hauteurSol(446)).toBeLessThan(0.5);
+    expect(hauteurSol(146, SOLS.humide)).toBeGreaterThan(hauteurSol(146));
+  });
+  it('bruit ambiant (P.372) : surtout en VHF, plus fort en ville', () => {
+    expect(bruitAmbiant(146, -118, 'rural')).toBeGreaterThan(2);
+    expect(bruitAmbiant(146, -118, 'residentiel')).toBeGreaterThan(bruitAmbiant(146, -118, 'rural'));
+    expect(bruitAmbiant(446, -118, 'rural')).toBeLessThan(0.5);
+  });
+  it('seuil fiable TSB-88 : 16 dB au-dessus de 12 dB SINAD', () => expect(MARGE).toBe(16));
+  it('un joueur couché porte moins loin que debout', () => {
+    const debout = computeLoss({ elev: () => 0, mhz: 446, rayon: 2000, az: 1 });
+    const couche = computeLoss({ elev: () => 0, mhz: 446, rayon: 2000, az: 1, hr: POSITIONS.couche.h });
+    expect(at(couche, 0, 1000) - at(debout, 0, 1000)).toBeGreaterThan(8);
+  });
+  it('bois au milieu : traversé s\'il est mince, survolé (plafonné) s\'il est épais', () => {
+    const base = computeLoss({ elev: () => 0, mhz: 446, rayon: 3000, az: 1 });
+    const bois = (l) => computeLoss({ elev: () => 0, clutter: (x, y) => (y > 1000 && y <= 1000 + l ? 1 : 0), mhz: 446, rayon: 3000, az: 1 });
+    const mince = at(bois(80), 0, 2500) - at(base, 0, 2500);
+    const epais = at(bois(1200), 0, 2500) - at(base, 0, 2500);
+    expect(mince).toBeGreaterThan(5);
+    expect(mince).toBeLessThanOrEqual(0.12 * 80 + 0.01);
+    expect(epais).toBeLessThan(0.12 * 1200);
+    expect(epais).toBeGreaterThan(mince);
+  });
+  it('LiDAR : une clairière (< 3 m) dans une forêt OSM est dégagée, une haie hors forêt compte', () => {
+    const o = combineObstacles(() => 1, (x) => (x < 0 ? 1 : 12));
+    expect(o.clutter(-5, 0)).toBe(0);
+    expect(o.clutter(5, 0)).toBe(1);
+    const h = combineObstacles(() => 0, () => 8);
+    expect(h.clutter(0, 0)).toBe(1);
+    expect(combineObstacles(() => 2, null).clutter(0, 0)).toBe(2);
+  });
+});

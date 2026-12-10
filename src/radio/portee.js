@@ -1,12 +1,15 @@
-// Portée théorique d'une radio portative (Docu → CARTE DE PORTÉE).
-// Modèle simplifié, à titre indicatif :
-//   - affaiblissement de base = max(espace libre, sol plan à 2 rayons) avec hauteurs effectives
-//     (antenne 1,65 m + avantage de relief du point par rapport au terrain moyen du trajet) ;
-//   - diffraction par le relief : méthode de Bullington (arête équivalente, J(ν) UIT-R P.526),
-//     courbure terrestre k = 4/3 ;
-//   - végétation / ville traversées : affaiblissement exponentiel saturant (inspiré UIT-R P.833).
-// Bilan : P émise + gains d'antenne − pertes du corps − affaiblissement ≥ sensibilité utile (+ marge).
-// Cas airsoft : deux postes identiques (même radio, même antenne) portés sur le gilet, antenne à 1,65 m.
+// Portée théorique d'une radio portative (Docu → CARTE DE PORTÉE). À titre indicatif :
+//   - affaiblissement de base = max(espace libre, sol plan à 2 rayons) avec hauteurs effectives : antenne
+//     (debout, à genoux, couché…) + avantage de relief, combinée à la hauteur minimale due à l'onde de sol
+//     en polarisation verticale (Bullington 1957, constantes du sol UIT-R P.527) ;
+//   - diffraction par le relief ET par les arbres / bâtiments du milieu du trajet : Bullington (arête
+//     équivalente, J(ν) UIT-R P.526), courbure terrestre k = 4/3 ; obstacles placés à leur vraie hauteur
+//     (LiDAR HD IGN) comme dans UIT-R P.1812 ;
+//   - végétation / bâti : un massif au milieu du trajet est traversé (dB/m) OU survolé (diffraction), le plus
+//     favorable l'emporte ; un poste DANS la forêt subit une perte saturante (UIT-R P.833, Am par extrémité) ;
+//   - bruit radioélectrique ambiant (UIT-R P.372) : surtout en VHF, plus fort en ville ;
+//   - seuils TIA TSB-88 : « limite » = 12 dB SINAD immobile ; « fiable » = DAQ 3 en déplacement (+16 dB).
+// Bilan : P émise + gains d'antenne − pertes du corps − affaiblissement ≥ sensibilité (+ marge).
 
 /**
  * Caractéristiques des radios du Docu, par bande : puissance RÉELLE en W (mesures publiées quand elles
@@ -51,21 +54,35 @@ export function watts(id, niveau, mhz) {
 /** Niveaux de puissance d'une radio. */
 export const niveaux = (id) => Object.keys(SPECS[id].vhf);
 
-export const HAUTEUR = 1.65; // m, hauteur d'antenne moyenne
+export const HAUTEUR = 1.65; // m, hauteur d'antenne moyenne (debout, radio sur le gilet)
+/** Position du joueur → hauteur de l'antenne (m). */
+export const POSITIONS = {
+  debout: { nom: 'Debout', h: 1.65 },
+  genou: { nom: 'À genoux', h: 1.0 },
+  couche: { nom: 'Couché', h: 0.4 },
+  haut: { nom: 'En hauteur', h: 4 }, // étage, mirador, toit
+};
 const R_TERRE = 6371000;
 const K = 4 / 3;
-export const MARGE = 10; // dB au-dessus de la sensibilité = liaison fiable
+// TIA TSB-88 (FM analogique 12,5 kHz) : 12 dB SINAD = C/N 7 dB à l'arrêt ; DAQ 3,0 (« compris sans effort
+// notable ») en déplacement (évanouissements) = C/N 23 dB, soit 16 dB de plus que la sensibilité.
+export const MARGE = 16;
+// Les sensibilités du catalogue (SPECS.sens) sont « utiles » (≈ 20 dB SINAD) : 12 dB SINAD = sens − 6 dB.
+export const SINAD_UTILE = 6;
 
 /**
  * Antennes (gain RÉEL sur un portatif tenu / porté, en dBi). Les gains annoncés (2,15 à 5 dBi) supposent
  * un plan de sol idéal : sur un portatif, une antenne courte perd beaucoup, surtout en VHF.
- * Estimations d'après les comparatifs publiés (W9MDB / miklor, elektroda, eHam) et la longueur électrique.
+ * Recalé sur les mesures comparatives KM4FMK (UV-5R : antenne d'origine, V85, NA-701, NA-771, émission + réception,
+ * 146 / 446 MHz) ; autres modèles d'après W9MDB / miklor, eHam et la longueur électrique. Gain net d'un UV-5R d'origine
+ * porté au gilet (antenne + corps) : ≈ −14,5 dBi VHF / −11 dBi UHF, dans la fourchette publiée pour un portatif à la
+ * ceinture (−15 à −20 dBd VHF, −10 à −13 dBd UHF).
  * cm = longueur ; au-delà de 70 cm l'antenne dépasse l'épaule, le corps la masque moins.
  */
 export const ANTENNES = [
   { id: 'origine', nom: 'Antenne d’origine de la radio' },
-  { id: 'rhd701', nom: 'Retevis RHD-701 (20 cm)', cm: 20, vhf: -6, uhf: -2.5, annonce: '2 dBi' },
-  { id: 'na701', nom: 'Nagoya NA-701 (20 cm)', cm: 20, vhf: -6, uhf: -2.5, annonce: '2,15 dBi' },
+  { id: 'rhd701', nom: 'Retevis RHD-701 (20 cm)', cm: 20, vhf: -4.5, uhf: -3, annonce: '2 dBi' },
+  { id: 'na701', nom: 'Nagoya NA-701 (20 cm)', cm: 20, vhf: -4.5, uhf: -3, annonce: '2,15 dBi' },
   { id: 'rhd771', nom: 'Retevis RHD-771 (37 cm)', cm: 37, vhf: -2.5, uhf: -0.5, annonce: '2,15 dBi' },
   { id: 'ar771', nom: 'Abbree AR-771 (39 cm)', cm: 39, vhf: -2.5, uhf: -0.5, annonce: '2,15 dBi' },
   { id: 'na771', nom: 'Nagoya NA-771 (39 cm)', cm: 39, vhf: -2, uhf: 0, annonce: '2,15-3 dBi' },
@@ -80,10 +97,10 @@ export const ANTENNES = [
 
 /** Antenne fournie avec chaque radio (gain réel estimé, dBi). */
 const ORIGINE = {
-  uv5r: { cm: 15, vhf: -8, uhf: -4 }, // « boudin » court
-  uv82: { cm: 19, vhf: -7, uhf: -3.5 }, // antenne d'origine un peu plus longue que l'UV-5R
-  uv25: { cm: 17, vhf: -7.5, uhf: -3.5 }, // antenne courte d'origine
-  dm32: { cm: 17, vhf: -7, uhf: -3 },
+  uv5r: { cm: 12, vhf: -9.5, uhf: -5 }, // « boudin » court (KM4FMK : −7,5 / −4,7 dB sous la NA-771)
+  uv82: { cm: 17, vhf: -6, uhf: -1.5 }, // V85 (KM4FMK : −3,7 / −1,2 dB sous la NA-771)
+  uv25: { cm: 17, vhf: -6.5, uhf: -2 }, // antenne courte d'origine
+  dm32: { cm: 17, vhf: -6.5, uhf: -2 },
   ar152: { cm: 48, vhf: -1.5, uhf: 0 }, // livrée avec l'antenne tactique repliable 48 cm
   prc152: { cm: 40, vhf: -2.5, uhf: -0.5 }, // fouet souple
   prc148: { cm: 40, vhf: -2.5, uhf: -0.5 }, // fouet souple TNC
@@ -91,8 +108,8 @@ const ORIGINE = {
   prc152tri: { cm: 40, vhf: -2.5, uhf: -0.5 }, // fouet souple TNC
   fcs152: { cm: 40, vhf: -2.5, uhf: -0.5 }, // fouet souple TNC
   prc117: { cm: 70, vhf: -0.5, uhf: 0.5 }, // fouet long
-  hd1: { cm: 18, vhf: -7, uhf: -3 },
-  hd2: { cm: 20, vhf: -6.5, uhf: -2.5 },
+  hd1: { cm: 18, vhf: -6.5, uhf: -2 },
+  hd2: { cm: 20, vhf: -6, uhf: -2 },
 };
 
 /** Antenne effective : origine de la radio ou modèle du catalogue. */
@@ -145,14 +162,56 @@ export function facteurVegetation(saison = 'ete', humidite = 'sec', mhz = 446) {
   return { g: f * h, a: 0.5 + 0.5 * f * h };
 }
 
-/** Végétation / bâti traversés (m) → dB, saturant à Am (l'onde passe au-dessus). */
+/** Végétation / bâti traversés (m) → dB, saturant à Am (l'onde passe au-dessus). Deux postes dans la forêt. */
 export function clutterLoss(mForet, mVille, mhz, veg = { g: 1, a: 1 }) {
+  const c = classes(mhz, veg);
+  const sat = (am, x) => am * (1 - Math.exp(-x / am));
+  return sat(2 * c[1].am, c[1].g * mForet) + sat(2 * c[2].am, c[2].g * mVille);
+}
+
+/**
+ * Propriétés des obstacles : g = affaiblissement linéique (dB/m), am = plafond par poste situé DANS l'obstacle
+ * (UIT-R P.833 : Am ≈ 0,18 f^0,752 ≈ 18 dB à 446 MHz ; pris à 16 dB UHF / 12 dB VHF), h = hauteur par défaut
+ * (m) sans LiDAR (UIT-R P.2108 : arbres 15 m ; bâti bas ~9 m).
+ */
+function classes(mhz, veg = { g: 1, a: 1 }) {
   const uhf = mhz >= 300;
-  // Antennes à hauteur d'homme, sous la canopée / entre les murs : plafonds élevés
-  const am = (uhf ? 32 : 24) * veg.a;
-  const foret = am * (1 - Math.exp((-(uhf ? 0.12 : 0.06) * veg.g * mForet) / am));
-  const ville = (uhf ? 35 : 28) * (1 - Math.exp((-(uhf ? 0.15 : 0.1) * mVille) / (uhf ? 35 : 28)));
-  return foret + ville;
+  return [
+    { g: 0, am: 0, h: 0 },
+    { g: (uhf ? 0.12 : 0.06) * veg.g, am: (uhf ? 16 : 12) * veg.a, h: 15 },
+    { g: uhf ? 0.15 : 0.1, am: uhf ? 17.5 : 14, h: 9 },
+  ];
+}
+
+/**
+ * Sol : hauteur minimale effective h0 (m) en polarisation verticale (Bullington) : en dessous, l'onde de sol
+ * empêche la perte de croître ; compte surtout en VHF et pour un joueur couché.
+ * UIT-R P.527 : sol moyennement sec εr 15, σ 1 mS/m ; sol humide εr 30, σ 10 mS/m.
+ */
+export const SOLS = { sec: { er: 15, sigma: 0.001 }, humide: { er: 30, sigma: 0.01 } };
+export function hauteurSol(mhz, sol = SOLS.sec) {
+  const lambda = 300 / mhz;
+  const re = sol.er;
+  const im = -60 * sol.sigma * lambda;
+  const mod = Math.hypot(re, im);
+  const modM1 = Math.sqrt(Math.hypot(re - 1, im));
+  return (lambda / (2 * Math.PI)) * (mod / modM1);
+}
+
+/**
+ * Bruit radio ambiant (UIT-R P.372, bruit artificiel médian Fam = c − d log f, + bruit galactique) :
+ * remontée du plancher de bruit du récepteur (dB) selon l'environnement. Facteur de bruit du récepteur
+ * déduit de sa sensibilité (12 dB SINAD = C/N 7 dB dans 12,5 kHz).
+ */
+const BRUIT = { calme: [53.6, 28.6], rural: [67.2, 27.7], residentiel: [72.5, 27.7], ville: [76.8, 27.7] };
+export function bruitAmbiant(mhz, sens, env = 'rural') {
+  const nf = Math.min(12, Math.max(3, sens - SINAD_UTILE + 174 - 10 * Math.log10(12500) - 7));
+  const [c, d] = BRUIT[env];
+  const fam = c - d * Math.log10(mhz);
+  const fag = 52 - 23 * Math.log10(mhz);
+  const fa = 10 ** (fam / 10) + 10 ** (fag / 10);
+  const f = 10 ** (nf / 10);
+  return Math.max(0, 10 * Math.log10((fa + f - 1) / f));
 }
 
 /** Affaiblissement maximal admissible (dB) : [fiable, limite]. */
@@ -167,86 +226,143 @@ const gainPoste = (mhz, { ant = ORIGINE.uv5r, contrepoids = false }) =>
 /**
  * Bilan d'une liaison entre deux postes différents (émetteur → récepteur), dB : [fiable, limite].
  * @param {{ant:object, contrepoids?:boolean}} tx poste émetteur
- * @param {{ant:object, contrepoids?:boolean, sens:number}} rx poste récepteur (sensibilité utile, dBm)
+ * @param {{ant:object, contrepoids?:boolean, sens:number}} rx poste récepteur (sensibilité 12 dB SINAD, dBm)
  */
 export function budgetLiaison(w, mhz, tx, rx) {
-  const max = 10 * Math.log10(w * 1000) + gainPoste(mhz, tx) + gainPoste(mhz, rx) - rx.sens;
+  const max = 10 * Math.log10(w * 1000) + gainPoste(mhz, tx) + gainPoste(mhz, rx) - (rx.sens - SINAD_UTILE);
   return [max - MARGE, max];
+}
+
+/**
+ * Combine la hauteur LiDAR (MNH IGN, arbres + bâtiments) et l'occupation du sol OpenStreetMap.
+ * Avec LiDAR : ≥ 3 m = obstacle (bâti si OSM dit « ville », sinon végétation), < 3 m = dégagé (clairière,
+ * coupe rase) ; sans LiDAR (hors France, valeur absente) : classe OSM et hauteur par défaut.
+ * @returns {{ clutter:(x,y)=>number, hauteur:(x,y)=>number }}
+ */
+export function combineObstacles(osmClutter = () => 0, mnh = null) {
+  const lidar = (x, y) => { const h = mnh?.(x, y); return Number.isFinite(h) ? h : null; };
+  return {
+    clutter: (x, y) => {
+      const h = lidar(x, y);
+      const c = osmClutter(x, y);
+      if (h == null) return c;
+      return h < 3 ? 0 : c === 2 ? 2 : 1;
+    },
+    hauteur: (x, y) => lidar(x, y) ?? NaN,
+  };
 }
 
 /**
  * Calcul sur des radiales autour de l'émetteur.
  * @param {object} o
- * @param {(x:number, y:number) => number} o.elev altitude (m) au point (x, y) en mètres depuis l'émetteur (x = est, y = nord)
- * @param {(x:number, y:number) => number} [o.clutter] 0 = dégagé, 1 = forêt, 2 = ville
+ * @param {(x:number, y:number) => number} o.elev altitude du SOL (m) au point (x, y) en mètres depuis l'émetteur (x = est, y = nord)
+ * @param {(x:number, y:number) => number} [o.clutter] 0 = dégagé, 1 = végétation, 2 = bâti
+ * @param {(x:number, y:number) => number} [o.hauteur] hauteur des arbres / bâtiments (m, NaN = inconnue → défaut)
  * @param {(x:number, y:number) => number} [o.penalty] brouillage (dB) : lignes HT, antennes relais
+ * @param {number[]} [o.bruit] remontée du bruit ambiant (dB) par classe d'environnement [dégagé, végétation, bâti]
  * @param {{g:number, a:number}} [o.veg] facteurs saison / humidité de la forêt (facteurVegetation)
+ * @param {{er:number, sigma:number}} [o.sol] constantes électriques du sol
+ * @param {number} [o.ht] hauteur d'antenne de l'émetteur (m) ; [o.hr] du récepteur
  * @returns {{ az:number, pas:number, n:number, loss:Float32Array }} loss[a * n + j] = affaiblissement (dB) au pas j+1 de la radiale a
  */
-export function computeLoss({ elev, clutter = () => 0, penalty = () => 0, mhz, rayon, pas = 40, az = 180, veg = { g: 1, a: 1 } }) {
-  const pen0 = penalty(0, 0); // brouillage subi à l'emplacement de l'émetteur (la liaison est dans les deux sens)
+export function computeLoss({ elev, clutter = () => 0, hauteur = () => NaN, penalty = () => 0, bruit = [0, 0, 0], mhz, rayon, pas = 40, az = 180,
+  veg = { g: 1, a: 1 }, sol = SOLS.sec, ht = HAUTEUR, hr = HAUTEUR }) {
+  const C = classes(mhz, veg);
+  const cls0 = clutter(0, 0);
+  const pen0 = penalty(0, 0) + bruit[cls0]; // l'émetteur doit aussi entendre la réponse
   const n = Math.floor(rayon / pas);
   const lambda = 300 / mhz;
+  const h0 = hauteurSol(mhz, sol);
   const loss = new Float32Array(az * n);
   const z = new Float32Array(n + 1);
-  const forets = new Float32Array(n + 1);
-  const villes = new Float32Array(n + 1);
+  const cl = new Uint8Array(n + 1);
+  const hc = new Float32Array(n + 1);
+  const G = new Float32Array(n + 1); // Σ affaiblissement linéique × pas, cellules 1..i
+  const run = new Int32Array(n + 1); // nb de cellules d'obstacle consécutives finissant en i
   const z0 = elev(0, 0);
+  const ht0 = z0 + ht;
+  const sat = (am, x) => (am > 0 ? am * (1 - Math.exp(-x / am)) : 0);
+  // Diffraction de Bullington sur un profil (hauteur au point i donnée par prof(i)), terminaux à hT / hR.
+  const bull = (prof, j, D, hR) => {
+    let st = -Infinity;
+    let sr = -Infinity;
+    for (let i = 1; i < j; i++) {
+      const di = i * pas;
+      const hi = prof(i) + (di * (D - di)) / (2 * K * R_TERRE);
+      const a1 = (hi - ht0) / di;
+      const a2 = (hi - hR) / (D - di);
+      if (a1 > st) st = a1;
+      if (a2 > sr) sr = a2;
+    }
+    const sLos = (hR - ht0) / D;
+    if (j > 1 && st > sLos) {
+      const dx = (hR - ht0 + sr * D) / (st + sr); // arête équivalente
+      const h = ht0 + st * dx - (ht0 + sLos * dx);
+      return knifeEdge(h * Math.sqrt((2 * D) / (lambda * dx * (D - dx))));
+    }
+    if (j < 2) return 0;
+    let vmax = -Infinity; // 1re zone de Fresnel partiellement obstruée
+    for (let i = 1; i < j; i++) {
+      const di = i * pas;
+      const hi = prof(i) + (di * (D - di)) / (2 * K * R_TERRE);
+      const v = (hi - (ht0 + sLos * di)) * Math.sqrt((2 * D) / (lambda * di * (D - di)));
+      if (v > vmax) vmax = v;
+    }
+    return knifeEdge(vmax);
+  };
   for (let a = 0; a < az; a++) {
     const t = (a / az) * 2 * Math.PI;
     const sx = Math.sin(t);
     const sy = Math.cos(t);
     z[0] = z0;
+    cl[0] = cls0;
     let sum = z0;
+    let T = -1; // fin de l'obstacle qui entoure l'émetteur (-1 = émetteur dégagé)
     for (let j = 1; j <= n; j++) {
       const d = j * pas;
-      z[j] = elev(d * sx, d * sy);
-      const c = clutter(d * sx, d * sy);
-      forets[j] = forets[j - 1] + (c === 1 ? pas : 0);
-      villes[j] = villes[j - 1] + (c === 2 ? pas : 0);
+      const x = d * sx;
+      const y = d * sy;
+      z[j] = elev(x, y);
+      cl[j] = clutter(x, y);
+      const hl = hauteur(x, y);
+      hc[j] = cl[j] ? (Number.isFinite(hl) && hl >= 3 ? Math.min(hl, 45) : C[cl[j]].h) : 0;
+      G[j] = G[j - 1] + C[cl[j]].g * pas;
+      run[j] = cl[j] ? run[j - 1] + 1 : 0;
+      if (T < 0 && cls0 && !cl[j]) T = j - 1;
       sum += z[j];
       const D = d;
-      const ht = z0 + HAUTEUR;
-      const hr = z[j] + HAUTEUR;
-      // Bullington : pente max vue de l'émetteur et du récepteur (terrain courbé k = 4/3)
-      let st = -Infinity;
-      let sr = -Infinity;
-      for (let i = 1; i < j; i++) {
-        const di = i * pas;
-        const hi = z[i] + (di * (D - di)) / (2 * K * R_TERRE);
-        const a1 = (hi - ht) / di;
-        const a2 = (hi - hr) / (D - di);
-        if (a1 > st) st = a1;
-        if (a2 > sr) sr = a2;
-      }
-      let diff = 0;
-      const sLos = (hr - ht) / D;
-      if (j > 1 && st > sLos) {
-        // Intersection des deux droites tangentes = arête équivalente
-        const dx = (hr - ht + sr * D) / (st + sr);
-        const h = ht + st * dx - (ht + sLos * dx);
-        const v = h * Math.sqrt((2 * D) / (lambda * dx * (D - dx)));
-        diff = knifeEdge(v);
-      } else if (j > 1) {
-        // Dégagement le plus faible (1re zone de Fresnel partiellement obstruée)
-        let vmax = -Infinity;
-        for (let i = 1; i < j; i++) {
-          const di = i * pas;
-          const hi = z[i] + (di * (D - di)) / (2 * K * R_TERRE);
-          const h = hi - (ht + sLos * di);
-          const v = h * Math.sqrt((2 * D) / (lambda * di * (D - di)));
-          if (v > vmax) vmax = v;
+      const hR = z[j] + hr;
+      // Obstacles aux extrémités (poste dans la forêt / entre les maisons) : perte saturante P.833
+      const tFin = T < 0 ? (cls0 ? j : 0) : T; // cellules 1..tFin autour de l'émetteur
+      let ends = 0;
+      let deb = tFin + 1; // milieu du trajet : cellules deb..fin
+      let fin = j - 1;
+      if (cls0 && tFin >= j && cl[j]) {
+        ends = sat(C[cls0].am + C[cl[j]].am, G[j]); // même massif d'un bout à l'autre
+        fin = 0;
+      } else {
+        if (cls0) ends += sat(C[cls0].am, G[Math.min(tFin, j)]);
+        if (cl[j]) {
+          const s = j - run[j] + 1;
+          ends += sat(C[cl[j]].am, G[j] - G[s - 1]);
+          fin = s - 1;
         }
-        diff = knifeEdge(vmax);
       }
-      // Hauteurs effectives : avantage de relief sur le terrain moyen du trajet
+      // Milieu : traverser (dB/m) ou passer par-dessus les cimes / toits (diffraction), le meilleur des deux
+      const diffSol = bull((i) => z[i], j, D, hR);
+      let milieu = diffSol;
+      const gMid = fin >= deb ? G[fin] - G[deb - 1] : 0;
+      if (gMid > 0) {
+        const dessus = bull((i) => (i >= deb && i <= fin ? z[i] + hc[i] : z[i]), j, D, hR);
+        milieu = Math.min(diffSol + gMid, dessus);
+      }
+      // Hauteurs effectives : avantage de relief sur le terrain moyen du trajet, et onde de sol (h0)
       const moy = sum / (j + 1);
-      const he1 = HAUTEUR + Math.max(0, z0 - moy);
-      const he2 = HAUTEUR + Math.max(0, z[j] - moy);
+      const he1 = Math.hypot(ht + Math.max(0, z0 - moy), h0);
+      const he2 = Math.hypot(hr + Math.max(0, z[j] - moy), h0);
       const fspl = 32.45 + 20 * Math.log10(mhz) + 20 * Math.log10(D / 1000);
       const plan = 40 * Math.log10(D) - 20 * Math.log10(he1 * he2);
-      loss[a * n + j - 1] = Math.max(fspl, plan) + diff + clutterLoss(forets[j], villes[j], mhz, veg)
-        + Math.max(pen0, penalty(d * sx, d * sy));
+      loss[a * n + j - 1] = Math.max(fspl, plan) + milieu + ends + Math.max(pen0, penalty(x, y) + bruit[cl[j]]);
     }
   }
   return { az, pas, n, loss };
@@ -316,6 +432,83 @@ export async function loadElevation(lat0, lon0, rayon) {
     const v = fy - j;
     return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
   };
+}
+
+/**
+ * Grille IGN (Géoplateforme, WMS raster, flottants 32 bits), en degrés WGS84.
+ * Valeurs absentes (hors France, bord de zone) → NaN.
+ */
+async function grilleIgn(couche, lat0, lon0, rayon, n) {
+  const p = projector(lat0, lon0);
+  const [la1, lo1] = p.toLatLon(-rayon, -rayon);
+  const [la2, lo2] = p.toLatLon(rayon, rayon);
+  // Tuiles de 400 px demandées en parallèle (le service peut être lent sur une grande image) ;
+  // une tuile qui échoue ou dépasse 25 s reste vide (NaN) et sera remplacée par le relief de secours.
+  const v = new Float32Array(n * n).fill(NaN);
+  const TS = 400;
+  const dLat = (la2 - la1) / n;
+  const dLon = (lo2 - lo1) / n;
+  const tuile = async (i0, j0) => {
+    const tw = Math.min(TS, n - i0);
+    const th = Math.min(TS, n - j0);
+    const bbox = [la2 - (j0 + th) * dLat, lo1 + i0 * dLon, la2 - j0 * dLat, lo1 + (i0 + tw) * dLon].join(',');
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 25000);
+    try {
+      const res = await fetch(`https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${couche}&STYLES=&CRS=EPSG:4326`
+        + `&BBOX=${bbox}&WIDTH=${tw}&HEIGHT=${th}&FORMAT=image/x-bil;bits=32`, { signal: stop.signal });
+      if (!res.ok || !res.headers.get('content-type')?.includes('bil')) return;
+      const t = new Float32Array(await res.arrayBuffer());
+      if (t.length !== tw * th) return;
+      for (let j = 0; j < th; j++) v.set(t.subarray(j * tw, (j + 1) * tw), (j0 + j) * n + i0);
+    } catch { /* tuile manquante */ } finally {
+      clearTimeout(timer);
+    }
+  };
+  const jobs = [];
+  for (let j0 = 0; j0 < n; j0 += TS) for (let i0 = 0; i0 < n; i0 += TS) jobs.push(tuile(i0, j0));
+  await Promise.all(jobs);
+  let ok = 0;
+  for (let i = 0; i < v.length; i++) {
+    if (!(v[i] > -500) || v[i] > 9000) v[i] = NaN; else ok++;
+  }
+  const at = (i, j) => v[Math.min(n - 1, Math.max(0, j)) * n + Math.min(n - 1, Math.max(0, i))];
+  const get = (x, y) => {
+    const [lat, lon] = p.toLatLon(x, y);
+    const fx = ((lon - lo1) / (lo2 - lo1)) * n - 0.5;
+    const fy = ((la2 - lat) / (la2 - la1)) * n - 0.5;
+    const i = Math.floor(fx);
+    const j = Math.floor(fy);
+    const u = fx - i;
+    const w = fy - j;
+    return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - w) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * w;
+  };
+  return { get, couverture: ok / v.length };
+}
+
+/**
+ * Relief et hauteur des obstacles. En France : sol nu RGE ALTI / LiDAR HD (IGN, 1-5 m, rééchantillonné à
+ * 10-25 m) et hauteur des arbres et bâtiments LiDAR HD (MNH). Ailleurs ou si l'IGN ne répond pas : tuiles
+ * Terrarium (~30 m, modèle de surface : cimes partiellement incluses) et forêts / villes OpenStreetMap.
+ * @returns {{ elev:(x,y)=>number, mnh:((x,y)=>number)|null, source:string, res:number }}
+ */
+export async function loadTerrain(lat0, lon0, rayon) {
+  const res = Math.min(25, Math.max(10, (2 * rayon) / 1200));
+  const n = Math.ceil((2 * rayon) / res);
+  const [terra, mnt, mnh] = await Promise.allSettled([
+    loadElevation(lat0, lon0, rayon),
+    grilleIgn('ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES', lat0, lon0, rayon, n),
+    grilleIgn('IGNF_LIDAR-HD_MNH_ELEVATION.ELEVATIONGRIDCOVERAGE.WGS84G', lat0, lon0, rayon, n),
+  ]);
+  const ign = mnt.status === 'fulfilled' && mnt.value.couverture > 0.05 ? mnt.value : null;
+  const lidar = mnh.status === 'fulfilled' && mnh.value.couverture > 0.05 ? mnh.value : null;
+  if (!ign && terra.status !== 'fulfilled') throw terra.reason;
+  const t = terra.status === 'fulfilled' ? terra.value : null;
+  const elev = ign ? (x, y) => { const v = ign.get(x, y); return Number.isFinite(v) ? v : (t ? t(x, y) : 0); } : t;
+  const mnhGet = lidar ? (x, y) => { const v = lidar.get(x, y); return Number.isFinite(v) ? Math.max(0, v) : NaN; } : null;
+  const source = ign ? `relief IGN ${Math.round(res)} m${lidar ? ` + hauteur des arbres et bâtiments LiDAR HD (${Math.round(lidar.couverture * 100)} % de la zone)` : ''}`
+    : 'relief ~30 m (hors couverture IGN)';
+  return { elev, mnh: mnhGet, source, res };
 }
 
 /** Assemble les chemins « outer » d'une relation en anneaux fermés. */

@@ -4,12 +4,12 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { $, $$, esc } from '../../lib/dom.js';
 import { RADIOS } from '../../radio/models/index.js';
-import { SPECS, ANTENNES, antenne, niveaux, watts, budgetLiaison, computeLoss, loadElevation, loadClutter, projector, HAUTEUR,
-  SAISONS, HUMIDITES, HUMIDITE_SAISON, saisonDuJour, facteurVegetation } from '../../radio/portee.js';
+import { SPECS, ANTENNES, antenne, niveaux, watts, budgetLiaison, computeLoss, loadTerrain, loadClutter, projector, POSITIONS,
+  SAISONS, HUMIDITES, HUMIDITE_SAISON, saisonDuJour, facteurVegetation, combineObstacles, bruitAmbiant, SOLS } from '../../radio/portee.js';
 
 const BANDES = [['VHF 145', 145], ['UHF 446', 446]];
 let state = { radio: 'uv5r', niveau: null, mhz: 446, antenne: 'origine', contrepoids: false,
-  saison: saisonDuJour(), humidite: HUMIDITE_SAISON[saisonDuJour()],
+  saison: saisonDuJour(), humidite: HUMIDITE_SAISON[saisonDuJour()], posTx: 'debout', posRx: 'debout',
   rx: { meme: true, radio: 'uv5r', antenne: 'origine', contrepoids: false, niveau: null } };
 const dbi = (v) => `${v > 0 ? '+' : ''}${String(v).replace('.', ',')} dBi`;
 
@@ -74,6 +74,8 @@ export function renderPortee(main) {
         <div class="pt-row" id="pt-pw"></div>
         <div class="pt-label">Fréquence</div>
         <div class="pt-row" id="pt-band">${BANDES.map(([l, f]) => `<button class="btn-choice" data-mhz="${f}">${l}</button>`).join('')}</div>
+        <div class="pt-label">Position de l’émetteur</div>
+        <div class="pt-row pt-wrap2" data-pos="posTx">${posBtns()}</div>
         </div>
         <div class="pt-pane" data-pane="rx" hidden>
           <label class="pt-check"><input type="checkbox" id="pt-meme"> Même poste qu’en émission</label>
@@ -87,6 +89,8 @@ export function renderPortee(main) {
             <div class="pt-label">Puissance pour répondre</div>
             <div class="pt-row" id="pt-rxpw"></div>
           </div>
+          <div class="pt-label">Position du récepteur</div>
+          <div class="pt-row pt-wrap2" data-pos="posRx">${posBtns()}</div>
           <p class="hint pt-note">La carte montre où ce poste reçoit l’émetteur placé. Avec deux radios différentes, la portée du retour
             (le récepteur qui répond) n’est pas la même : elle est indiquée dans le résultat.</p>
         </div>
@@ -102,11 +106,14 @@ export function renderPortee(main) {
         </div>
         <button class="btn-choice pt-go" id="pt-go" disabled>CALCULER LA PORTÉE</button>
         <p class="hint" id="pt-msg"></p>
-        <div class="pt-legend"><span class="pt-ok"></span>Liaison fiable <span class="pt-lim"></span>Limite</div>
+        <div class="pt-legend"><span class="pt-ok"></span>Fiable, même en marchant <span class="pt-lim"></span>Limite, immobile</div>
         <div class="pt-legend pt-legrx" id="pt-legrx" hidden><span class="pt-sourd"></span>Entend, ne peut pas répondre <span class="pt-muet"></span>Répond, n’entend pas</div>
         <div class="pt-legend"><span class="pt-ht"></span>Ligne HT / THT <span class="pt-mat"></span>Antenne relais</div>
-        <p class="hint pt-note">Théorique : postes identiques portés sur le gilet (même radio, même antenne, ${String(HAUTEUR).replace('.', ',')} m), puissances réelles mesurées,
-          relief ~30 m, forêts, villes, lignes HT et antennes relais OpenStreetMap (une ligne ne bloque pas l’onde mais ajoute du bruit ; une antenne relais sature les radios proches). Gains d’antenne réels estimés sur portatif (les gains annoncés supposent un plan de sol idéal) ; vérifiez le connecteur SMA mâle / femelle de votre radio.</p>
+        <p class="hint pt-note">Théorique : postes portés sur le gilet, puissances réelles mesurées ou estimées. En France : relief IGN et hauteur réelle
+          des arbres et bâtiments (LiDAR HD) ; ailleurs : relief ~30 m et forêts / villes OpenStreetMap. Un bois au milieu du trajet est traversé ou survolé
+          (le plus favorable) ; un joueur dans le bois perd jusqu’à 12 dB (VHF) / 16 dB (UHF). Bruit radio ambiant (plus fort en ville, surtout en VHF),
+          lignes HT et antennes relais. « Fiable » = parole comprise sans effort en se déplaçant ; « limite » = audible avec effort, immobile (normes TIA TSB-88).
+          Gains d’antenne réels estimés sur portatif ; vérifiez le connecteur SMA mâle / femelle de votre radio.</p>
         <a class="act act-back pt-back" href="#/docu">← Docu</a>
       </div>
     </div>`;
@@ -212,6 +219,13 @@ export function renderPortee(main) {
   });
   drawSaison();
   $('#pt-cp', main).addEventListener('change', (e) => { state.contrepoids = e.target.checked; });
+  const drawPos = () => $$('[data-pos]', main).forEach((row) => $$('[data-p]', row)
+    .forEach((b) => b.classList.toggle('selected', b.dataset.p === state[row.dataset.pos])));
+  $$('[data-pos]', main).forEach((row) => row.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-p]');
+    if (b) { state[row.dataset.pos] = b.dataset.p; drawPos(); }
+  }));
+  drawPos();
   $('#pt-pw', main).addEventListener('click', (e) => {
     const b = e.target.closest('[data-pw]');
     if (b) { state.niveau = b.dataset.pw; drawPower(); }
@@ -237,18 +251,27 @@ export function renderPortee(main) {
     const wRetour = state.rx.meme ? w : watts(r.radio, state.rx.niveau, state.mhz);
     const retourB = budgetLiaison(wRetour, state.mhz, rx, tx);
     const retour = retourB[1];
+    const ht = POSITIONS[state.posTx].h;
+    const hr = POSITIONS[state.posRx].h;
     // Rayon d'étude : 1,5 × la portée en terrain plat dégagé, entre 3 et 15 km
-    const rayon = Math.round(Math.min(15000, Math.max(3000, 1.5 * 10 ** ((Math.max(limite, retour) + 20 * Math.log10(HAUTEUR ** 2)) / 40))));
+    const rayon = Math.round(Math.min(15000, Math.max(3000, 1.5 * 10 ** ((Math.max(limite, retour) + 20 * Math.log10(Math.max(1, ht) * Math.max(1, hr))) / 40))));
     try {
-      msg.textContent = 'Téléchargement du relief…';
-      const elev = await loadElevation(lat, lon, rayon);
+      msg.textContent = 'Téléchargement du relief et de la hauteur des arbres (IGN)…';
+      const osmP = loadClutter(lat, lon, rayon, state.mhz); // en parallèle du relief
+      osmP.catch(() => {});
+      const terrain = await loadTerrain(lat, lon, rayon);
       msg.textContent = 'Téléchargement des forêts, villes, lignes HT et antennes relais (jusqu’à 1 mn)…';
       let osm = { clutter: () => 0, penalty: () => 0, lignes: [], mats: [] };
       let sansVeg = false;
-      try { osm = await loadClutter(lat, lon, rayon, state.mhz); } catch { sansVeg = true; }
+      try { osm = await osmP; } catch { sansVeg = true; }
       msg.textContent = 'Calcul…';
       await new Promise((r) => setTimeout(r, 30));
-      const res = computeLoss({ elev, clutter: osm.clutter, penalty: osm.penalty, mhz: state.mhz, rayon,
+      const obs = combineObstacles(sansVeg ? undefined : osm.clutter, terrain.mnh);
+      const sens = SPECS[r.radio].sens;
+      const bruit = [bruitAmbiant(state.mhz, sens, 'rural'), bruitAmbiant(state.mhz, sens, 'calme'), bruitAmbiant(state.mhz, sens, 'residentiel')];
+      const res = computeLoss({ elev: terrain.elev, clutter: obs.clutter, hauteur: obs.hauteur, penalty: osm.penalty, bruit, mhz: state.mhz, rayon,
+        pas: Math.max(15, Math.min(40, Math.round(rayon / 250))), ht, hr,
+        sol: state.humidite === 'sec' ? SOLS.sec : SOLS.humide,
         veg: facteurVegetation(state.saison, state.humidite, state.mhz) });
       overlay?.remove();
       sources?.remove();
@@ -272,7 +295,9 @@ export function renderPortee(main) {
       }
       msg.textContent = `Portée typique ≈ ${km(typique)} km, jusqu’à ${km(max)} km selon la direction (${String(w).replace('.', ',')} W, ${state.mhz} MHz, ${SAISONS[state.saison].nom.toLowerCase()}, feuillage ${HUMIDITES[state.humidite].nom.toLowerCase()}).`
         + txtRetour
-        + (sansVeg ? ' Forêts, villes, lignes et antennes indisponibles : relief seul.'
+        + ` Données : ${terrain.source}.`
+        + (bruit[2] >= 1 ? ` Bruit radio ambiant : +${Math.round(bruit[0])} dB en campagne, +${Math.round(bruit[2])} dB en ville.` : '')
+        + (sansVeg ? (terrain.mnh ? ' Villes, lignes et antennes OSM indisponibles.' : ' Forêts, villes, lignes et antennes indisponibles : relief seul.')
           : ` Brouillage pris en compte : ${osm.lignes.length} ligne(s) HT/THT, ${osm.mats.length} antenne(s) relais.`)
         + (osm.penalty(0, 0) >= 3 ? ` ⚠ Émetteur près d'une source de brouillage (−${Math.round(osm.penalty(0, 0))} dB) : éloignez-vous de quelques centaines de mètres.` : '');
     } catch (err) {
@@ -283,6 +308,10 @@ export function renderPortee(main) {
       go.disabled = false;
     }
   });
+}
+
+function posBtns() {
+  return Object.entries(POSITIONS).map(([k, p]) => `<button class="btn-choice" data-p="${k}">${p.nom}<small>${String(p.h).replace('.', ',')} m</small></button>`).join('');
 }
 
 /** Lignes HT / THT et antennes relais trouvées, affichées sur la carte. */
