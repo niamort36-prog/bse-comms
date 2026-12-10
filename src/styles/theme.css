@@ -85,7 +85,9 @@ html, body {
   overflow-y: auto;
 }
 
-.sidebar img.logo { width: 64px; height: auto; }
+/* Lien vers le site BSE : transparent pour la mise en page (le logo reste l’élément de la barre). */
+.sidebar a.logo-link { display: contents; }
+.sidebar img.logo { width: 64px; height: auto; cursor: pointer; }
 
 .sidebar button {
   all: unset;

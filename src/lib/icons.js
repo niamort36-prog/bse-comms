@@ -16,5 +16,6 @@ export function sidebarHtml(items, base = import.meta.env.BASE_URL) {
     .map((i) => `<button data-nav="${i.id}" class="${i.cls || ''}" aria-label="${i.label}">${icons[i.icon]}<span>${i.label}</span></button>`)
     .join('');
   // logo.png = vrai logo Bravo Sierra ; repli sur logo.svg (provisoire) s'il manque.
-  return `<img class="logo" src="${base}logo.png" onerror="this.onerror=null;this.src='${base}logo.svg'" alt="Bravo Sierra Events">${buttons}`;
+  return `<a class="logo-link" href="https://bravosierraevents.com/" target="_blank" rel="noopener" title="Site Bravo Sierra Events">`
+    + `<img class="logo" src="${base}logo.png" onerror="this.onerror=null;this.src='${base}logo.svg'" alt="Bravo Sierra Events"></a>${buttons}`;
 }
