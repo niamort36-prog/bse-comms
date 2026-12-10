@@ -7,6 +7,7 @@
 // fréquence (8 : MHz + 5 décimales, comme l'affichage) ; saisie de la valeur du décalage au clavier.
 import { scenario } from '../builder.js';
 import { analyse, offset } from '../freq.js';
+import { dessinKdu, KDU_KEYS as KDU_KEYS_HARRIS, KDU_LCD_ZONE } from './fcs152.js';
 
 // ------------------------------------------------------------------ menu (p. 7-8)
 export const MENU = ['R-CTC', 'R-DCSN', 'R-DCSI', 'R-MOD', 'T-CTC', 'T-DCSN', 'T-DCSI', 'T-DTM1', 'T-DTM2', 'POWER',
@@ -190,6 +191,41 @@ function figure(screen) {
     <g id="rk-hl"></g>
   </svg>`;
 }
+
+// ------------------------------------------------------------------ KDU (Keypad Display Unit, option)
+// Même boîtier que les KDU TCA / FCS (réplique Harris) : chiffres 0-9 = touches au-dessus et au-dessous de l'écran,
+// joystick = ◄ ►, PRE ▲ ▼ = PRE + / −, CLR et ENT à droite. Relié par un câble série (Hirose HR10, 6 broches,
+// d'après longview.be) ; la radio lui envoie l'état de son écran. Aucun mode d'emploi TRI publié pour les touches.
+const KDU_KEY = { '◄': 'J◄', '►': 'J►', 'PRE+': 'PRE▲', 'PRE-': 'PRE▼' };
+const KDU_IDS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'CLR', 'ENT', 'PRE+', 'PRE-', '◄', '►'];
+const HAUT = [['0', '', '⟲'], ['1', 'ABC', 'CALL'], ['2', 'DEF', 'LT'], ['3', 'GHI', 'MODE'], ['4', 'JKL', '']];
+const BAS = [['5', 'MNO', 'ZERO'], ['6', 'PQR', '▲'], ['7', 'STU', 'OPT'], ['8', 'VWX', 'PGM'], ['9', 'YZ?', '▼']];
+const softRow = (row, y) => row.map(([n, a, b], i) => {
+  const x = 4 + i * 49;
+  return `<text x="${x}" y="${y + 20}" font-family="${MONO}" font-size="20" font-weight="900" fill="${INK}">${n}</text>
+    <text x="${x + 15}" y="${y + 10}" font-family="${MONO}" font-size="8" font-weight="700" fill="${INK}">${esc(a)}</text>
+    <text x="${x + 15}" y="${y + 20}" font-family="${MONO}" font-size="8" font-weight="700" fill="${INK}">${esc(b)}</text>
+    <line x1="${x + 45}" y1="${y + 3}" x2="${x + 45}" y2="${y + 21}" stroke="${INK}" stroke-width="1.2"/>`;
+}).join('');
+/** Écran du KDU : l'écran de la radio TRI à l'identique, encadré des repères des touches programmables. */
+export function kduScreenSvg(s) {
+  const centre = screenSvg(s).replace('<svg ', '<svg x="5" y="29" width="240" height="100" ');
+  const sep = (y) => `<line x1="0" y1="${y}" x2="250" y2="${y}" stroke="${INK}" opacity=".45"/>`;
+  const body = s.off ? '' : softRow(HAUT, 1) + sep(27) + centre + sep(131) + softRow(BAS, 134);
+  return `<svg viewBox="0 0 250 158" xmlns="http://www.w3.org/2000/svg" class="lcd152tri-kdu"><rect width="250" height="158" rx="3" fill="${s.off ? '#5b5f4c' : '#c4c8a2'}"/>${body}</svg>`;
+}
+const kduNested = (s) => kduScreenSvg(s).replace('<svg ', `<svg x="${KDU_LCD_ZONE.x}" y="${KDU_LCD_ZONE.y}" width="${KDU_LCD_ZONE.w}" height="${KDU_LCD_ZONE.h}" `);
+export const KDU = {
+  id: 'prc152tri-kdu', nom: 'KDU', keys: KDU_KEYS_HARRIS, ratio: '400 / 250', nested: kduNested,
+  figure: (s) => dessinKdu(s, kduNested, 'KDU TRI PRC-152'),
+};
+const NOMS_KDU = [[/PRE \+ \/ [−-]/g, 'PRE ▲ / ▼'], [/PRE \+/g, 'PRE ▲'], [/PRE [−-]/g, 'PRE ▼'], [/◄ ►/g, 'joystick ◄ ►'], [/(?<!joystick )◄/g, 'joystick ◄'], [/(?<!joystick ◄ )►/g, 'joystick ►']];
+/** Étapes de la radio traduites pour le KDU (touches et textes). */
+const versKdu = (steps) => steps.map((s) => ({
+  ...s,
+  texte: NOMS_KDU.reduce((txt, [re, v]) => txt.replace(re, v), s.texte),
+  actions: s.actions.map((a) => ({ ...a, key: KDU_KEY[a.key] ?? a.key })),
+}));
 
 // ------------------------------------------------------------------ état
 export const init = () => ({
@@ -482,19 +518,49 @@ export const ACTIONS = [
       menuPick(sc, ['RST-NO', 'RST-YES'], 'RST-NO', 'RST-YES', quitter, 'La radio redémarre avec les réglages d\'usine.');
     }, init),
   },
+  {
+    id: 'kdu', groupe: 'Bases', titre: 'Brancher le KDU (panneau déporté)', supports: ['kdu'],
+    note: 'Option vendue à part (TRI ou TCA). Aucun mode d\'emploi TRI publié : touches déduites des KDU TCA / FCS, à vérifier.',
+    steps: () => build((sc) => {
+      sc.set((x) => { x.off = true; });
+      sc.step('Branchez le câble du KDU sur le connecteur de données (flanc droit de la radio) et serrez la bague.');
+      sc.step('Allumez la radio : le KDU n\'a pas de batterie, il s\'allume avec elle et affiche le même écran.').set((x) => { x.off = false; });
+      sc.step('Sur le KDU, les chiffres 0-9 sont les touches au-dessus et au-dessous de l\'écran, le joystick remplace ◄ ►, PRE ▲ ▼ remplacent PRE + / −, CLR et ENT sont à droite.')
+        .key('ENT', () => {});
+      sc.step('Le volume (bouton ou VOL+ / VOL−), le sélecteur LD / CT / PT, le PTT et MONI A/B restent sur la radio.');
+    }, init),
+  },
+  {
+    id: 'rotation', groupe: 'Réglages', titre: 'Retourner l\'affichage du KDU (flip)', supports: ['kdu'],
+    note: 'À vérifier sur votre KDU : la touche exacte n\'est pas publiée par TRI.',
+    steps: () => build((sc) => {
+      sc.step('Selon le côté où le KDU est porté (à l\'envers sur le gilet), l\'affichage peut être retourné de 180°.');
+      sc.step('TOOLS (petite touche à gauche de l\'écran) : sur les KDU de ce type, elle retourne l\'affichage.').key('TOOLS', () => {});
+    }, init),
+  },
 ];
+
+// Radio ou KDU : une procédure qui n'utilise que des touches du clavier se fait aussi sur le KDU.
+for (const a of ACTIONS) {
+  if (a.supports) continue; // procédures propres au KDU
+  const radio = a.steps;
+  a.steps = (v, via = 'radio') => (via === 'kdu' ? versKdu(radio(v)) : radio(v));
+  const used = radio().flatMap((s) => s.actions.map((x) => x.key));
+  a.supports = used.length && used.every((id) => KDU_IDS.includes(id)) ? ['radio', 'kdu'] : ['radio'];
+}
 
 export const PRC152TRI = {
   id: 'prc152tri',
   marque: 'TRI',
   nom: 'PRC-152 (Falcon III)',
-  description: 'Réplique AN/PRC-152A (VHF / UHF) ou 152H (+ HF 25-30 MHz) de Triumph Instrument, 10 / 5 / 1 W, 2 voies, 128 canaux par voie, réception AM aviation.',
+  description: 'Réplique AN/PRC-152A (VHF / UHF) ou 152H (+ HF 25-30 MHz) de Triumph Instrument, 10 / 5 / 1 W, 2 voies, 128 canaux par voie, réception AM aviation ; pilotable depuis le panneau déporté KDU (option).',
   keys: KEYS,
   actions: ACTIONS,
   figure,
   nested,
   ratio: '300 / 780',
+  kdu: KDU,
   avertissement: 'D\'après la notice TRI (Quick operator guide). Non précisés par la notice, donc à vérifier sur votre radio : '
     + 'navigation dans le menu (► suivant, ENT, PRE + / −, CLR), nombre de chiffres d\'une fréquence (8 supposés), '
-    + 'saisie de la valeur du décalage. Ce n\'est pas un talkie-walkie PMR446 en libre usage : renseignez-vous avant d\'émettre (ANFR).',
+    + 'saisie de la valeur du décalage, touches du KDU. Ce n\'est pas un talkie-walkie PMR446 en libre usage : renseignez-vous avant d\'émettre (ANFR).',
 };

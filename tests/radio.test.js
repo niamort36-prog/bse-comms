@@ -558,7 +558,7 @@ describe('TRI PRC-152', () => {
   const act = (id, v) => PRC152TRI.actions.find((a) => a.id === id).steps(v);
 
   it('toutes les procédures sont cohérentes (touches, textes, écran)', () => {
-    for (const a of PRC152TRI.actions) {
+    for (const a of PRC152TRI.actions.filter((x) => x.supports.includes('radio'))) {
       const steps = a.steps();
       expect(steps.length, a.id).toBeGreaterThan(0);
       for (const s of steps) {
@@ -585,5 +585,28 @@ describe('TRI PRC-152', () => {
   it('fréquence 446.00625 → 8 chiffres ; relais −8 MHz', () => {
     expect(keysOf(act('frequence', { freq: '446.00625' })).map((a) => a.key).join('')).toBe('44600625');
     expect(last(act('relais', { rx: '438.75000', tx: '430.75000' })).type).toBe('TYPE-');
+  });
+});
+
+describe('TRI PRC-152 + KDU', () => {
+  const devices = { radio: PRC152TRI, kdu: PRC152TRI.kdu };
+  it('chaque procédure est cohérente sur chaque appareil', () => {
+    for (const a of PRC152TRI.actions) {
+      for (const via of a.supports) {
+        const dev = devices[via];
+        const ids = new Set(dev.keys.map((k) => k.id));
+        const steps = a.steps(undefined, via);
+        for (const s of steps) for (const k of s.actions) expect(ids.has(k.key), `${a.id}/${via} : ${k.key}`).toBe(true);
+        expect(dev.figure(steps[0].before)).toContain('lcd-slot');
+      }
+    }
+  });
+  it('menu au joystick sur le KDU, MONI reste sur la radio', () => {
+    const sup = (id) => PRC152TRI.actions.find((a) => a.id === id).supports;
+    expect(sup('sql')).toEqual(['radio', 'kdu']);
+    expect(sup('voie')).toEqual(['radio']);
+    const k = PRC152TRI.actions.find((a) => a.id === 'sql').steps(undefined, 'kdu');
+    expect(k.flatMap((s) => s.actions.map((a) => a.key))).toContain('J►');
+    expect(k[0].texte).toContain('joystick ►');
   });
 });
