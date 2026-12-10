@@ -20,27 +20,29 @@
 export const SPECS = {
   // ARRL / VA6LM : 4,3 / 1,6 W en VHF, 3,0 / 1,0 W en UHF ; 0,14 µV à 12 dB SINAD
   uv5r: { vhf: { High: 4.3, Low: 1.6 }, uhf: { High: 3, Low: 1 }, sens: -118 },
-  // Annoncé « 10 W » (5 / 10 W), 3 niveaux H / M / L ; aucune mesure publiée du modèle de base
-  // (UV-25 Plus mesuré à 12 W en VHF par un vendeur) : ≈ 2/3 de l'annonce ; 0,25 µV à 12 dB SINAD
   // Manuel UV-82 : 5 / 1 W ; même étage que l'UV-5R (mesures UV-82 « HP » 8 W : 6-7 W), 0,2 µV
   uv82: { vhf: { High: 4.5, Low: 1.5 }, uhf: { High: 3.5, Low: 1 }, sens: -118 },
-  uv25: { vhf: { HIGH: 7, MIDDLE: 3.5, LOW: 1 }, uhf: { HIGH: 6, MIDDLE: 3, LOW: 1 }, sens: -116 },
+  // UV-25 Plus mesuré ≈ 11 W VHF / 9,5 W UHF ; manuel : 0,25 µV (−119 dBm) à 12 dB SINAD
+  uv25: { vhf: { HIGH: 10, MIDDLE: 5, LOW: 1 }, uhf: { HIGH: 9.5, MIDDLE: 5, LOW: 1 }, sens: -113 },
   // Annoncé 10 / 4 / 1 W ; mesuré (miklor) ≈ 7,6 / 4,7 / 3,1 W VHF, 7,1 / 4,5 / 3,0 W UHF
   dm32: { vhf: { High: 7.6, Middle: 4.7, Low: 3.1 }, uhf: { High: 7.1, Middle: 4.5, Low: 3 }, sens: -117 },
   // Annoncé 10-15 W ; mesuré 6 à 7 W en haute, 5 W moyenne (spartanat), 1 W basse
   ar152: { vhf: { High: 6.5, Middle: 5, Low: 1 }, uhf: { High: 6.5, Middle: 5, Low: 1 }, sens: -117 },
-  // Annoncé 10 (« 15 ») / 5 / 1 W, aucune mesure publiée : ≈ 2/3 de l'annonce
-  prc152: { vhf: { HIGH: 6.5, MID: 3.5, LOW: 1 }, uhf: { HIGH: 6.5, MID: 3.5, LOW: 1 }, sens: -117 },
-  // Notice TCA-148 : 0,1 / 0,5 / 2 / 3 / 5 W, 0,2 µV (VHF) / 0,25 µV (UHF) ; aucune mesure publiée : ≈ 2/3 de l'annonce
-  prc148: { vhf: { '5W': 3.5, '3W': 2.2, '2W': 1.4, '0.5W': 0.4, '0.1W': 0.08 }, uhf: { '5W': 3.3, '3W': 2, '2W': 1.3, '0.5W': 0.35, '0.1W': 0.07 }, sens: -116 },
-  // Annoncé 5-20 W, aucune mesure publiée : ≈ 2/3 de l'annonce
-  // Notice TRI : 10 / 5 / 1 W, 0,2 µV à 12 dB SINAD ; aucune mesure publiée : ≈ 2/3 de l'annonce
-  prc148tri: { vhf: { HIGH: 6.5, MIDDLE: 3.5, LOW: 1 }, uhf: { HIGH: 6.5, MIDDLE: 3.5, LOW: 1 }, sens: -117 },
-  // Notice TRI PRC-152 : 10 / 5 / 1 W, 0,2 µV à 12 dB SINAD ; aucune mesure publiée : ≈ 2/3 de l'annonce
-  prc152tri: { vhf: { HIGH: 6.5, MOD: 3.5, LOW: 1 }, uhf: { HIGH: 6.5, MOD: 3.5, LOW: 1 }, sens: -117 },
-  // Guide FCS : 0,7 à 4,5 W (2 niveaux), -120 dBm annoncés
-  fcs152: { vhf: { HIGH: 4.5, LOW: 0.7 }, uhf: { HIGH: 4, LOW: 0.7 }, sens: -117 },
-  prc117: { vhf: { HIGH: 13, LOW: 3.5 }, uhf: { HIGH: 13, LOW: 3.5 }, sens: -117 },
+  // TCA PRC-152A mesuré (Surecom SW-33) ≈ 10 W VHF / 5,5 W UHF ; 0,2 µV (−121 dBm)
+  prc152: { vhf: { HIGH: 10, MID: 4.5, LOW: 1 }, uhf: { HIGH: 5.5, MID: 3.5, LOW: 1 }, sens: -115 },
+  // Notice TCA-148 : 0,1 / 0,5 / 2 / 3 / 5 W, 0,2 µV (VHF) / 0,25 µV (UHF)
+  // Versions 5 W : 4 à 4,5 W réels
+  prc148: { vhf: { '5W': 4.3, '3W': 2.6, '2W': 1.7, '0.5W': 0.45, '0.1W': 0.09 }, uhf: { '5W': 4, '3W': 2.4, '2W': 1.6, '0.5W': 0.4, '0.1W': 0.08 }, sens: -115 },
+  // Notice TRI : 10 / 5 / 1 W, 0,2 µV à 12 dB SINAD
+  // Versions 10 W : 6 à 7 W réels
+  prc148tri: { vhf: { HIGH: 7, MIDDLE: 3.5, LOW: 1 }, uhf: { HIGH: 6, MIDDLE: 3.5, LOW: 1 }, sens: -115 },
+  // Notice TRI PRC-152 : 10 / 5 / 1 W, 0,2 µV à 12 dB SINAD
+  // Même étage que le TCA, pack 12,6 V : 8 à 10 W VHF, 5 à 7 W UHF
+  prc152tri: { vhf: { HIGH: 9, MOD: 4.5, LOW: 1 }, uhf: { HIGH: 6, MOD: 3.5, LOW: 1 }, sens: -115 },
+  // Guide FCS : 0,7 à 4,5 W (2 niveaux) ; sensibilité non publiée, ≈ −120 dBm (même puce que les portatifs chinois)
+  fcs152: { vhf: { HIGH: 4.5, LOW: 0.7 }, uhf: { HIGH: 4.2, LOW: 0.7 }, sens: -114 },
+  // Annoncé 20 W (pack 16,8 V) : 15 à 18 W VHF, 12 à 15 W UHF ; fiche FCS −122 dBm
+  prc117: { vhf: { HIGH: 16, LOW: 3.5 }, uhf: { HIGH: 13.5, LOW: 3.5 }, sens: -116 },
   // Annoncé 10 / 5 / 1 W VHF, 8 / 4 / 1 W UHF ; mesuré ≈ 8,2 / 3,5 / 1 W ; −116 dBm à 20 dB SINAD
   hd1: { vhf: { High: 8.2, Middle: 3.5, Low: 1 }, uhf: { High: 8, Middle: 3.5, Low: 1 }, sens: -116 },
   hd2: { vhf: { High: 5, Middle: 2.5, Low: 1 }, uhf: { High: 5, Middle: 2.5, Low: 1 }, sens: -121 },
